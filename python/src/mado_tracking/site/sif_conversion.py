@@ -2,8 +2,8 @@
 
 `apptainer pull --arch <cpuArch> <cache>/sif/<digest>-<arch>.sif docker://<image>`は、
 （イメージのdigest、CPU）ごとに1回だけ、キャッシュのエントリのロックを取って動く。後のJobはすべて
-そのファイルを使い回す。specディレクトリのsecrets.jsonにあるレジストリの認証情報は、CLIの
-環境変数だけを通して渡す。
+そのファイルを使い回す。specディレクトリのsecrets.jsonにあるレジストリの認証情報は、イメージが
+そのレジストリのものであるときだけ（registry_credentials）、CLIの環境変数だけを通して渡す。
 """
 
 from __future__ import annotations
@@ -21,6 +21,7 @@ from ..worker.host_execution import CommandExecution
 from ..worker.runtime_capability import runtime_binary
 from .daemon_thread import run_in_daemon_thread
 from .file_cache import CachedFile, SiteFileCache
+from .registry_credentials import credentials_for_image
 
 PINNED_IMAGE = re.compile(r"@sha256:([a-f0-9]{64})$")
 # 変換中にCLIがダウンロードするイメージのレイヤー。容量の小さいホームではなく、SIFの隣に置く。
@@ -80,7 +81,9 @@ async def convert_docker_image(
         raise ConfigurationError(f"{kind} cannot convert Docker images")
     name = converted_sif_name(image, cpu_arch)
     environment = pull_environment(
-        kind, layer_cache=cache.root.parent / LAYER_CACHE_DIRECTORY, credentials=credentials
+        kind,
+        layer_cache=cache.root.parent / LAYER_CACHE_DIRECTORY,
+        credentials=credentials_for_image(credentials, image) or {},
     )
     for value in (
         environment.get("APPTAINER_DOCKER_PASSWORD"),

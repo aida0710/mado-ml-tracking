@@ -8,8 +8,8 @@
 
 token_fileには、全体管理者がlauncherを登録したときに画面が1回だけ表示するtokenを入れる。
 stateディレクトリは、launcherのSSHの秘密鍵と、まだ届けていない報告を持つ。再起動をまたいで
-残し、launcherごとに別にする。registry_secret_fileはJSONの{"username", "password"}
-（モード600）で、どのsiteのrunnerも、イメージを取ってきてSIFにするときに使う。
+残し、launcherごとに別にする。registry_secret_fileはJSONの{"registry", "username", "password"}
+（モード600）で、どのsiteのrunnerも、registryのレジストリのイメージを取ってきてSIFにするときに使う。
 相対パスは、TOMLファイルのディレクトリから数える。
 """
 

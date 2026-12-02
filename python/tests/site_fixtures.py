@@ -103,6 +103,16 @@ def recorded_cli_calls(directory: Path) -> list[dict[str, Any]]:
     return [json.loads(line) for line in path.read_text().splitlines()]
 
 
+# siteでSIFに変換して動かすDockerのimage。レジストリの認証情報の宛先（forge.example.org）のもの。
+FORGE_IMAGE_RUNTIME = {
+    "kind": "docker",
+    "image": "forge.example.org/team/tts@sha256:" + "a" * 64,
+    "workingDirectory": "/mmt/source",
+}
+# FORGE_IMAGE_RUNTIMEのレジストリのログイン情報（registry_secret_fileの中身）。
+FORGE_REGISTRY_LOGIN = {"registry": "forge.example.org", "username": "puller", "password": "pull-secret"}
+
+
 def site_job(
     *,
     project_id: str,

@@ -5,13 +5,14 @@ from __future__ import annotations
 import io
 import json
 import tarfile
+from uuid import uuid4
 
 import pytest
 from site_fixtures import site_job, submission_for, write_spec_directory
 
 from mado_tracking.errors import ConfigurationError
 from mado_tracking.site.file_archive import pack_files
-from mado_tracking.site.spec_directory import RunnerSettings, SpecDirectory, spec_files
+from mado_tracking.site.spec_directory import SECRETS_FILENAME, RunnerSettings, SpecDirectory, spec_files
 
 RUNTIME = {"kind": "apptainer", "artifactId": "a", "sha256": "0" * 64}
 
@@ -81,8 +82,8 @@ def test_runner_settings_round_trip_and_reject_unsafe_values():
 
 
 def test_the_runner_reads_its_job_and_refuses_credentials_others_can_read(tmp_path):
-    submission = array_submission(2)
-    secrets = {"registry": {"username": "u", "password": "p"}}
+    submission = converting_submission("forge.example.org/team/tts@sha256:" + "a" * 64)
+    secrets = {"registry": {"host": "forge.example.org", "username": "u", "password": "p"}}
     spec = write_spec_directory(
         tmp_path,
         submission,
@@ -91,12 +92,40 @@ def test_the_runner_reads_its_job_and_refuses_credentials_others_can_read(tmp_pa
         secrets=secrets,
     )
     directory = SpecDirectory(spec)
-    assert directory.job_payload(1)["job"]["arrayIndex"] == 1
+    assert directory.job_payload(0)["job"]["arrayIndex"] is None
     assert directory.secrets() == secrets and directory.api_url() == "http://api"
     assert directory.runner_settings().work_directory == "/w"
-    (spec / "jobs/1.json").chmod(0o644)
+    (spec / "jobs/0.json").chmod(0o644)
     with pytest.raises(ConfigurationError, match="readable by others"):
-        directory.job_payload(1)
+        directory.job_payload(0)
+
+
+def test_registry_credentials_are_written_only_for_jobs_that_pull_from_that_registry():
+    secrets = {"registry": {"host": "forge.example.org", "username": "u", "password": "p"}}
+    settings = RunnerSettings(work_directory="/w")
+    # ホストのpythonや、Dockerが使える計算機のJobは変換しないので、認証情報を使わない。
+    # 置くと、runnerと同じユーザーで動くJobのコードから読める。
+    for submission in (
+        array_submission(2),
+        converting_submission("forge.example.org/team/tts@sha256:" + "a" * 64, runtime_kinds=["docker"]),
+        converting_submission("images.example.net/team/tts@sha256:" + "a" * 64),
+    ):
+        files = spec_files(submission, api_url="http://api", settings=settings, secrets=secrets)
+        assert SECRETS_FILENAME not in files
+    converting = converting_submission("forge.example.org/team/tts@sha256:" + "a" * 64)
+    files = spec_files(converting, api_url="http://api", settings=settings, secrets=secrets)
+    assert SECRETS_FILENAME in files
+
+
+def converting_submission(image: str, *, runtime_kinds: list[str] | None = None) -> dict:
+    """DockerのimageをSIFに変えて動かすJobを1つ持つ投入。"""
+    job = site_job(
+        project_id=str(uuid4()),
+        source_files={"main.py": "print('ok')"},
+        runtime={"kind": "docker", "image": image, "workingDirectory": "/mmt/source"},
+        runtime_kinds=runtime_kinds or ["apptainer"],
+    )
+    return submission_for([job])
 
 
 def test_packed_files_carry_their_modes_and_parent_directories():

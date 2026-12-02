@@ -60,7 +60,8 @@ class SubmitOptions:
     # この実行のwork directoryと変数。画面での自分の設定に上乗せする。
     work_dir: str | None = None
     variables: Mapping[str, str] = field(default_factory=dict)
-    # runnerがイメージを取ってきてSIFにするときに使う、JSONの{"username", "password"}（モード600）。
+    # runnerがイメージを取ってきてSIFにするときに使う、JSONの{"registry", "username", "password"}
+    # （モード600）。
     registry_secret_file: Path | None = None
     limit: int = MAX_SUBMISSIONS
     dry_run: bool = False

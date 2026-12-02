@@ -6,7 +6,8 @@
       api.json           {"apiUrl"}。計算ノードから見たAPIのURL
       runner.json        siteのrunnerの設定（RunnerSettings）
       jobs/<i>.json      array順でi番目のJobのWorkerJobとそのJob token（0600）
-      secrets.json       {"registry": {"username", "password"}}。任意（0600）
+      secrets.json       {"registry": {"host", "username", "password"}}。そのレジストリのDockerの
+                         イメージをSIFに変換するJobの投入にだけ置く（0600）
 
 runnerはjobs/<MMT_ARRAY_INDEX>.jsonを読む。iはスケジューラのarray番号で、0から数える。
 """
@@ -22,9 +23,12 @@ from pathlib import Path
 from typing import Any
 
 from ..errors import ConfigurationError
+from ..execution_snapshot import resolve_execution_snapshot
 from ..worker.config import DEFAULT_CANCEL_GRACE_SECONDS, MAX_CONFIGURABLE_OUTPUT_FILES
 from ..worker.container_outputs import DEFAULT_MAX_OUTPUT_FILES
 from .file_archive import PRIVATE_FILE_MODE
+from .registry_credentials import credentials_for_image
+from .sif_conversion import needs_conversion
 
 SUBMISSION_FILENAME = "submission.json"
 API_FILENAME = "api.json"
@@ -141,9 +145,27 @@ def spec_files(
     }
     for index, job in enumerate(jobs):
         files[f"{JOBS_DIRECTORY}/{index}.json"] = (_document(job), PRIVATE_FILE_MODE)
-    if secrets:
+    if secrets and uses_registry_credentials(jobs, secrets.get("registry")):
         files[SECRETS_FILENAME] = (_document(dict(secrets)), PRIVATE_FILE_MODE)
     return files
+
+
+def uses_registry_credentials(jobs: list[dict[str, Any]], registry: Mapping[str, Any] | None) -> bool:
+    """レジストリの認証情報を使うJob（そのレジストリのDockerのイメージをSIFに変換する）があるか。
+
+    ほかのJob（ホストのpythonや、Dockerが使える計算機）の投入に置いても、runnerと同じユーザーで
+    動くJobのコードから読めるだけになる。
+    """
+    for job in jobs:
+        try:
+            runtime = resolve_execution_snapshot(job["codeVersion"], job["run"])["runtime"]
+        except ValueError:
+            continue
+        if needs_conversion(runtime, list(job["target"]["runtimeKinds"])) and credentials_for_image(
+            registry, runtime["image"]
+        ):
+            return True
+    return False
 
 
 class SpecDirectory:
