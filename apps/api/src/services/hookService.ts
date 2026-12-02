@@ -20,7 +20,7 @@ import {
   type HookExecutionQuery,
 } from '../domain/hookValidation.js';
 import { assertNoReservedRunTags } from '../domain/reservedRunTags.js';
-import { verifyWebhookSignature, WEBHOOK_HEADERS } from '../domain/webhookSignature.js';
+import { verifiedWebhookSignature, WEBHOOK_HEADERS } from '../domain/webhookSignature.js';
 import {
   findHook,
   findHookExecution,
@@ -320,14 +320,14 @@ export class HookService {
     }
     if (delivery.body.length > HOOK_PAYLOAD_MAX_BYTES) payloadTooLarge();
     const headers = WEBHOOK_HEADERS[stored.signature];
-    const verified = verifyWebhookSignature({
+    const signature = verifiedWebhookSignature({
       style: stored.signature,
       secret,
       header: delivery.header(headers.signature),
       body: delivery.body,
       nowSeconds: Math.floor(this.clock().getTime() / 1000),
     });
-    if (!verified) throw new DomainError({
+    if (!signature) throw new DomainError({
       status: 401,
       code: 'invalid_signature',
       message: 'the signature does not match',
@@ -344,8 +344,10 @@ export class HookService {
       const executionId = await this.dispatcher.dispatchRequest(connection, {
         hook,
         subjectKind: 'webhook',
-        // 配信IDが無ければ、リクエストごとに別のイベントとする。
+        // 配信IDが無ければ、リクエストごとに別のイベントとする。配信IDは署名に入らないので、
+        // 同じ署名の再送は配信IDによらず同じ実行に寄せる。
         eventKey: `webhook:${deliveryId || randomUUID()}`,
+        webhookSignature: signature,
         payload: webhookPayload(delivery.body),
         requestedBy: null,
       });
