@@ -144,6 +144,8 @@ Choose input dataset versions when running a Task or in an automation rule. Befo
 
 If the contents cannot be prepared (download failure, verification mismatch, unsupported URI), the Job fails without starting the code. The reason appears in the Run **Logs**.
 
+A `file://` reference, and a `file://` weights URI of a model version, puts the file into the container as is, even for Jobs that run in Docker or Apptainer: any file the user that runs Jobs on the computer can read. Project editors can create reference versions, so when several Projects share a computer, mind which files that user can read.
+
 The code finds the contents through the `MMT_INPUT_DATASET_DIRS` environment variable (JSON mapping version IDs to directories). The directories are read-only.
 
 ```python
