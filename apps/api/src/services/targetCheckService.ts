@@ -22,6 +22,7 @@ import {
 } from '../domain/targetCheckValidation.js';
 import type { RequestMetadata } from '../http/requestMetadata.js';
 import { writeAuditEvent } from '../repositories/auditRepository.js';
+import { targetUsableSql } from '../repositories/computeTargetAccessRepository.js';
 import {
   CHECK_COLUMNS,
   expireStaleChecks,
@@ -40,12 +41,19 @@ const TARGET_CHECK_LIST_LIMIT = 20;
 
 /**
  * workerがclaimできるもの（$1はそのtoken、$2はMMT_WORKER_ID、$3は動かす種類、$4は
- * MMT_WORKER_TARGET_IDS）。workerが受け持つコンピュータの、誰もworkerを選んでいない接続の
- * 確認か、そのworkerに割り当てられたリクエスト。
+ * MMT_WORKER_TARGET_IDS、$6はtokenの名義のユーザー）。workerが受け持つコンピュータの、誰も
+ * workerを選んでいない接続の確認か、そのworkerに割り当てられたリクエスト。
+ *
+ * MMT_WORKER_TARGET_IDSはworkerが自分で名乗る値なので、それだけでは担当と認めない。Jobと同じく、
+ * tokenの名義でそのコンピュータのJobを動かせる（targetUsableSql）ときだけ担当とする。非公開の
+ * コンピュータの接続先の設定を、そのJobを受け取れないworkerに渡さず、結果も書かせないため。
+ * 全体管理者がworkerを選んだリクエストは、選んだことを担当の根拠にする。
  */
 function claimableSql(table: string): string {
   return `${table}.kind=ANY($3::text[]) AND (
-    (${table}.assigned_token_id IS NULL AND ${table}.target_id=ANY($4::uuid[]))
+    (${table}.assigned_token_id IS NULL AND ${table}.target_id=ANY($4::uuid[])
+      AND EXISTS(SELECT 1 FROM compute_targets t WHERE t.id=${table}.target_id
+        AND ${targetUsableSql('$6::uuid')}))
     OR (${table}.assigned_token_id=$1 AND ${table}.assigned_worker_id=$2))`;
 }
 
@@ -139,7 +147,14 @@ export class TargetCheckService {
         connection,
         `SELECT id FROM target_checks WHERE status='claimed' AND worker_token_id=$1 AND worker_id=$2
         AND ${claimableSql('target_checks')} AND NOT(id=ANY($5::uuid[])) ORDER BY claimed_at LIMIT 1`,
-        [worker.tokenId, request.workerId, request.kinds, request.targetIds, request.activeCheckIds],
+        [
+          worker.tokenId,
+          request.workerId,
+          request.kinds,
+          request.targetIds,
+          request.activeCheckIds,
+          principal.user.id,
+        ],
       );
       const claimedId =
         held?.id ??
@@ -159,6 +174,7 @@ export class TargetCheckService {
               request.kinds,
               request.targetIds,
               this.config.allowLocalExecutor,
+              principal.user.id,
             ],
           )
         )?.id;

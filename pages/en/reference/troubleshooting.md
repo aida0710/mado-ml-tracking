@@ -140,7 +140,7 @@ journalctl --user -u mado-tracking-worker@gpu-host-1 -f
 
 - If `doctor` reports a token scope error, check that the Service Account token has `read`, `worker:execute`, and `artifacts:write`.
 - If the token returns 401, check whether it expired or the Service Account is disabled. Replace the token with `mado-tracking-worker install --token-file`.
-- A Compute target's connection check is done by the worker chosen in **Worker for this connection** under **Add computer** or **Check again**. Checks that name no worker are done only by workers whose `MMT_WORKER_TARGET_IDS` includes that target.
+- A Compute target's connection check is done by the worker chosen in **Worker for this connection** under **Add computer** or **Check again**. Checks that name no worker are done only by workers whose `MMT_WORKER_TARGET_IDS` includes that target and whose token owner can run Jobs on it (for a private target, the owner or a Service Account the owner created).
 - If a worker is not offered in **Worker for this connection**, check that it is online and up to date (`mado-tracking-worker upgrade`) ([Compute targets](/en/compute/targets#step-1-connection)).
 
 See [Worker](/en/compute/worker) for details.

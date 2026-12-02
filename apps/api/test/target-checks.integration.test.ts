@@ -166,6 +166,43 @@ describe.skipIf(!testDatabaseUrl)('Computeの接続確認（独立PostgreSQL）'
     ).toBe(403);
   });
 
+  it('workerを指定しない接続確認は、そのコンピュータでJobを動かせる名義のworkerだけがclaimできる', async () => {
+    const fixture = await setup();
+    const otherProject = await entity<{ id: string }>(
+      await request(harness.app, '/api/projects', {
+        method: 'POST',
+        cookie: fixture.outsider.cookie,
+        body: { name: 'Outsider Project', visibility: 'private' },
+      }),
+    );
+    const outsiderWorkerToken = (
+      await entity<{ token: string }>(
+        await request(harness.app, '/api/tokens', {
+          method: 'POST',
+          cookie: fixture.outsider.cookie,
+          body: { name: 'Outsider Worker', projectId: otherProject.id, scopes: ['worker:execute'] },
+        }),
+      )
+    ).token;
+    const body = { workerId: 'outsider-host', targetIds: [fixture.sshTarget.id] };
+    await requestCheck(fixture.administrator.cookie, fixture.sshTarget.id);
+
+    // 非公開のコンピュータでは、所有者でもその Service Account でもない名義の worker は Job を
+    // 受け取れない。接続の確認も同じで、接続先の設定を渡さず、結果も書かせない。
+    expect(await claimItem(outsiderWorkerToken, body)).toBeNull();
+
+    await entity(
+      await request(harness.app, `/api/targets/${fixture.sshTarget.id}`, {
+        method: 'PATCH',
+        cookie: fixture.administrator.cookie,
+        body: { visibility: 'public' },
+      }),
+      200,
+    );
+    // 公開のコンピュータでは誰の Job も動くので、その worker も担当として確認を受け取れる。
+    expect((await claimItem(outsiderWorkerToken, body))?.check.targetId).toBe(fixture.sshTarget.id);
+  });
+
   it('同じ接続確認を二重にclaimせず、同じworkerの再送には同じleaseを返す', async () => {
     const fixture = await setup();
     const check = await requestCheck(fixture.administrator.cookie, fixture.sshTarget.id);
