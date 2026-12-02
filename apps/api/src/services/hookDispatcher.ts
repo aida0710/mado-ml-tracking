@@ -56,6 +56,8 @@ export interface HookEvent {
   // フックごとに一意。繰り返されたイベント（再送されたwebhook、開き直して再び終わったRun）は、
   // 既にある実行を見つける。
   eventKey: string;
+  // 署名つきのwebhookの、検証した署名。これもフックごとに一意で、同じ署名の再送は既にある実行を見つける。
+  webhookSignature?: string;
   payload: JsonObject | null;
   requestedBy: string | null;
   chain: JobChain;
@@ -230,6 +232,7 @@ export class HookDispatcher implements ModelRegistrationListener, CheckpointList
       hook: Hook;
       subjectKind: 'manual' | 'webhook';
       eventKey: string;
+      webhookSignature?: string;
       payload: JsonObject;
       requestedBy: string | null;
     },
@@ -240,6 +243,7 @@ export class HookDispatcher implements ModelRegistrationListener, CheckpointList
         subjectKind: request.subjectKind,
         subjectId: null,
         eventKey: request.eventKey,
+        webhookSignature: request.webhookSignature,
         payload: request.payload,
         requestedBy: request.requestedBy,
         chain: NEW_CHAIN,
@@ -283,6 +287,7 @@ export class HookDispatcher implements ModelRegistrationListener, CheckpointList
       const existing = await findExecutionIdByEvent(connection, {
         hookId: hook.id,
         eventKey: event.eventKey,
+        webhookSignature: event.webhookSignature,
       });
       if (existing) return existing;
     }
@@ -304,6 +309,7 @@ export class HookDispatcher implements ModelRegistrationListener, CheckpointList
         projectId: hook.projectId,
         hookId: hook.id,
         eventKey: event.eventKey,
+        webhookSignature: event.webhookSignature ?? null,
         subjectKind: event.subjectKind,
         subjectId: event.subjectId,
         status: decision.kind === 'skip' ? 'skipped' : decision.kind === 'pending' ? 'pending' : 'queued',
@@ -318,6 +324,7 @@ export class HookDispatcher implements ModelRegistrationListener, CheckpointList
         return (await findExecutionIdByEvent(connection, {
           hookId: hook.id,
           eventKey: event.eventKey,
+          webhookSignature: event.webhookSignature,
         }))!;
       if (decision.kind === 'pending' && hook.checkpointMode === 'latest')
         await this.supersedeOlderPending(connection, { hook, event, keepId: id });

@@ -437,6 +437,48 @@ describe.skipIf(!testDatabaseUrl)('フック・webhook・ドライバー（独�
     expect(disabled.status).toBe(409);
   });
 
+  it('同じ署名の再送は、配信IDを変えても付けなくても同じ起動を返す', async () => {
+    const body = JSON.stringify({ ref: 'refs/heads/main' });
+    const deliver = (path: string, headers: Record<string, string>) =>
+      request(harness.app, path, {
+        method: 'POST',
+        binary: body,
+        headers: { 'Content-Type': 'application/json', ...headers },
+      });
+    const executionOf = async (response: Response) =>
+      (await entity<{ executionId: string }>(response, 202)).executionId;
+
+    const github = await createHook({ name: 'Push', trigger: 'webhook', webhookSignature: 'github' });
+    const signature = `sha256=${createHmac('sha256', github.webhookSecret!).update(body).digest('hex')}`;
+    const first = await executionOf(
+      await deliver(github.webhookPath!, { 'X-Hub-Signature-256': signature, 'X-GitHub-Delivery': 'delivery-1' }),
+    );
+    // 配信IDは署名に入らないので、署名した要求を手に入れた人が配信IDだけ変えて送り直せる。
+    const resentDeliveries: Record<string, string>[] = [{ 'X-GitHub-Delivery': 'delivery-2' }, {}];
+    for (const delivery of resentDeliveries) {
+      expect(
+        await executionOf(await deliver(github.webhookPath!, { 'X-Hub-Signature-256': signature, ...delivery })),
+      ).toBe(first);
+    }
+
+    const mmt = await createHook({ name: 'CI', trigger: 'webhook', webhookSignature: 'mmt' });
+    const now = Math.floor(Date.now() / 1000);
+    const signed = (timestamp: number) =>
+      `t=${timestamp},v1=${createHmac('sha256', mmt.webhookSecret!).update(`${timestamp}.${body}`).digest('hex')}`;
+    const sent = await executionOf(
+      await deliver(mmt.webhookPath!, { 'X-MMT-Signature': signed(now), 'X-MMT-Delivery': 'ci-1' }),
+    );
+    expect(
+      await executionOf(await deliver(mmt.webhookPath!, { 'X-MMT-Signature': signed(now), 'X-MMT-Delivery': 'ci-2' })),
+    ).toBe(sent);
+    // 送り手が時刻を付け直して送った新しい配信は、本文が同じでも別の起動になる。
+    expect(
+      await executionOf(
+        await deliver(mmt.webhookPath!, { 'X-MMT-Signature': signed(now - 1), 'X-MMT-Delivery': 'ci-3' }),
+      ),
+    ).not.toBe(sent);
+  });
+
   it('ドライバーは自分のJob tokenで子Jobを作り、待ち、親の取消で子も止まる', async () => {
     const parent = await startLocalJob(await fixture.newRun('Driver'), {
       body: { allowChildJobs: true },

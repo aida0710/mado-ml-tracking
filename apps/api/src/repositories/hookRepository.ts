@@ -149,6 +149,7 @@ export interface HookExecutionWrite {
   projectId: string;
   hookId: string;
   eventKey: string;
+  webhookSignature: string | null;
   subjectKind: HookExecutionSubject;
   subjectId: string | null;
   status: HookExecutionStatus;
@@ -166,9 +167,10 @@ export async function insertHookExecution(
 ): Promise<string | null> {
   const inserted = await first<{ id: string }>(
     connection,
+    // イベントのkeyとwebhookの署名のどちらが重なっても、再送として記録しない。
     `INSERT INTO hook_executions(id,project_id,hook_id,event_key,subject_kind,subject_id,status,reason,payload,
-      waiting_run_id,checkpoint_id,requested_by)
-    VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12) ON CONFLICT (hook_id,event_key) DO NOTHING RETURNING id`,
+      waiting_run_id,checkpoint_id,requested_by,webhook_signature)
+    VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13) ON CONFLICT DO NOTHING RETURNING id`,
     [
       execution.id,
       execution.projectId,
@@ -182,19 +184,22 @@ export async function insertHookExecution(
       execution.waitingRunId,
       execution.checkpointId,
       execution.requestedBy,
+      execution.webhookSignature,
     ],
   );
   return inserted?.id ?? null;
 }
 
+/** 同じイベント（同じkey、またはwebhookなら同じ署名）の既にある実行。 */
 export async function findExecutionIdByEvent(
   connection: Connection,
-  event: { hookId: string; eventKey: string },
+  event: { hookId: string; eventKey: string; webhookSignature?: string },
 ): Promise<string | null> {
   const found = await first<{ id: string }>(
     connection,
-    'SELECT id FROM hook_executions WHERE hook_id=$1 AND event_key=$2',
-    [event.hookId, event.eventKey],
+    `SELECT id FROM hook_executions WHERE hook_id=$1 AND (event_key=$2 OR webhook_signature=$3)
+    ORDER BY created_at LIMIT 1`,
+    [event.hookId, event.eventKey, event.webhookSignature ?? null],
   );
   return found?.id ?? null;
 }

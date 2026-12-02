@@ -140,8 +140,8 @@ API serverに`MMT_HOOK_SECRET_KEY`（base64の32 byte。`openssl rand -base64 32
 
 | 署名の形式 | 送信元の設定 | 再送の判定 |
 | --- | --- | --- |
-| GitHub（X-Hub-Signature-256） | GitHubのリポジトリのWebhooksで、Payload URLに受け口のURL、Content typeに`application/json`、Secretに秘密鍵を設定します | `X-GitHub-Delivery`が同じ再送は1回として扱います |
-| MMT（X-MMT-Signature） | `X-MMT-Signature: t=<unix秒>,v1=<HMAC-SHA256(秘密鍵, "<t>.<本文>")の16進>`を付けて送ります。時刻のずれは5分まで受け付けます | `X-MMT-Delivery`が同じ再送は1回として扱います |
+| GitHub（X-Hub-Signature-256） | GitHubのリポジトリのWebhooksで、Payload URLに受け口のURL、Content typeに`application/json`、Secretに秘密鍵を設定します | `X-GitHub-Delivery`が同じ再送と、本文と署名が同じ再送は1回として扱います |
+| MMT（X-MMT-Signature） | `X-MMT-Signature: t=<unix秒>,v1=<HMAC-SHA256(秘密鍵, "<t>.<本文>")の16進>`を付けて送ります。時刻のずれは5分まで受け付けます | `X-MMT-Delivery`が同じ再送と、時刻・本文・署名が同じ再送は1回として扱います |
 
 再送を判定するヘッダが無い要求は、それぞれ別の出来事として起動します。LANの中の送信元やCIからは、MMTの形式が使えます。
 

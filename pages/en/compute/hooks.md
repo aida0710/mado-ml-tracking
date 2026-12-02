@@ -140,8 +140,8 @@ The secret is shown only once, on this screen; after closing it cannot be shown 
 
 | Format | Sender settings | Duplicate detection |
 | --- | --- | --- |
-| GitHub (X-Hub-Signature-256) | In the repository's Webhooks on GitHub, set Payload URL to the receiving URL, Content type to `application/json`, and Secret to the signing secret | Resends with the same `X-GitHub-Delivery` count once |
-| MMT (X-MMT-Signature) | Send `X-MMT-Signature: t=<unix seconds>,v1=<hex of HMAC-SHA256(secret, "<t>.<body>")>`. Clock differences up to 5 minutes are accepted | Resends with the same `X-MMT-Delivery` count once |
+| GitHub (X-Hub-Signature-256) | In the repository's Webhooks on GitHub, set Payload URL to the receiving URL, Content type to `application/json`, and Secret to the signing secret | Resends with the same `X-GitHub-Delivery`, or with the same body and signature, count once |
+| MMT (X-MMT-Signature) | Send `X-MMT-Signature: t=<unix seconds>,v1=<hex of HMAC-SHA256(secret, "<t>.<body>")>`. Clock differences up to 5 minutes are accepted | Resends with the same `X-MMT-Delivery`, or with the same timestamp, body and signature, count once |
 
 Requests without the duplicate-detection header each count as a separate event. Senders in the LAN and CI can use the MMT format.
 
