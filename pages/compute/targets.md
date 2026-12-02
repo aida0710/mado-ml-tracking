@@ -235,7 +235,7 @@ SSH・Localの編集のダイアログは、追加のときの2段を「接続�
 2. 欄の右上の［接続を確認］を押します。workerが確認を受け取ると、状態が変わります。
 3. 項目ごとの結果を確かめます。NGの項目は［対処］の欄に直し方を表示します。
 
-詳細の［接続を確認］では、前回の確認に使ったworkerがもう一度確かめます。前回の確認でworkerを選んでいないコンピュータは、そのコンピュータを担当するworker（`MMT_WORKER_TARGET_IDS`にコンピュータのIDを含むもの）が確かめます。
+詳細の［接続を確認］では、前回の確認に使ったworkerがもう一度確かめます。前回の確認でworkerを選んでいないコンピュータは、そのコンピュータを担当するworker（`MMT_WORKER_TARGET_IDS`にコンピュータのIDを含み、そのコンピュータでJobを動かせる名義のtokenのもの）が確かめます。非公開のコンピュータでは、所有者か、所有者が作ったService Accountのtokenのworkerだけです。
 
 確認する項目は次のとおりです。
 
@@ -265,13 +265,13 @@ Localのコンピュータでは、最初の項目が「SSH接続」の代わり
 
 | 表示 | 原因と対処 |
 | --- | --- |
-| 選んだworkerが確認を受け取りませんでした、5分以内にclaimしたworkerがありません | 確認を頼んだworkerが動いていません。プロジェクトの使えるコンピュータの［Workers］で、workerが「オンライン」かを確かめます。workerを選んでいない確認では、workerの`MMT_WORKER_TARGET_IDS`（`install`の`--target-ids`）にコンピュータのIDが入っているかも確かめます |
+| 選んだworkerが確認を受け取りませんでした、5分以内にclaimしたworkerがありません | 確認を頼んだworkerが動いていません。プロジェクトの使えるコンピュータの［Workers］で、workerが「オンライン」かを確かめます。workerを選んでいない確認では、workerの`MMT_WORKER_TARGET_IDS`（`install`の`--target-ids`）にコンピュータのIDが入っているかと、非公開のコンピュータなら、workerのtokenが所有者か所有者のService Accountのものかも確かめます |
 | workerから結果が届きませんでした | workerが確認の途中で止まりました。workerのログを確かめます |
 | SSH接続がNG（鍵の権限） | workerのマシンに鍵かknown_hostsが無いか、鍵の権限が600ではありません。workerのマシンで`mado-tracking-worker doctor`を実行して確かめます |
 | SSH接続がNG（接続できない） | Host・Port・SSHユーザーが合っているか、鍵の公開鍵がコンピュータの`~/.ssh/authorized_keys`にあるか、known_hostsにコンピュータのホスト鍵があるかを確かめます |
 | APIへの到達がNG | コンピュータからworkerの`MMT_API_URL`へ届きません。Jobの記録に必要なので、経路とURLを見直します |
 
-`MMT_WORKER_TARGET_IDS`を設定していないworkerも、［接続に使うworker］で選べば、接続確認とディレクトリの読み取りを受け取ります。workerを選んでいない確認（以前の画面やAPIから頼んだもの）を受け取るのは、`MMT_WORKER_TARGET_IDS`にそのコンピュータを含むworkerだけです。
+`MMT_WORKER_TARGET_IDS`を設定していないworkerも、［接続に使うworker］で選べば、接続確認とディレクトリの読み取りを受け取ります。workerを選んでいない確認（以前の画面やAPIから頼んだもの）を受け取るのは、`MMT_WORKER_TARGET_IDS`にそのコンピュータを含み、そのコンピュータでJobを動かせる名義のtokenのworkerだけです。
 
 ## Workersを見る
 

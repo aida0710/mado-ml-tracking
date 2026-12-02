@@ -235,7 +235,7 @@ Besides **Check connection and continue** in step 1 of adding and **Check again*
 2. Press **Check connection** at the top right of the panel. The status changes when a worker picks up the check.
 3. Read the result of each item. Failing items show a fix in the **Resolution** column.
 
-**Check connection** in the details asks the worker used for the last check again. For a target whose last check named no worker, the worker that handles the target (with the target's ID in `MMT_WORKER_TARGET_IDS`) checks it.
+**Check connection** in the details asks the worker used for the last check again. For a target whose last check named no worker, the worker that handles the target (with the target's ID in `MMT_WORKER_TARGET_IDS`, and a token whose owner can run Jobs on the target) checks it. For a private target, that is only a worker with a token of the owner or of a Service Account the owner created.
 
 | Item | What is checked |
 | --- | --- |
@@ -263,13 +263,13 @@ The check leaves nothing on the target, not even the working directory.
 
 | Message | Cause and fix |
 | --- | --- |
-| The chosen worker did not pick up the check, or no worker claimed the check within 5 minutes | The worker asked to check is not running. Check that it is online under **Workers** on a Project's **Available computers** page. For a check that named no worker, also check that the target ID is in the worker's `MMT_WORKER_TARGET_IDS` (`--target-ids` of `install`) |
+| The chosen worker did not pick up the check, or no worker claimed the check within 5 minutes | The worker asked to check is not running. Check that it is online under **Workers** on a Project's **Available computers** page. For a check that named no worker, also check that the target ID is in the worker's `MMT_WORKER_TARGET_IDS` (`--target-ids` of `install`) and, for a private target, that the worker's token belongs to the owner or to a Service Account the owner created |
 | No result arrived from the worker | The worker stopped during the check. Check the worker log |
 | **SSH connection** is **Failed** (key permissions) | The key or known_hosts is missing on the worker machine, or the key is not mode 600. Run `mado-tracking-worker doctor` on the worker machine |
 | **SSH connection** is **Failed** (cannot connect) | Check the host, port, and SSH user, that the public key is in the target's `~/.ssh/authorized_keys`, and that known_hosts has the target's host key |
 | **API access** is **Failed** | The target cannot reach the worker's `MMT_API_URL`, which Jobs need for logging. Check the route and URL |
 
-A worker without `MMT_WORKER_TARGET_IDS` still picks up checks and directory reads when it is chosen in **Worker for this connection**. Checks that name no worker (asked from older screens or the API) are picked up only by workers whose `MMT_WORKER_TARGET_IDS` includes the target.
+A worker without `MMT_WORKER_TARGET_IDS` still picks up checks and directory reads when it is chosen in **Worker for this connection**. Checks that name no worker (asked from older screens or the API) are picked up only by workers whose `MMT_WORKER_TARGET_IDS` includes the target and whose token owner can run Jobs on it.
 
 ## Workers
 
