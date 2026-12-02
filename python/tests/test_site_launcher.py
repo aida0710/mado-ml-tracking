@@ -18,6 +18,8 @@ import pytest
 from fake_launcher_api import LAUNCHER_TOKEN, FakeLauncherApi, LocalLogins, install_fake_ssh_keygen
 from fake_site_api import JOB_TOKEN, SiteApi
 from site_fixtures import (
+    FORGE_IMAGE_RUNTIME,
+    FORGE_REGISTRY_LOGIN,
     account_document,
     install_fake_sif_cli,
     job_shell_document,
@@ -144,7 +146,7 @@ def mode_of(path: Path) -> int:
 
 def test_launcher_toml_holds_only_how_the_launcher_starts(tmp_path):
     secret = tmp_path / "pull.json"
-    secret.write_text(json.dumps({"username": "puller", "password": "pull-secret"}))
+    secret.write_text(json.dumps(FORGE_REGISTRY_LOGIN))
     secret.chmod(0o600)
     config = load_launcher_config(
         write_config(tmp_path, poll_seconds="5", registry_secret_file='"pull.json"')
@@ -155,7 +157,9 @@ def test_launcher_toml_holds_only_how_the_launcher_starts(tmp_path):
         tmp_path / "state",
         5.0,
     )
-    assert config.spec_secrets() == {"registry": {"username": "puller", "password": "pull-secret"}}
+    assert config.spec_secrets() == {
+        "registry": {"host": "forge.example.org", "username": "puller", "password": "pull-secret"}
+    }
     assert LAUNCHER_TOKEN not in repr(config)
     path = write_config(tmp_path)
     text = path.read_text()
@@ -186,8 +190,17 @@ def test_launcher_toml_holds_only_how_the_launcher_starts(tmp_path):
         load_launcher_config(with_secret)
     secret.chmod(0o600)
     secret.write_text("not json")
-    with pytest.raises(ConfigurationError, match="username and password"):
+    with pytest.raises(ConfigurationError, match="registry, username and password"):
         load_launcher_config(with_secret)
+    # どのレジストリの認証情報かが無いと、どのimageに渡してよいか決められない。
+    for document in (
+        {"username": "puller", "password": "pull-secret"},
+        {"registry": "https://forge.example.org", "username": "puller", "password": "pull-secret"},
+        {"registry": "forge.example.org/team", "username": "puller", "password": "pull-secret"},
+    ):
+        secret.write_text(json.dumps(document))
+        with pytest.raises(ConfigurationError, match="registry, username and password"):
+            load_launcher_config(with_secret)
 
 
 def test_a_state_directory_too_deep_for_ssh_control_sockets_is_named_at_start(
@@ -316,9 +329,19 @@ def test_a_refusing_job_shell_reports_failed_without_the_tokens(tmp_path, keygen
         "exit 3\n"
     )
     registry_login = tmp_path / "pull.json"
-    registry_login.write_text(json.dumps({"username": "puller", "password": "pull-secret"}))
+    registry_login.write_text(json.dumps(FORGE_REGISTRY_LOGIN))
     registry_login.chmod(0o600)
-    submission = site_submission()
+    # secrets.jsonは、そのレジストリのimageを変換するJobの投入にだけ置かれる。
+    submission = submission_for(
+        [
+            site_job(
+                project_id=str(uuid4()),
+                source_files={"main.py": ""},
+                runtime=FORGE_IMAGE_RUNTIME,
+                runtime_kinds=["apptainer"],
+            )
+        ]
+    )
     api, logins = FakeLauncherApi(), LocalLogins()
     queue_on_assigned_site(api, submission, work_directory=str(tmp_path / "work"), job_shell=job_shell)
     launcher = launcher_for(tmp_path, api, logins, registry_secret_file='"pull.json"')

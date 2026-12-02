@@ -16,6 +16,8 @@ from uuid import uuid4
 import httpx
 import pytest
 from site_fixtures import (
+    FORGE_IMAGE_RUNTIME,
+    FORGE_REGISTRY_LOGIN,
     account_document,
     job_shell_document,
     site_job,
@@ -49,9 +51,12 @@ def web_account(tmp_path: Path, **options: Any) -> dict:
     return account_document(**{**values, **options})
 
 
-def manual_submission(account: dict, target: dict | None = None) -> dict:
+def manual_submission(account: dict, target: dict | None = None, runtime: dict | None = None) -> dict:
     job = site_job(
-        project_id=str(uuid4()), source_files={"main.py": ""}, runtime=RUNTIME, runtime_kinds=["apptainer"]
+        project_id=str(uuid4()),
+        source_files={"main.py": ""},
+        runtime=runtime or RUNTIME,
+        runtime_kinds=["apptainer"],
     )
     if target is not None:
         job["target"] = target
@@ -221,12 +226,12 @@ def test_all_takes_everyones_jobs_on_a_computer_one_owns_and_only_there(tmp_path
 
 def test_a_registry_login_reaches_the_runners_and_a_readable_one_stops_before_any_claim(tmp_path):
     account = web_account(tmp_path)
-    submission = manual_submission(account)
+    submission = manual_submission(account, runtime=FORGE_IMAGE_RUNTIME)
     target_id, job_id = submission["target"]["id"], submission["jobs"][0]["job"]["id"]
     api = ManualApi(submission["target"], account)
     api.mine = [submission]
     registry_login = tmp_path / "pull.json"
-    registry_login.write_text(json.dumps({"username": "puller", "password": "pull-secret"}))
+    registry_login.write_text(json.dumps(FORGE_REGISTRY_LOGIN))
     registry_login.chmod(0o640)
     options = SubmitOptions(target_id=target_id, registry_secret_file=registry_login)
     with pytest.raises(ConfigurationError, match="--registry-secret-file .* must not be readable by group"):
@@ -235,7 +240,9 @@ def test_a_registry_login_reaches_the_runners_and_a_readable_one_stops_before_an
     registry_login.chmod(0o600)
     assert submitter_for(api, options, tmp_path, []).run_once() == 0
     secrets = tmp_path / "web-work/.mmt-submissions" / job_id / "secrets.json"
-    assert json.loads(secrets.read_text()) == {"registry": {"username": "puller", "password": "pull-secret"}}
+    assert json.loads(secrets.read_text()) == {
+        "registry": {"host": "forge.example.org", "username": "puller", "password": "pull-secret"}
+    }
     assert stat.S_IMODE(os.stat(secrets).st_mode) == 0o600
 
 

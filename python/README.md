@@ -339,9 +339,9 @@ siteは、スーパーコンピュータやGPUサーバー、研究者のPCの�
 **runner（`mado-tracking site-run <spec dir>`）**
 
 - launcherと`submit`は、作業ディレクトリに`.mmt-runner/<バージョン>/mmt-runner.pyz`（このpackageとhttpxを含むzipapp）と`mmt-runner`（起動用のshell script）をバージョンごとに一度だけ置きます。job shellは`"$MMT_RUNNER" "$MMT_SPEC_DIR"`を起動します。計算ノードにはPython 3.11以上だけが要ります（siteの設定のrunnerのPython、または環境変数`MMT_RUNNER_PYTHON`）。
-- 仕様の置き場（`.mmt-submissions/<最初のJob ID>/`、700）には`submission.json`（tokenなし。job shellは`id`・`version`・`sha256`だけで、内容は入れません）、`api.json`（`apiUrl`）、`runner.json`（作業ディレクトリ、GPUの割り当て方など）、`jobs/<i>.json`（WorkerJobとJob token、600）、任意の`secrets.json`（`registry`）があります。runnerは`MMT_ARRAY_INDEX`（無ければ0）番目のJobを動かします。
+- 仕様の置き場（`.mmt-submissions/<最初のJob ID>/`、700）には`submission.json`（tokenなし。job shellは`id`・`version`・`sha256`だけで、内容は入れません）、`api.json`（`apiUrl`）、`runner.json`（作業ディレクトリ、GPUの割り当て方など）、`jobs/<i>.json`（WorkerJobとJob token、600）、任意の`secrets.json`（`registry`。そのレジストリのimageを変換するJobの投入にだけ置きます。ホストのpythonのJobはrunnerと同じユーザーで動くので、置くとJobのコードから読めるためです）があります。runnerは`MMT_ARRAY_INDEX`（無ければ0）番目のJobを動かします。
 - 流れは`runner/start`（phase `waiting_resources`）→ 入力の用意 → GPUの割り当て → heartbeatでphase `running` → コンテナ → 出力の検証とupload（`container/<path>`、64MiB以上はupload session）→ metrics・宣言 → `runner/finish`です。heartbeatは5秒ごとで、`cancelRequested`ならコンテナを止めて`canceled`で終えます。heartbeatが拒否された（401・410など）ときは、コンテナを止めてfinishを送らずに終わります。SIGTERMでは、コンテナを止めて`endReason: timed_out`で終えます。
-- 入力はworkerの直接転送（`datasetTransfer='direct'`）と同じ処理で用意します。`datasetPartitionVersionId`のバージョンは、path順で`位置 % arraySize == arrayIndex`のファイルだけを取ります。SIFのArtifactと、Dockerのimageを変換したSIF（`apptainer pull --arch <cpuArch>`、registryの認証は`secrets.json`から`APPTAINER_DOCKER_USERNAME`・`APPTAINER_DOCKER_PASSWORD`で渡します）は、`<作業ディレクトリ>/.mmt-cache/sif/`にdigestとCPUの組ごとに1つ置き、lockで1回だけ取得します。
+- 入力はworkerの直接転送（`datasetTransfer='direct'`）と同じ処理で用意します。`datasetPartitionVersionId`のバージョンは、path順で`位置 % arraySize == arrayIndex`のファイルだけを取ります。SIFのArtifactと、Dockerのimageを変換したSIF（`apptainer pull --arch <cpuArch>`、registryの認証は、imageがそのregistryのものであるときだけ、`secrets.json`から`APPTAINER_DOCKER_USERNAME`・`APPTAINER_DOCKER_PASSWORD`で渡します）は、`<作業ディレクトリ>/.mmt-cache/sif/`にdigestとCPUの組ごとに1つ置き、lockで1回だけ取得します。
 - フックの入力: `inputCheckpoint`は`/mmt/inputs/checkpoint`（read-only、`MMT_INPUT_CHECKPOINT_DIR`・`MMT_INPUT_CHECKPOINT_FILE`）、`triggerPayload`は`/mmt/context/trigger-payload.json`（`MMT_TRIGGER_PAYLOAD_FILE`）に置きます。再開のcheckpointもあるJobでは、入力のcheckpointは`/mmt/inputs/input-checkpoint`になります。SSHのworkerも同じ変数とファイルを渡します。
 - GPU: スケジューラのあるsiteでは、スケジューラが渡した`CUDA_VISIBLE_DEVICES`を使います。直実行のホスト（siteの設定でGPUの渡し方が`lease`）では、`nvidia-smi`で空いたGPU（選んでよいGPUを設定したときはその中）を選びます。他のrunnerがleaseしているGPUと、Madoのlabelが付いた動いているDockerコンテナが持つGPUは使いません。足りない間はphase `waiting_resources`のまま待ちます。
 - 終了コードは、成功で0、失敗・取消・時間切れで1、設定の誤りで2、APIがJobを受け付けなかった（終了済み・別のrunner・tokenの失効）ときに3です。
@@ -358,7 +358,7 @@ poll_seconds = 10                             # 省略で10
 # registry_secret_file = "/run/secrets/mado-tracking-launcher/forge-pull.json"   # 任意。全siteのrunnerがSIFへの変換に使う
 ```
 
-- `state_directory`は必須です。launcherの秘密鍵を置くので、launcherごとに別のディレクトリを使い、消さないでください（消すと鍵を作り直し、siteへの公開鍵の登録もやり直しです）。`registry_secret_file`はmode 600のJSON（`{"username", "password"}`）で、投入のたびに読み直します。
+- `state_directory`は必須です。launcherの秘密鍵を置くので、launcherごとに別のディレクトリを使い、消さないでください（消すと鍵を作り直し、siteへの公開鍵の登録もやり直しです）。`registry_secret_file`はmode 600のJSON（`{"registry", "username", "password"}`）で、投入のたびに読み直します。`registry`はそのログイン情報のレジストリのホスト名（`forge.example.org`や`forge.example.org:5000`）で、必須です。runnerは、そのレジストリのimageを変換するときだけログイン情報を使い、ほかのレジストリのimageは匿名で取ります。
 - `[[projects]]`・`[[sites]]`（`[sites.connection]`・`local = true`・`[sites.accounts]`）・`launcher_id`は読みません。書いてあると、Webへ移ったことを示すエラーで起動しません。知らないkeyも起動しません。tokenはファイルからだけ読み、コマンドの引数やログに出しません。
 - 1回の巡回は、未送信の報告の再送 → `GET /api/launcher/config`（担当の自動投入のsite・鍵・接続確認）→ 鍵の同期 → 接続確認 → siteごとの投入 → 待ち行列での取消、の順です。APIはtokenでlauncherを知るので、どの要求もlauncherのIDを送りません。
 - 鍵: `state_directory/keys/`（700）に、APIが挙げた鍵ごとに秘密鍵`<keyId>`（600）と公開鍵`<keyId>.pub`を`ssh-keygen -q -t ed25519 -N '' -C 'mmt-launcher:<launcher名>:<keyId>'`で作り、公開鍵だけを`PUT /api/launcher/keys/<keyId>`で送ります。秘密鍵はlauncherのホストから出ません。`requested`のままの鍵や、APIの持つ公開鍵が手元と違う鍵は送り直し、半分しか無い鍵は作り直し、APIが挙げなくなった鍵（失効・作り直し）のファイルは消します。Webに出る公開鍵を、siteのアカウントの`~/.ssh/authorized_keys`に登録します。
@@ -383,7 +383,7 @@ mado-tracking submit --site <siteのID> --registry-secret-file ~/.config/mado-tr
 - 各Jobは、受け取ったときのsiteの設定・job shellのバージョン・投入する本人の作業ディレクトリと変数で投入します。`--work-dir`と`--var NAME=VALUE`はその回だけ、その上に重ねます。
 - `--all`は、自分が所有するコンピュータで、自分以外のJobも含めて待っているJobを投入します（APIの`all`）。所有していないコンピュータでは、受け取る前に止まります。`--all`で受け取るのは、使ったtokenのProjectのJobだけです（書き込みのtokenはProjectごとに作るため）。複数のProjectに共有したときは、Projectごとにそのtokenで`--watch --all`を動かします。
 - `--watch`は、`--interval`（秒、既定10、1以上）ごとに同じことを繰り返します。APIの一時的な失敗（接続できない、5xx、408、429）は表示して続け、tokenの失効などの拒否と設定の誤りで止まります。最初のSIGINT（Ctrl-C）かSIGTERMで、その回の投入と報告を終えてから止まります。2回目のCtrl-Cはすぐに止めます。job shellは別のsessionで動くので、Ctrl-Cで投入の途中に切れません。
-- `--registry-secret-file PATH`は、runnerがimageをSIFへ変換するときのregistryの認証です。中身はlauncherの`registry_secret_file`と同じJSON（`{"username", "password"}`）で、mode 600にします（グループ・他人が読めると、Jobを受け取る前に止まります）。回ごとに読み直し、runnerには仕様の置き場の`secrets.json`（600）で渡ります。passwordは表示とJobのエラーに出しません。
+- `--registry-secret-file PATH`は、runnerがimageをSIFへ変換するときのregistryの認証です。中身はlauncherの`registry_secret_file`と同じJSON（`{"registry", "username", "password"}`）で、mode 600にします（グループ・他人が読めると、Jobを受け取る前に止まります）。回ごとに読み直し、そのレジストリのimageを変換するJobのrunnerにだけ、仕様の置き場の`secrets.json`（600）で渡ります。passwordは表示とJobのエラーに出しません。
 - `--limit`は1回に受け取る数（1〜50）です。`--job-shell`・`--config`・`submit.toml`はありません（job shellはWebでバージョンとして管理します）。
 - job shellの無いsiteや、作業ディレクトリが決まっていない（Webの設定に無く、`--work-dir`も無い）ときは、Jobを受け取らずに止まります。
 - 届かなかった報告は`~/.local/state/mado-tracking/submit/<siteのID>/pending/`（`XDG_STATE_HOME`）に残り、次の実行（`--watch`では次の回）で送り直します。tokenは表示に出しません。

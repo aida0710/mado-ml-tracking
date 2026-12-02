@@ -74,7 +74,10 @@ def add_parser(commands: Any) -> None:
         "--registry-secret-file",
         type=Path,
         metavar="PATH",
-        help='registry login {"username", "password"} (JSON, mode 600) for pulling images into SIFs',
+        help=(
+            'registry login {"registry", "username", "password"} (JSON, mode 600) '
+            "for pulling images of that registry into SIFs"
+        ),
     )
     parser.set_defaults(handler=run)
 

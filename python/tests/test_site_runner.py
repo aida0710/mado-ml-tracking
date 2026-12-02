@@ -385,10 +385,31 @@ def test_undeclared_outputs_fail_the_job_before_any_output_is_saved(tmp_path, mo
     assert not [path for path, _content in api.uploads if path.startswith("container/")]
 
 
+def test_registry_credentials_are_not_sent_to_an_image_on_another_registry(tmp_path, monkeypatch):
+    cli = install_fake_sif_cli(tmp_path, monkeypatch)
+    image = "images.example.net/team/tts@sha256:" + "b" * 64
+    secrets = {
+        "registry": {"host": "forge.example.org", "username": "puller", "password": "registry-password-value"}
+    }
+    with SiteApi() as api:
+        job = site_job(
+            project_id=str(uuid4()),
+            source_files={"main.py": "print('converted image ran')"},
+            runtime={"kind": "docker", "image": image, "workingDirectory": "/mmt/source"},
+            runtime_kinds=["apptainer"],
+        )
+        assert run_runner(prepare(tmp_path, api, job, secrets=secrets)) == EXIT_FINISHED
+    [pull] = [call for call in recorded_cli_calls(cli) if call["command"] == "pull"]
+    # siteの認証情報は、それを発行したレジストリのためのもの。ほかのレジストリのimageには匿名で取りに行く。
+    assert (pull["username"], pull["password"]) == (None, None)
+
+
 def test_a_docker_image_is_converted_once_per_digest_and_cpu_with_registry_credentials(tmp_path, monkeypatch):
     cli = install_fake_sif_cli(tmp_path, monkeypatch)
     image = "forge.example.org/team/tts@sha256:" + "a" * 64
-    secrets = {"registry": {"username": "puller", "password": "registry-password-value"}}
+    secrets = {
+        "registry": {"host": "forge.example.org", "username": "puller", "password": "registry-password-value"}
+    }
     with SiteApi() as api:
         jobs = [
             site_job(
