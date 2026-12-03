@@ -12,6 +12,7 @@ import type {
   ReportUser,
 } from '../reports.js';
 import { chartPanelConfigSchema } from './chartPanels.js';
+import { distributionHistorySchema, distributionQueryResultSchema } from './distributions.js';
 import { metricGroupSchema, metricSeriesSchema } from './metricSeries.js';
 import {
   cursorPageOf,
@@ -181,6 +182,8 @@ export const reportBlockSnapshotSchema = namedContractSchema(
         runs: z.array(snapshotRunSchema),
         series: z.array(metricSeriesSchema).optional(),
         groups: z.array(metricGroupSchema).optional(),
+        distribution: distributionQueryResultSchema.optional(),
+        distributionHistory: distributionHistorySchema.optional(),
       }),
       z.strictObject({
         type: z.literal('parallel_coordinates'),
