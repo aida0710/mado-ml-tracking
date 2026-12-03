@@ -1,5 +1,6 @@
 import { randomUUID } from 'node:crypto';
-import type { Dataset, DatasetVersion, JsonObject } from '@mmt/contracts';
+import type { Dataset, DatasetReferenceFileInput, DatasetVersion, JsonObject } from '@mmt/contracts';
+import { MAX_DATASET_VERSION_FILES } from '@mmt/contracts';
 import { first, type Connection } from '../db/database.js';
 import { datasetManifestDigest } from '../domain/datasetManifestDigest.js';
 import { DomainError, notFound } from '../domain/errors.js';
@@ -34,12 +35,16 @@ interface DatasetVersionRegistrationBase {
   actor: DatasetVersionRegistrationActor;
 }
 
-/** ほかの場所に置いたデータ。クライアントが送ったuriとdigestをそのまま持つ。 */
+/**
+ * ほかの場所に置いたデータ。クライアントが送ったuriとdigestをそのまま持つ。`files`を渡したときは
+ * 中のファイルの一覧も持ち、digestはその一覧から計算したmanifestのdigestと一致する必要がある。
+ */
 interface ReferenceContentRegistration {
   uri: string;
   digest: string;
   /** 確かめ済みの、mado S3 Data Catalogのストレージ接続のID。 */
   dataCatalogStorageConnectionId?: string | null;
+  files?: DatasetReferenceFileInput[];
   content?: undefined;
 }
 
@@ -142,6 +147,12 @@ export async function registerDatasetVersion(
       datasetVersionId: inserted.id,
       files: registration.content.files,
     });
+  else if (registration.files)
+    await insertReferenceFiles(connection, {
+      projectId,
+      datasetVersionId: inserted.id,
+      files: registration.files,
+    });
   if (sourceRun)
     await connection.query(
       'UPDATE runs SET output_dataset_version_ids=array_append(output_dataset_version_ids,$2::uuid) WHERE id=$1',
@@ -162,15 +173,18 @@ interface StoredDatasetContent {
 function describeStoredContent(registration: DatasetVersionRegistration): StoredDatasetContent {
   // 変更できない行はINSERTの時点で自分のuriを持つ必要があるので、idをここで決める。
   const id = randomUUID();
-  if (!registration.content)
+  if (!registration.content) {
+    const { files } = registration;
+    if (files) assertReferenceFileList(files, registration.digest);
     return {
       id,
       uri: registration.uri,
       digest: registration.digest,
       contentKind: 'reference',
-      fileCount: null,
-      totalSize: null,
+      fileCount: files ? files.length : null,
+      totalSize: files ? files.reduce((total, file) => total + file.size, 0) : null,
     };
+  }
   const { files } = registration.content;
   const digest = datasetManifestDigest(files);
   if (registration.digest !== undefined && registration.digest !== digest)
@@ -207,6 +221,60 @@ async function insertDatasetVersionFiles(
       files.map((file) => file.artifactId),
       files.map((file) => file.size),
       files.map((file) => file.sha256),
+    ],
+  );
+}
+
+/**
+ * 参照のバージョンのファイルの一覧を確かめる。パスは一意で、digestは一覧から計算したものと同じ
+ * （置き場所のuriは入らないので、別の場所への写しも同じdigestになる）。
+ */
+function assertReferenceFileList(files: readonly DatasetReferenceFileInput[], digest: string): void {
+  if (files.length > MAX_DATASET_VERSION_FILES)
+    throw new DomainError({
+      status: 422,
+      code: 'dataset_too_many_files',
+      message: `a dataset version can have at most ${MAX_DATASET_VERSION_FILES} files`,
+      details: { limit: MAX_DATASET_VERSION_FILES },
+    });
+  const paths = new Set<string>();
+  for (const file of files) {
+    if (paths.has(file.path))
+      throw new DomainError({
+        status: 422,
+        code: 'dataset_file_path_duplicate',
+        message: `the file list has ${file.path} more than once`,
+        details: { path: file.path },
+      });
+    paths.add(file.path);
+  }
+  const computed = datasetManifestDigest(files);
+  if (computed !== digest)
+    throw new DomainError({
+      status: 422,
+      code: 'dataset_digest_mismatch',
+      message: `the digest does not match the value computed from the file list (${computed})`,
+      details: { expectedDigest: computed },
+    });
+}
+
+// 配列を引数に渡す1つの文で、MAX_DATASET_VERSION_FILES行まで挿入する。
+async function insertReferenceFiles(
+  connection: Connection,
+  manifest: { projectId: string; datasetVersionId: string; files: DatasetReferenceFileInput[] },
+): Promise<void> {
+  const { files } = manifest;
+  await connection.query(
+    `INSERT INTO dataset_version_reference_files(dataset_version_id,project_id,path,size,sha256,uri)
+    SELECT $1,$2,file.path,file.size,file.sha256,file.uri
+    FROM unnest($3::text[],$4::bigint[],$5::text[],$6::text[]) AS file(path,size,sha256,uri)`,
+    [
+      manifest.datasetVersionId,
+      manifest.projectId,
+      files.map((file) => file.path),
+      files.map((file) => file.size),
+      files.map((file) => file.sha256),
+      files.map((file) => file.uri ?? null),
     ],
   );
 }

@@ -91,6 +91,20 @@ export const API_ERROR_CODES = [
   'sync_status_conflict',
   'sync_ended_before_start',
   'sync_timestamp_in_future',
+  // Projectのデータセットの共有
+  'dataset_share_cycle',
+  'dataset_share_self',
+  // OpenLineageの受け口
+  'openlineage_run_conflict',
+  'openlineage_run_ended',
+  'openlineage_status_conflict',
+  'openlineage_ended_before_start',
+  'openlineage_event_time_in_future',
+  'openlineage_dataset_version_conflict',
+  'openlineage_input_version_required',
+  'openlineage_input_not_found',
+  'openlineage_output_version_required',
+  'openlineage_parameter_conflict',
   'too_many_runs',
   'too_many_parameters',
   'too_many_groups',
@@ -143,6 +157,7 @@ export const API_ERROR_CODES = [
   'dataset_partition_invalid',
   'dataset_source_run_mismatch',
   'dataset_too_many_files',
+  'dataset_file_path_duplicate',
   'dataset_version_in_use',
   // モデル、出力、来歴、学習データ
   'model_deleted',

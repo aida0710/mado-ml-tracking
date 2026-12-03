@@ -22,6 +22,7 @@ export const lineageText = localized({
   lineageShowWhole: '全体を表示',
   lineageOpenModel: 'このモデルのLineage',
   lineageFocusMissing: '指定したものはLineageにありません。全体を表示しています。',
+  lineageOtherProject: 'データセットを共有している別のProjectのバージョン',
 } as const, english.lineageText);
 
 export const lineageTextTemplates = localized({

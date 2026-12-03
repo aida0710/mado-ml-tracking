@@ -13,6 +13,10 @@ import {
   hasLineageAncestor,
   lockProjectLineage,
 } from '../repositories/lineageMutationRepository.js';
+import {
+  findSharedDatasetVersionProjects,
+  lockProjectDatasetShares,
+} from '../repositories/projectDatasetShareRepository.js';
 import { requireProject } from './accessService.js';
 import {
   auditActor,
@@ -22,7 +26,10 @@ import {
 } from './auditService.js';
 import { lockDatasetsOfVersions } from './datasetVersionReferences.js';
 
-/** 中身の同一性や学習の入力を変えずに、過去の由来の記録を補う。 */
+/**
+ * 中身の同一性や学習の入力を変えずに、過去の由来の記録を補う。親は同じProjectのバージョンか、
+ * このProjectへデータセットを共有しているProjectのバージョン。
+ */
 export class DatasetVersionParentService {
   constructor(private readonly database: Database) {}
 
@@ -67,22 +74,35 @@ export class DatasetVersionParentService {
           role: 'editor',
           scope: 'registry:write',
         });
+        await lockProjectDatasetShares(connection);
         await lockProjectLineage(connection, location.projectId);
+        const sharedParentProjects = await findSharedDatasetVersionProjects(connection, {
+          projectId: location.projectId,
+          ids: input.parentDatasetVersionIds,
+        });
         await lockDatasetsOfVersions(connection, {
           projectId: location.projectId,
-          versionIds: [location.versionId, ...input.parentDatasetVersionIds],
+          versionIds: [
+            location.versionId,
+            ...input.parentDatasetVersionIds.filter((id) => !sharedParentProjects.has(id)),
+          ],
         });
+        for (const [projectId, versionIds] of groupByProject(sharedParentProjects))
+          await lockDatasetsOfVersions(connection, { projectId, versionIds });
         const current = await findDatasetVersionParents(connection, location);
         const addedParents = input.parentDatasetVersionIds.filter(
           (id) => !current.parentDatasetVersionIds.includes(id),
         );
         if (!addedParents.length) return current;
+        // 共有元のバージョンの祖先は共有元とその上流にしかない。共有はProjectの間で循環しない
+        // （ProjectDatasetShareServiceが確かめる）ので、循環を調べるのは同じProjectの親だけでよい。
+        const sameProjectParents = addedParents.filter((id) => !sharedParentProjects.has(id));
         if (
-          addedParents.includes(location.versionId) ||
+          sameProjectParents.includes(location.versionId) ||
           (await hasLineageAncestor(connection, {
             projectId: location.projectId,
             ancestorId: location.versionId,
-            descendantIds: addedParents,
+            descendantIds: sameProjectParents,
           }))
         )
           throw new DomainError({
@@ -92,12 +112,14 @@ export class DatasetVersionParentService {
           });
         await connection.query(
           `INSERT INTO dataset_version_parent_additions
-        (project_id,dataset_version_id,parent_dataset_version_id,reason,evidence,created_by)
-        SELECT $1,$2,parent_id,$4,$5,$6 FROM unnest($3::uuid[]) AS parent_id`,
+        (project_id,dataset_version_id,parent_dataset_version_id,parent_project_id,reason,evidence,created_by)
+        SELECT $1,$2,parent.id,parent.project_id,$5,$6,$7
+        FROM unnest($3::uuid[],$4::uuid[]) AS parent(id,project_id)`,
           [
             location.projectId,
             location.versionId,
             addedParents,
+            addedParents.map((id) => sharedParentProjects.get(id) ?? location.projectId),
             input.reason,
             JSON.stringify(input.evidence),
             principal.user.id,
@@ -112,4 +134,12 @@ export class DatasetVersionParentService {
       }),
     );
   }
+}
+
+/** バージョンのID→Projectを、Projectごとのバージョンの一覧にする。 */
+function groupByProject(projectByVersion: Map<string, string>): Map<string, string[]> {
+  const versionsByProject = new Map<string, string[]>();
+  for (const [versionId, projectId] of projectByVersion)
+    versionsByProject.set(projectId, [...(versionsByProject.get(projectId) ?? []), versionId]);
+  return versionsByProject;
 }

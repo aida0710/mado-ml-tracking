@@ -91,6 +91,7 @@ try {
       'SDK・MLflow 3から接続',
       'Members',
       'Authentik group',
+      'データセットの共有',
       'Service Accounts',
       '自分のAPI token',
       '通知',

@@ -1,0 +1,46 @@
+/**
+ * Projectのデータセットの共有。共有元（projectId）の管理者が、共有先（sharedWithProjectId）で
+ * 動く人とtokenに、共有元のバージョンをファイルの名前で探すことと、あとから足す親にすることを
+ * 許す。共有先の来歴の画面には、親にした共有元のバージョンが出る。
+ */
+export interface ProjectDatasetShare {
+  projectId: string;
+  projectName: string;
+  sharedWithProjectId: string;
+  sharedWithProjectName: string;
+  createdBy: string;
+  createdAt: string;
+}
+
+/** GET /projects/:p/dataset-shares。sharedWithはこのProjectが共有した先、sharedFromは共有された元。 */
+export interface ProjectDatasetShares {
+  sharedWith: ProjectDatasetShare[];
+  sharedFrom: ProjectDatasetShare[];
+}
+
+/** 1回のファイルの名前での検索に渡せる名前の数。 */
+export const MAX_FILE_NAME_LOOKUP_NAMES = 1000;
+/** 1回の検索が返す行の上限。同じ名前のファイルを持つバージョンが多いときはtruncatedになる。 */
+export const MAX_FILE_NAME_LOOKUP_MATCHES = 10_000;
+
+/** POST /projects/:p/dataset-versions/files-by-name の1件。 */
+export interface DatasetFileNameMatch {
+  fileName: string;
+  path: string;
+  uri: string | null;
+  projectId: string;
+  datasetId: string;
+  datasetNamespace: string;
+  datasetName: string;
+  datasetVersionId: string;
+  version: string;
+}
+
+export interface DatasetFileNameLookup {
+  fileNames: string[];
+}
+
+export interface DatasetFileNameMatches {
+  items: DatasetFileNameMatch[];
+  truncated: boolean;
+}

@@ -12,6 +12,7 @@ import { ProjectStorageConnections } from '../components/ProjectStorageConnectio
 import { RecordingConnectionGuide } from '../components/RecordingConnectionGuide';
 import { ProjectMembers } from '../components/ProjectMembers';
 import { ProjectGroupBindings } from '../components/ProjectGroupBindings';
+import { ProjectDatasetShares } from '../components/ProjectDatasetShares';
 import { ProjectTokens } from '../components/ProjectTokens';
 import { ProjectServiceAccounts } from '../components/ProjectServiceAccounts';
 import { NotificationSettings } from '../components/NotificationSettings';
@@ -82,6 +83,9 @@ export function SettingsPage() {
         </div>
         <div id={sectionIds.groups} className="settings-anchor">
           <ProjectGroupBindings projectMembers={projectMembers} />
+        </div>
+        <div id={sectionIds.datasetShares} className="settings-anchor">
+          <ProjectDatasetShares />
         </div>
         {isProjectAdmin && (
           <div id={sectionIds.serviceAccounts} className="settings-anchor">

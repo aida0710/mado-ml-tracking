@@ -70,7 +70,7 @@ import type { DatasetContentKind } from './datasetContent.js';
 import type { DatasetTransferMode } from './targetDatasetCache.js';
 export type { DatasetTransferMode } from './targetDatasetCache.js';
 export { DATASET_TRANSFER_MODES, DEFAULT_DATASET_CACHE_MAX_BYTES, MIN_DATASET_CACHE_MAX_BYTES } from './targetDatasetCache.js';
-export type { DatasetContentKind, DatasetVersionContent, DatasetVersionFile, DatasetVersionFileInput, DatasetVersionFilePage } from './datasetContent.js';
+export type { DatasetContentKind, DatasetReferenceFile, DatasetReferenceFileInput, DatasetReferenceFilePage, DatasetVersionContent, DatasetVersionFile, DatasetVersionFileInput, DatasetVersionFilePage } from './datasetContent.js';
 export { MAX_DATASET_VERSION_FILES } from './datasetContent.js';
 export type { DatasetFolderUpload, DatasetFolderUploadDiscard } from './datasetFolderUploads.js';
 export { DATASET_FOLDER_UPLOAD_FOLDER_PATTERN, datasetFolderUploadPrefix, datasetFolderUploadRoot } from './datasetFolderUploads.js';
@@ -880,6 +880,8 @@ export interface DataCatalogPlugin {
   secretStorageAvailable: boolean;
 }
 export type { LineageRelationAddition } from './lineageRelations.js';
+export type { OpenLineageIngestResult } from './openLineage.js';
+export { OPENLINEAGE_MAX_DATASETS_PER_EVENT } from './openLineage.js';
 
 export interface LineageNode {
   id: string;
@@ -887,6 +889,9 @@ export interface LineageNode {
   label: string;
   status?: string;
   sourceRunId?: string;
+  // 別のProjectのノード（データセットを共有したProjectのバージョンを親にしたもの）だけが持つ。
+  projectId?: string;
+  projectName?: string;
 }
 export interface LineageEdge {
   source: string;
@@ -1018,3 +1023,14 @@ export type {
   DatasetVersionParentCreate,
   DatasetVersionParentPage,
 } from './datasetVersionParents.js';
+export {
+  MAX_FILE_NAME_LOOKUP_MATCHES,
+  MAX_FILE_NAME_LOOKUP_NAMES,
+} from './projectDatasetShares.js';
+export type {
+  DatasetFileNameLookup,
+  DatasetFileNameMatch,
+  DatasetFileNameMatches,
+  ProjectDatasetShare,
+  ProjectDatasetShares,
+} from './projectDatasetShares.js';

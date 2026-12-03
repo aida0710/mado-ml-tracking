@@ -6,7 +6,7 @@ import { datasetParentsText } from '../i18n/datasetParents';
 import { useLocale } from '../i18n/useLocale';
 import { formatDate } from '../lib/format';
 import { DataTable } from './DataTable';
-import { DatasetVersionNameLinks } from './DatasetVersionNameLinks';
+import { DatasetParentAdditionLink } from './DatasetParentAdditionLink';
 import { Resource } from './Feedback';
 import { JsonDetails } from './JsonDetails';
 
@@ -47,12 +47,7 @@ export function DatasetVersionParentsPanel({
                 {
                   key: 'parent',
                   label: datasetParentsText.parentVersion,
-                  render: (addition) => (
-                    <DatasetVersionNameLinks
-                      projectId={version.projectId}
-                      versionIds={[addition.parentDatasetVersionId]}
-                    />
-                  ),
+                  render: (addition) => <DatasetParentAdditionLink addition={addition} />,
                 },
                 {
                   key: 'reason',

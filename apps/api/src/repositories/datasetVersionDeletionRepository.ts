@@ -3,7 +3,10 @@ import type { DatasetVersionReferenceCounts } from '../domain/datasetVersionUsag
 
 // DatasetVersionの削除で読み書きするもの（DatasetVersionDeletionService）。
 
-/** そのバージョンを参照しているものの種類ごとの数。どれもそのProjectの中に限る。 */
+/**
+ * そのバージョンを参照しているものの種類ごとの数。子のバージョンは、データセットを共有した先の
+ * Projectで親にしたものも数える。それ以外はそのProjectの中に限る。
+ */
 export async function countDatasetVersionReferences(
   connection: Connection,
   version: { projectId: string; id: string },
@@ -15,7 +18,7 @@ export async function countDatasetVersionReferences(
         + (SELECT count(*)::int FROM training_data_stages WHERE project_id=$1 AND $2::uuid=ANY(input_dataset_version_ids))) AS run_input,
       (SELECT count(*)::int FROM runs WHERE project_id=$1 AND $2::uuid=ANY(output_dataset_version_ids)) AS run_output,
       ((SELECT count(*)::int FROM dataset_versions WHERE project_id=$1 AND $2::uuid=ANY(parent_dataset_version_ids))
-        + (SELECT count(*)::int FROM dataset_version_parent_additions WHERE project_id=$1 AND parent_dataset_version_id=$2)) AS child_version,
+        + (SELECT count(*)::int FROM dataset_version_parent_additions WHERE parent_project_id=$1 AND parent_dataset_version_id=$2)) AS child_version,
       (SELECT count(*)::int FROM dataset_version_parent_additions WHERE project_id=$1 AND dataset_version_id=$2) AS parent_addition,
       (SELECT count(*)::int FROM experiment_tasks WHERE project_id=$1 AND $2::uuid=ANY(input_dataset_version_ids)) AS task,
       (SELECT count(*)::int FROM model_automation_rules WHERE project_id=$1 AND $2::uuid=ANY(input_dataset_version_ids)) AS automation_rule,
@@ -39,6 +42,10 @@ export async function deleteDatasetVersionWithFiles(
     version.projectId,
     version.id,
   ]);
+  await connection.query(
+    'DELETE FROM dataset_version_reference_files WHERE project_id=$1 AND dataset_version_id=$2',
+    [version.projectId, version.id],
+  );
   await connection.query('DELETE FROM dataset_versions WHERE project_id=$1 AND id=$2', [
     version.projectId,
     version.id,

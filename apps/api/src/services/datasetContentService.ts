@@ -2,6 +2,8 @@ import {
   MAX_DATASET_VERSION_FILES,
   type Artifact,
   type ArtifactTree,
+  type DatasetReferenceFile,
+  type DatasetReferenceFilePage,
   type DatasetVersionFile,
   type DatasetVersionFilePage,
 } from '@mmt/contracts';
@@ -152,6 +154,34 @@ export class DatasetContentService {
          AND (NOT $3::boolean OR strpos(substr(f.path,length($2)+1),'/')=0)
          AND ($4::text IS NULL OR f.path>$4)
        ORDER BY f.path LIMIT $5`,
+      [request.versionId, prefix, query.delimiter === '/', after, query.limit + 1],
+    );
+    const items = files.slice(0, query.limit);
+    return files.length > query.limit
+      ? { items, nextCursor: encodeFileCursor(items.at(-1)!.path) }
+      : { items };
+  }
+
+  /**
+   * 'reference'のバージョンが持つファイルの一覧（置き場所つき）。一覧を持たないバージョンと
+   * 'artifacts'のバージョンでは空。'artifacts'のファイルはlistFilesで読む。
+   */
+  async listReferenceFiles(
+    principal: Principal,
+    request: DatasetVersionLocation & { query: DatasetFileListQuery },
+  ): Promise<DatasetReferenceFilePage> {
+    await this.requireReadAccess(principal, request.projectId);
+    await this.requireVersion(request);
+    const { query } = request;
+    const prefix = directoryPrefix(query.prefix);
+    const after = query.cursor ? decodeFileCursor(query.cursor) : null;
+    const files = await rows<DatasetReferenceFile>(
+      this.database,
+      `SELECT path,size,sha256,uri FROM dataset_version_reference_files
+       WHERE dataset_version_id=$1 AND starts_with(path,$2)
+         AND (NOT $3::boolean OR strpos(substr(path,length($2)+1),'/')=0)
+         AND ($4::text IS NULL OR path>$4)
+       ORDER BY path LIMIT $5`,
       [request.versionId, prefix, query.delimiter === '/', after, query.limit + 1],
     );
     const items = files.slice(0, query.limit);

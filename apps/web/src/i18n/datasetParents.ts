@@ -19,3 +19,10 @@ export const datasetParentsText = localized(
   },
   english.datasetParentsText,
 );
+
+export const datasetParentsTextTemplates = localized(
+  {
+    otherProject: (projectName: string) => `（Project: ${projectName}）`,
+  },
+  english.datasetParentsTextTemplates,
+);

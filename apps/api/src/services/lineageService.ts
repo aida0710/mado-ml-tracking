@@ -14,13 +14,14 @@ import { getMlflowLineage } from '../repositories/mlflowLineageRepository.js';
 import { runColumns } from '../repositories/runListProjection.js';
 import { requireProject } from './accessService.js';
 import { listLineageRelations } from '../repositories/lineageRelationRepository.js';
+import { listOtherProjectParentNodes } from '../repositories/projectDatasetShareRepository.js';
 
 export class LineageService {
   constructor(private readonly database: Database) {}
 
   async graph(principal: Principal, projectId: string): Promise<LineageGraph> {
     await requireProject(this.database, principal, { projectId, role: 'viewer', scope: 'read' });
-    const [runs, models, datasets, codes, mlflow, additions] = await Promise.all([
+    const [runs, models, datasets, codes, mlflow, additions, otherProjectParents] = await Promise.all([
       rows<Run>(
         this.database,
         `SELECT ${runColumns} FROM runs WHERE project_id=$1`,
@@ -41,8 +42,9 @@ export class LineageService {
       ),
       getMlflowLineage(this.database, projectId),
       listLineageRelations(this.database, projectId),
+      listOtherProjectParentNodes(this.database, projectId),
     ]);
-    const nodes: LineageNode[] = [...mlflow.nodes];
+    const nodes: LineageNode[] = [...mlflow.nodes, ...otherProjectParents];
     const edges: LineageEdge[] = [...mlflow.edges];
     for (const run of runs) {
       nodes.push({ id: run.id, kind: 'run', label: run.name, status: run.status });

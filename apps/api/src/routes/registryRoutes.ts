@@ -245,6 +245,14 @@ export function registryRoutes(
       }),
     ),
   );
+  routes.get('/:p/datasets/:id/versions/:v/reference-files', async (context) =>
+    context.json(
+      await datasetContent.listReferenceFiles(principal(context), {
+        ...datasetVersionLocation(context),
+        query: parse(datasetFileListQuerySchema, context.req.query()),
+      }),
+    ),
+  );
   routes.get('/:p/datasets/:id/versions/:v/files/tree', async (context) =>
     context.json(
       await datasetContent.fileTree(principal(context), {
