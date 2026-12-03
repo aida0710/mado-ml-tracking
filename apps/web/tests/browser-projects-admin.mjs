@@ -11,6 +11,7 @@ import { mkdir } from 'node:fs/promises';
 import { pathToFileURL } from 'node:url';
 import { createBrowserApi } from './browserApi.mjs';
 import { openProjectSwitcher, projectSwitcherButton } from './projectSwitcher.mjs';
+import { waitForNoHorizontalOverflow } from './viewportOverflow.mjs';
 
 const modulePath = process.env.MMT_PLAYWRIGHT_MODULE;
 if (!modulePath) throw new Error('Set MMT_PLAYWRIGHT_MODULE to an installed Playwright index.mjs');
@@ -380,20 +381,12 @@ try {
   const narrowBox = await page.locator('.project-switcher-popover').boundingBox();
   assert.ok(narrowBox.x >= 0 && narrowBox.x + narrowBox.width <= NARROW.width);
   assert.ok(narrowBox.y + narrowBox.height <= NARROW.height);
-  assert.equal(
-    await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth),
-    true,
-    'the narrow screen does not scroll sideways',
-  );
+  await waitForNoHorizontalOverflow(page, 'the narrow screen does not scroll sideways');
   await screenshot('10-switcher-projectbar-narrow');
   await page.keyboard.press('Escape');
   await page.goto(`${base}/settings/projects`);
   await page.getByRole('row', { name: /TTS 本番/ }).waitFor();
-  assert.equal(
-    await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth),
-    true,
-    'the admin Project list fits the narrow screen',
-  );
+  await waitForNoHorizontalOverflow(page, 'the admin Project list fits the narrow screen');
   await screenshot('11-admin-projects-narrow', { fullPage: true });
 
   assert.deepEqual(pageErrors, []);

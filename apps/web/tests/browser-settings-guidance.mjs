@@ -7,6 +7,7 @@ import assert from 'node:assert/strict';
 import { mkdir } from 'node:fs/promises';
 import { pathToFileURL } from 'node:url';
 import { createBrowserApi } from './browserApi.mjs';
+import { openUserMenu } from './userMenu.mjs';
 
 const modulePath = process.env.MMT_PLAYWRIGHT_MODULE;
 if (!modulePath) throw new Error('Set MMT_PLAYWRIGHT_MODULE to an installed Playwright index.mjs');
@@ -127,7 +128,7 @@ try {
     const { context, page, screenshot } = await openPage({ guidance });
     await page.goto(`${base}/projects/${projectId}/jobs`);
     await page.getByRole('heading', { name: 'Jobs', exact: true }).waitFor();
-    await page.getByRole('button', { name: 'ユーザーメニュー' }).click();
+    await openUserMenu(page);
     await page.getByRole('menuitem', { name: '全体設定', exact: true }).click();
     await page.waitForURL(`${base}/settings/account`);
     // アカウントの画面を読み込むまではProjectの画面が残る。そこのベルは開く対象ではない。

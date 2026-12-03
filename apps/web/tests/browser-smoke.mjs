@@ -4,6 +4,7 @@ import { pathToFileURL } from 'node:url';
 import { createBrowserApi } from './browserApi.mjs';
 import { openProjectSwitcher } from './projectSwitcher.mjs';
 import { closeUploadDialog, uploadOneFile } from './uploadDialog.mjs';
+import { openUserMenu } from './userMenu.mjs';
 import { waitForNoHorizontalOverflow } from './viewportOverflow.mjs';
 
 // 共有のworkspaceの依存関係を変えずに、インストール済みのPlaywrightを使い回す。
@@ -199,7 +200,7 @@ try {
   await issuedToken(projectTokens).waitFor({ state: 'hidden' });
 
   console.log('Browser check: password change');
-  await page.getByRole('button', { name: 'ユーザーメニュー', exact: true }).click();
+  await openUserMenu(page);
   await page.getByRole('menuitem', { name: 'パスワードの変更', exact: true }).click();
   await page.waitForURL(`${base}/settings/account/password`);
   await page.locator('.page-header .eyebrow').getByText('全体設定', { exact: true }).waitFor();

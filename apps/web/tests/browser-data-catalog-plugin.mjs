@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { mkdir } from 'node:fs/promises';
 import { pathToFileURL } from 'node:url';
 import { createBrowserApi } from './browserApi.mjs';
+import { waitForNoHorizontalOverflow } from './viewportOverflow.mjs';
 
 const modulePath = process.env.MMT_PLAYWRIGHT_MODULE;
 if (!modulePath) throw new Error('Set MMT_PLAYWRIGHT_MODULE to an installed Playwright index.mjs');
@@ -163,7 +164,7 @@ try {
     const bounds = await page.getByRole('button', { name, exact: true }).boundingBox();
     assert.ok(bounds.x >= 0 && bounds.x + bounds.width <= 320, `${name} must stay inside a narrow phone`);
   }
-  assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true);
+  await waitForNoHorizontalOverflow(page, 'the plugins screen must fit a narrow phone');
   await screenshot('plugins-mobile-ja');
   await page.setViewportSize({ width: 1440, height: 960 });
 

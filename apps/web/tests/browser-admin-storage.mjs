@@ -6,6 +6,7 @@ import { mkdir } from 'node:fs/promises';
 import { pathToFileURL } from 'node:url';
 import { createBrowserApi } from './browserApi.mjs';
 import { openProjectSwitcher } from './projectSwitcher.mjs';
+import { openUserMenu } from './userMenu.mjs';
 
 const modulePath = process.env.MMT_PLAYWRIGHT_MODULE;
 if (!modulePath) throw new Error('Set MMT_PLAYWRIGHT_MODULE to an installed Playwright index.mjs');
@@ -113,7 +114,7 @@ try {
   await page.goto(`${webUrl}/projects/${api.state.project.id}/experiments`);
   // Projectのサイドバーには、そのProject自身の画面だけがある。全体設定はユーザーメニュー（または並びの下端の入口）から開き、
   // そのサイドバーは全体管理の各画面を「全体管理」の下に並べる。
-  await page.getByRole('button', { name: 'ユーザーメニュー', exact: true }).click();
+  await openUserMenu(page);
   await page.getByRole('menuitem', { name: '全体設定', exact: true }).click();
   await page.waitForURL(/\/settings\/account$/);
   await page
@@ -210,7 +211,7 @@ try {
   await page.goto(`${webUrl}/settings/storage`);
   await page.waitForURL(/\/settings\/account$/);
   assert.equal(await page.getByRole('link', { name: 'ストレージ', exact: true }).count(), 0);
-  await page.getByRole('button', { name: 'ユーザーメニュー', exact: true }).click();
+  await openUserMenu(page);
   assert.equal(await page.getByRole('menuitem', { name: '全体管理', exact: true }).count(), 0);
   await page.getByRole('menuitem', { name: '全体設定', exact: true }).waitFor();
   await page.screenshot({ path: `${outputDirectory}/08-non-admin.png` });
