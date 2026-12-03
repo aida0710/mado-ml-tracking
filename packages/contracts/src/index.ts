@@ -107,7 +107,62 @@ export { PROMOTION_CRITERIA_MAX, PROMOTION_FIRST_RELEASE_REASON } from './promot
 export type { Account, AdminUser, AdminUserCreate, AdminUserPasswordReset, AdminUserPatch, AdminUserQuery, UserKind } from './adminUsers.js';
 export type { DirectorySuggestions, StorageBackend, StorageBackendChoices, StorageBackendCreate, StorageBackendKind, StorageBackendPatch, StorageBackendSource, StorageSettings, StorageTestResult, StorageTestStep } from './storageBackends.js';
 export type { ContainerResultArtifact, ContainerResultDataset, ContainerResultMetric, ContainerResultModel, ContainerResultV2, RunOutputDeclaration, WorkerOutputDeclaration, WorkerOutputsRequest, WorkerOutputsResponse } from './workerOutputs.js';
-export type { ChartPanelConfig, ChartPanelLayout, ChartSmoothing, ChartXAxis, RunGroupBy } from './chartPanels.js';
+export type {
+  ChartPanelConfig,
+  ChartPanelKind,
+  ChartPanelLayout,
+  ChartPanelPlacement,
+  ChartSmoothing,
+  ChartXAxis,
+  DistributionChartPanelConfig,
+  DistributionPanelSort,
+  LineChartPanelConfig,
+  RunGroupBy,
+} from './chartPanels.js';
+export {
+  DISTRIBUTION_PANEL_DEFAULT_MAX_CATEGORIES,
+  DISTRIBUTION_PANEL_MAX_CATEGORIES,
+} from './chartPanels.js';
+export type {
+  CategoricalDistributionContent,
+  CombinedDistributionCategory,
+  CombinedDistributionContent,
+  DatasetVersionDistributionCreateRequest,
+  Distribution,
+  DistributionCategory,
+  DistributionCombine,
+  DistributionContent,
+  DistributionExclusionReason,
+  DistributionHistory,
+  DistributionHistoryPoint,
+  DistributionInput,
+  DistributionKeyList,
+  DistributionKeySummary,
+  DistributionKind,
+  DistributionList,
+  DistributionQueryGroup,
+  DistributionQueryRequest,
+  DistributionQueryResult,
+  DistributionQuerySource,
+  DistributionSource,
+  DistributionSourceSelection,
+  DistributionValueType,
+  HistogramDistributionContent,
+  RunDistributionCreateRequest,
+  RunDistributionInput,
+} from './distributions.js';
+export {
+  DISTRIBUTION_GROUP_ALL,
+  DISTRIBUTION_HISTORY_DEFAULT_STEPS,
+  DISTRIBUTION_HISTORY_MAX_STEPS,
+  DISTRIBUTION_KEY_MAX_LENGTH,
+  DISTRIBUTION_LABEL_MAX_LENGTH,
+  DISTRIBUTION_MAX_BINS,
+  DISTRIBUTION_MAX_CATEGORIES,
+  DISTRIBUTION_MAX_ITEMS_PER_REQUEST,
+  DISTRIBUTION_QUERY_MAX_SOURCES,
+  DISTRIBUTION_UNIT_MAX_LENGTH,
+} from './distributions.js';
 export type {
   MetricGroup,
   MetricGroupPoint,
