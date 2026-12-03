@@ -2,19 +2,24 @@ import { useId, useState, type CSSProperties, type ReactNode } from 'react';
 import { Plus, RotateCcw } from 'lucide-react';
 import type { ChartPanelLayout, ChartXAxis } from '@mmt/contracts';
 import { CHART_ROW_HEIGHT_PX, ChartPanel } from './ChartPanel';
-import type { MetricsChartMarker } from './chartProps';
+import type { ChartDistributionOptions, MetricsChartMarker } from './chartProps';
 import { ChartPanelEditor, type ChartGroupingOptions } from './ChartPanelEditor';
 import { Empty } from '../Feedback';
 import { useChartPanelData, type ChartRunSource } from '../../hooks/useChartPanelData';
+import { useDistributionPanelData } from '../../hooks/useDistributionPanelData';
 import { planChartRequests } from '../../lib/chartPanelRequests';
 import {
   addPanel,
-  createPanelConfig,
+  createDistributionPanelConfig,
+  createLinePanelConfig,
   movePanel,
   removePanel,
   resizePanel,
   updatePanel,
+  type NewChartPanel,
 } from '../../lib/chartPanelLayout';
+import { planDistributionRequests } from '../../lib/distributionPanelRequests';
+import { distributionKeyNames } from '../../lib/distributionKeys';
 import { useLocale } from '../../i18n/useLocale';
 import { text } from '../../i18n/catalog';
 
@@ -26,10 +31,18 @@ function createPanelId(): string {
 /** レイアウトに変更を当てる。結果をどこに保存するかはページが決める。 */
 export type ChartLayoutChange = (change: (layout: ChartPanelLayout) => ChartPanelLayout) => void;
 
+/** 追加するパネルの最初の中身。メトリクスが無く分布があるページは分布のパネルから始める。 */
+function createNewPanel(metricKeys: readonly string[], distributions: ChartDistributionOptions | undefined): NewChartPanel {
+  const [firstDistributionKey] = distributionKeyNames(distributions?.keys.value ?? []);
+  return !metricKeys.length && distributions && firstDistributionKey
+    ? createDistributionPanelConfig(firstDistributionKey, distributions.defaultCombine)
+    : createLinePanelConfig([]);
+}
+
 /**
- * 12列のグリッドに並べたパネル。ページの全パネルを、x軸とグループ化の組ごとに1回の要求で
- * 取得し、各パネルが自分のキーを描く。`onLayoutChange`が無ければパネルは固定だが、図の
- * ズームはできる。
+ * 12列のグリッドに並べたパネル。ページの全パネルを、線はx軸とグループ化の組ごとに、分布は
+ * 同じ要求ごとに1回で取得し、各パネルが自分の分を描く。`onLayoutChange`が無ければパネルは
+ * 固定だが、図のズームはできる。
  */
 export function ChartPanelGrid({
   projectId,
@@ -38,6 +51,7 @@ export function ChartPanelGrid({
   runLabels,
   live,
   metricKeys,
+  distributions,
   grouping,
   groupingEnabled = grouping !== undefined,
   markersFor,
@@ -53,6 +67,8 @@ export function ChartPanelGrid({
   runLabels: Readonly<Record<string, string>>;
   live: boolean;
   metricKeys: readonly string[];
+  /** 分布のパネルを置けるページが渡す。無ければ線のパネルだけ。 */
+  distributions?: ChartDistributionOptions;
   /** パネルの編集画面に出す。パネルごとに別のグループ化ができる。 */
   grouping?: ChartGroupingOptions;
   /** パネルごとの選択が無くても、保存したグループ化を描く（Runの一覧は全パネルに1つを設定する）。 */
@@ -75,6 +91,12 @@ export function ChartPanelGrid({
     plans: planChartRequests(layout.panels, groupingEnabled),
     live,
   });
+  const sharedDistributions = useDistributionPanelData({
+    projectId,
+    plans: planDistributionRequests(layout.panels, source, groupingEnabled),
+    live,
+  });
+  const hasChartableKeys = metricKeys.length > 0 || (distributions?.keys.value?.length ?? 0) > 0;
   const gridStyle = { '--chart-row-height': `${CHART_ROW_HEIGHT_PX}px` } as CSSProperties;
 
   return (
@@ -97,7 +119,7 @@ export function ChartPanelGrid({
               <button
                 type="button"
                 className="button small"
-                disabled={!metricKeys.length}
+                disabled={!hasChartableKeys}
                 onClick={() => setIsAdding(true)}
               >
                 <Plus size={14} />
@@ -110,7 +132,7 @@ export function ChartPanelGrid({
       {!source.runIds.length && !source.search ? (
         <Empty>{text.chartNoRuns}</Empty>
       ) : !layout.panels.length ? (
-        <Empty>{emptyMessage ?? (metricKeys.length ? text.noChartPanels : text.noChartMetrics)}</Empty>
+        <Empty>{emptyMessage ?? (hasChartableKeys ? text.noChartPanels : text.noChartMetrics)}</Empty>
       ) : (
         <div className="chart-panel-grid" style={gridStyle}>
           {layout.panels.map((panel) => (
@@ -130,15 +152,17 @@ export function ChartPanelGrid({
                 runLabels={runLabels}
                 live={live}
                 shared={shared}
+                sharedDistributions={sharedDistributions}
                 metricKeys={metricKeys}
+                {...(distributions ? { distributions } : {})}
                 {...(grouping ? { grouping } : {})}
                 groupingEnabled={groupingEnabled}
                 {...(markersFor ? { markersFor } : {})}
                 {...(valueScale ? { valueScale } : {})}
                 {...(onLayoutChange
                   ? {
-                      onConfigChange: (config) =>
-                        onLayoutChange((current) => updatePanel(current, panel.id, config)),
+                      onConfigChange: (contents) =>
+                        onLayoutChange((current) => updatePanel(current, panel.id, contents)),
                       onRemove: () => onLayoutChange((current) => removePanel(current, panel.id)),
                       placement: {
                         onMove: (direction) =>
@@ -157,10 +181,11 @@ export function ChartPanelGrid({
         <ChartPanelEditor
           dialogTitle={text.addChart}
           initial={{
-            panel: createPanelConfig([]),
+            panel: createNewPanel(metricKeys, distributions),
             view: { xScale: 'linear', showRaw: true },
           }}
           metricKeys={metricKeys}
+          {...(distributions ? { distributions } : {})}
           {...(grouping ? { grouping } : {})}
           onClose={() => setIsAdding(false)}
           onSave={({ panel }) => {

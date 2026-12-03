@@ -20,6 +20,8 @@ const getNumberFormat = memoizePerIntlLocale(
   (intlLocale) => new Intl.NumberFormat(intlLocale, { maximumSignificantDigits: NUMBER_SIGNIFICANT_DIGITS }),
 );
 export const formatNumber = (value: number) => getNumberFormat().format(value);
+/** 百分率の値（0〜100）。分布の割合に使う。 */
+export const formatPercent = (value: number) => `${formatNumber(value)}%`;
 // 表のセルは有効数字4桁で出す。ツールチップには元の値を残す。
 const TABLE_SIGNIFICANT_DIGITS = 4;
 // とても小さいパラメータは指数表記にして、表のセルに収める。

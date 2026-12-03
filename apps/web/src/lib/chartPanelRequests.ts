@@ -3,11 +3,14 @@ import {
   MAX_SERIES_KEYS,
   type ChartPanelConfig,
   type ChartXAxis,
+  type LineChartPanelConfig,
   type RunGroupBy,
 } from '@mmt/contracts';
+import { isLinePanel } from './chartPanelLayout';
 
-// パネルの1ページに要る/metrics/seriesと/metrics/groupsの要求。x軸（とグループ化）が同じパネルは
-// 1つの要求を共有するので、1ページの全パネルはたいてい一度に取得できる。
+// 線のパネルの1ページに要る/metrics/seriesと/metrics/groupsの要求。x軸（とグループ化）が同じパネルは
+// 1つの要求を共有するので、1ページの全パネルはたいてい一度に取得できる。分布のパネルは
+// distributionPanelRequests.tsの要求を使う。
 
 /** パネル1ページでブラウザが受け取る点の数。50個のRun×24個のパネルでも応答よく動く。 */
 export const CHART_PAGE_POINT_BUDGET = 200_000;
@@ -25,7 +28,7 @@ export interface ChartRequestPlan {
   keys: string[];
 }
 
-export function chartRequestPlanId(panel: ChartPanelConfig, groupingEnabled: boolean): string {
+export function chartRequestPlanId(panel: LineChartPanelConfig, groupingEnabled: boolean): string {
   const groupBy = groupingEnabled ? panel.groupBy : undefined;
   return JSON.stringify([
     groupBy ? 'groups' : 'series',
@@ -37,15 +40,15 @@ export function chartRequestPlanId(panel: ChartPanelConfig, groupingEnabled: boo
 }
 
 /**
- * x軸とグループ化の組ごとに1つの計画。`groupingEnabled`が無いとき（Runが1つ）は、保存された
- * パネルのグループ化を無視し、Runを1つずつ描く。
+ * 線のパネルのx軸とグループ化の組ごとに1つの計画。`groupingEnabled`が無いとき（Runが1つ）は、
+ * 保存されたパネルのグループ化を無視し、Runを1つずつ描く。
  */
 export function planChartRequests(
   panels: readonly ChartPanelConfig[],
   groupingEnabled: boolean,
 ): ChartRequestPlan[] {
   const plans = new Map<string, ChartRequestPlan>();
-  for (const panel of panels) {
+  for (const panel of panels.filter(isLinePanel)) {
     const id = chartRequestPlanId(panel, groupingEnabled);
     const groupBy = groupingEnabled ? panel.groupBy : undefined;
     const plan = plans.get(id) ?? {

@@ -8,6 +8,7 @@ import { ChartLegend } from './ChartLegend';
 import { ChartPlotLayer, type ChartHoverPosition } from './ChartPlotLayer';
 import { ChartTooltip } from './ChartTooltip';
 import { Empty } from '../Feedback';
+import { CHART_MARGIN, Y_AXIS_WIDTH } from '../../lib/chartFrame';
 import { paddedDomain, xExtent } from '../../lib/chartScale';
 import {
   chartCursorStops,
@@ -19,17 +20,15 @@ import {
 } from '../../lib/chartKeyboard';
 import { formatXTick, formatXValue } from '../../lib/chartXAxis';
 import { formatChartTick } from '../../lib/chartTicks';
+import { tooltipPositionAt } from '../../lib/chartTooltipPosition';
+import { formatNumber, formatPercent } from '../../lib/format';
 import { prepareChartLines, valuesAtX, type ChartLine } from '../../lib/metricSeries';
 import { useLocale } from '../../i18n/useLocale';
 import { text, textTemplates } from '../../i18n/catalog';
 
 const DEFAULT_CHART_HEIGHT = 320;
-const CHART_MARGIN = { top: 16, right: 24, left: 8, bottom: 8 };
-const Y_AXIS_WIDTH = 70;
 // ポインタの横に、図を覆わずに入るおよその行数。
 const TOOLTIP_MAX_ROWS = 10;
-// ポインタとツールチップの箱の間隔。
-const TOOLTIP_OFFSET_PIXELS = 14;
 
 /**
  * RunとRunのグループのメトリクスの線を、渡されたデータから描く（自分では何も取得しないので、
@@ -95,6 +94,7 @@ export function MetricsChart({
     [visibleLines, xDomain, showRange, showRaw, isSmoothed, yScale],
   );
   const excludedCount = lines.reduce((sum, line) => sum + line.excludedCount, 0);
+  const formatValue = valueUnit === 'percent' ? formatPercent : formatNumber;
 
   function changeZoom(range: MetricXRange | null) {
     setZoomRange(range);
@@ -234,20 +234,15 @@ export function MetricsChart({
             xText={formatXValue(xAxis, hover.x)}
             rows={tooltip.rows}
             hiddenRowCount={tooltip.hiddenRowCount}
-            position={{
-              alignRight: hover.pixelX > hover.chartWidth / 2,
-              left:
-                hover.pixelX > hover.chartWidth / 2
-                  ? hover.pixelX - TOOLTIP_OFFSET_PIXELS
-                  : hover.pixelX + TOOLTIP_OFFSET_PIXELS,
-              top: hover.pixelY + TOOLTIP_OFFSET_PIXELS,
-            }}
+            formatValue={formatValue}
+            position={tooltipPositionAt(hover)}
           />
         )}
       </div>
       <ChartDescription
         lines={visibleLines}
         xAxis={xAxis}
+        formatValue={formatValue}
         summaryId={summaryId}
         keyboardHintId={keyboardHintId}
       />

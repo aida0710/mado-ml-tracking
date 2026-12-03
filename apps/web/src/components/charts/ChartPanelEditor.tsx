@@ -1,13 +1,24 @@
 import { useId, useState } from 'react';
-import type { RunGroupBy } from '@mmt/contracts';
+import type { ChartPanelKind, DistributionKeySummary, RunGroupBy } from '@mmt/contracts';
 import { Dialog } from '../Dialog';
-import { ChartControls } from './ChartControls';
-import type { ChartDisplaySettings } from './chartProps';
+import type { ChartDisplaySettings, ChartDistributionOptions } from './chartProps';
+import { DistributionChartPanelFields } from './DistributionChartPanelFields';
+import { LineChartPanelFields } from './LineChartPanelFields';
 import { RunGroupingControl } from './RunGroupingControl';
+import type { QueryState } from '../../hooks/useQuery';
 import { isCompleteGrouping } from '../../lib/runGrouping';
-import { MAX_PANEL_METRIC_KEYS, type NewChartPanel } from '../../lib/chartPanelLayout';
+import {
+  createDistributionPanelConfig,
+  createLinePanelConfig,
+  type NewChartPanel,
+  type NewDistributionChartPanel,
+  type NewLineChartPanel,
+} from '../../lib/chartPanelLayout';
+import { fitDistributionPanel, type DistributionPanelChoices } from '../../lib/distributionPanelChoices';
+import { distributionKeyNames, distributionValueTypeOf, isHistogramOnlyKey } from '../../lib/distributionKeys';
+import { distributionsText } from '../../i18n/distributions';
 import { useLocale } from '../../i18n/useLocale';
-import { text, textTemplates } from '../../i18n/catalog';
+import { text } from '../../i18n/catalog';
 
 /** 保存するパネルの設定に含まれない、パネルの表示設定。 */
 export type ChartPanelViewSettings = Pick<ChartDisplaySettings, 'xScale' | 'showRaw'>;
@@ -23,11 +34,30 @@ export interface ChartGroupingOptions {
   paramKeys: readonly string[];
 }
 
-/** 1つのパネルのメトリクスと、その軸、平滑化、グループ化を選ぶ。 */
+// 分布の選択肢が無いページ（システムメトリクス）。分布のパネルは作れないが、型のために空の一覧を持つ。
+const NO_DISTRIBUTION_KEYS: QueryState<readonly DistributionKeySummary[]> = {
+  value: [],
+  loading: false,
+  error: null,
+  reload: () => {},
+};
+
+const kindLabels: Record<ChartPanelKind, string> = {
+  get line() { return distributionsText.chartPanelKindLine; },
+  get distribution() { return distributionsText.chartPanelKindDistribution; },
+};
+
+/**
+ * 1つのパネルの種類と中身を選ぶ。種類を切り替えても、それぞれの種類の下書きは閉じるまで残す。
+ * `distributions`が無いページ（システムメトリクス）は線のパネルだけ。分布のパネルは、下書きを
+ * 選べる範囲へ直したもの（fitDistributionPanel）を選択欄に出して保存する。画面に見えている設定と
+ * 保存する設定を同じにするため。下書きそのものは直さないので、keyを戻せば選んでいた値に戻る。
+ */
 export function ChartPanelEditor({
   dialogTitle,
   initial,
   metricKeys,
+  distributions,
   grouping,
   onSave,
   onClose,
@@ -35,41 +65,52 @@ export function ChartPanelEditor({
   dialogTitle: string;
   initial: ChartPanelDraft;
   metricKeys: readonly string[];
+  distributions?: ChartDistributionOptions;
   grouping?: ChartGroupingOptions;
   onSave: (draft: ChartPanelDraft) => void;
   onClose: () => void;
 }) {
   useLocale();
   const id = useId();
-  const [panel, setPanel] = useState(initial.panel);
-  const [view, setView] = useState(initial.view);
-  const [query, setQuery] = useState('');
-  const selected = panel.metricKeys;
-  const isFull = selected.length >= MAX_PANEL_METRIC_KEYS;
-  const normalizedQuery = query.trim().toLowerCase();
-  // 選んだキーは、検索で隠れても選択を外せるよう一覧に残す。
-  const listed = metricKeys.filter(
-    (key) => selected.includes(key) || key.toLowerCase().includes(normalizedQuery),
+  const [kind, setKind] = useState<ChartPanelKind>(initial.panel.kind);
+  const [title, setTitle] = useState(initial.panel.title ?? '');
+  const [linePanel, setLinePanel] = useState<NewLineChartPanel>(() =>
+    initial.panel.kind === 'line' ? initial.panel : createLinePanelConfig([]),
   );
-  const isGroupingIncomplete = panel.groupBy !== undefined && !isCompleteGrouping(panel.groupBy);
+  const distributionKeys = distributions?.keys ?? NO_DISTRIBUTION_KEYS;
+  const keySummaries = distributionKeys.value ?? [];
+  const [firstDistributionKey = ''] = distributionKeyNames(keySummaries);
+  const [distributionDraft, setDistributionDraft] = useState<NewDistributionChartPanel>(() =>
+    initial.panel.kind === 'distribution'
+      ? initial.panel
+      : createDistributionPanelConfig(firstDistributionKey, distributions?.defaultCombine),
+  );
+  // keyの一覧が届く前に開いたときは、届いた一覧の先頭のkeyを下書きに入れる（空のkeyでは保存できない）。
+  if (!distributionDraft.distributionKey && firstDistributionKey)
+    setDistributionDraft({ ...distributionDraft, distributionKey: firstDistributionKey });
+  const [view, setView] = useState(initial.view);
+  const choices: DistributionPanelChoices = {
+    canCombine: distributions?.canCombine ?? false,
+    canShowTrend: distributions?.canShowTrend ?? false,
+    isHistogramOnly: isHistogramOnlyKey(keySummaries, distributionDraft.distributionKey),
+    valueType: distributionValueTypeOf(keySummaries, distributionDraft.distributionKey),
+  };
+  const distributionPanel = fitDistributionPanel(distributionDraft, choices);
+  const contents: NewChartPanel = kind === 'line' ? linePanel : distributionPanel;
+  const isGroupable = grouping !== undefined && (contents.kind === 'line' || contents.combine !== 'none');
+  const isGroupingIncomplete =
+    isGroupable && contents.groupBy !== undefined && !isCompleteGrouping(contents.groupBy);
+  const isEmpty = contents.kind === 'line' ? !contents.metricKeys.length : !contents.distributionKey;
+  const canSave = !isEmpty && !isGroupingIncomplete;
 
-  function toggleKey(key: string, checked: boolean) {
-    const metricKeysNext = checked ? [...selected, key] : selected.filter((item) => item !== key);
-    setPanel({ ...panel, metricKeys: metricKeysNext });
-  }
-  function changeDisplay(settings: ChartDisplaySettings) {
-    setPanel({
-      ...panel,
-      xAxis: settings.xAxis,
-      yScale: settings.yScale,
-      smoothing: settings.smoothing,
-      showRange: settings.showRange,
-    });
-    setView({ xScale: settings.xScale, showRaw: settings.showRaw });
-  }
   function changeGrouping(groupBy: RunGroupBy | undefined) {
-    const { groupBy: _previous, ...rest } = panel;
-    setPanel(groupBy ? { ...rest, groupBy } : rest);
+    if (kind === 'line') {
+      const { groupBy: _previous, ...rest } = linePanel;
+      setLinePanel(groupBy ? { ...rest, groupBy } : rest);
+    } else {
+      const { groupBy: _previous, ...rest } = distributionDraft;
+      setDistributionDraft(groupBy ? { ...rest, groupBy } : rest);
+    }
   }
 
   return (
@@ -77,67 +118,60 @@ export function ChartPanelEditor({
       <form
         onSubmit={(event) => {
           event.preventDefault();
-          if (!selected.length || isGroupingIncomplete) return;
-          const title = panel.title?.trim();
-          const { title: _title, ...rest } = panel;
-          onSave({ panel: title ? { ...rest, title } : rest, view });
+          if (!canSave) return;
+          const { title: _title, ...rest } = contents;
+          const trimmed = title.trim();
+          onSave({ panel: trimmed ? { ...rest, title: trimmed } : rest, view });
         }}
       >
         <div className="field">
           <label htmlFor={`${id}-title`}>{text.chartPanelTitle}</label>
           <input
             id={`${id}-title`}
-            value={panel.title ?? ''}
+            value={title}
             placeholder={text.chartPanelTitleHint}
-            onChange={(event) => setPanel({ ...panel, title: event.target.value })}
+            onChange={(event) => setTitle(event.target.value)}
           />
         </div>
-        <fieldset className="chart-metric-picker">
-          <legend>
-            {text.chartMetricKeys}{' '}
-            <small>{textTemplates.chartMetricKeysSelected(selected.length, MAX_PANEL_METRIC_KEYS)}</small>
-          </legend>
-          <input
-            type="search"
-            aria-label={text.chartMetricKeySearch}
-            placeholder={text.chartMetricKeySearch}
-            value={query}
-            onChange={(event) => setQuery(event.target.value)}
-          />
-          <div className="chart-metric-options">
-            {listed.map((key) => {
-              const checked = selected.includes(key);
-              return (
-                <label className="checkbox-field" key={key}>
+        {distributions && (
+          <fieldset className="chart-panel-kind">
+            <legend>{distributionsText.chartPanelKind}</legend>
+            <div className="chart-panel-kind-options" role="radiogroup" aria-label={distributionsText.chartPanelKind}>
+              {(Object.keys(kindLabels) as ChartPanelKind[]).map((option) => (
+                <label key={option} className={kind === option ? 'active' : ''}>
                   <input
-                    type="checkbox"
-                    checked={checked}
-                    disabled={!checked && isFull}
-                    onChange={(event) => toggleKey(key, event.target.checked)}
+                    type="radio"
+                    name={`${id}-kind`}
+                    checked={kind === option}
+                    onChange={() => setKind(option)}
                   />
-                  <span className="mono">{key}</span>
+                  {kindLabels[option]}
                 </label>
-              );
-            })}
-            {!listed.length && <p className="muted">{text.chartMetricKeyNoMatch}</p>}
-          </div>
-          {!selected.length && <p className="chart-picker-error">{text.chartMetricKeysRequired}</p>}
-        </fieldset>
-        <ChartControls
-          settings={{
-            xAxis: panel.xAxis,
-            xScale: view.xScale,
-            yScale: panel.yScale,
-            smoothing: panel.smoothing,
-            showRange: panel.showRange,
-            showRaw: view.showRaw,
-          }}
-          metricKeys={metricKeys}
-          onChange={changeDisplay}
-        />
-        {grouping && (
+              ))}
+            </div>
+          </fieldset>
+        )}
+        {kind === 'line' ? (
+          <LineChartPanelFields
+            panel={linePanel}
+            view={view}
+            metricKeys={metricKeys}
+            onChange={(change) => {
+              setLinePanel(change.panel);
+              setView(change.view);
+            }}
+          />
+        ) : (
+          <DistributionChartPanelFields
+            panel={distributionPanel}
+            keys={distributionKeys}
+            choices={choices}
+            onChange={(change) => setDistributionDraft((draft) => ({ ...draft, ...change }))}
+          />
+        )}
+        {isGroupable && (
           <RunGroupingControl
-            value={panel.groupBy}
+            value={contents.groupBy}
             tagKeys={grouping.tagKeys}
             paramKeys={grouping.paramKeys}
             onChange={changeGrouping}
@@ -147,7 +181,7 @@ export function ChartPanelEditor({
           <button type="button" className="button" onClick={onClose}>
             {text.cancel}
           </button>
-          <button className="button primary" disabled={!selected.length || isGroupingIncomplete}>
+          <button className="button primary" disabled={!canSave}>
             {text.save}
           </button>
         </footer>

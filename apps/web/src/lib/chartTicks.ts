@@ -3,8 +3,11 @@ import { memoizePerIntlLocale } from '../i18n/intlFormatterCache';
 // 図の値の軸の目盛りのラベル。軸は幅が狭いので、ラベルは10文字ほどに収める。非常に大きい数や
 // 小さい数は指数表記に、バイトは2進の単位に切り替える。
 
-/** 図の値が測るもの。システムメトリクスのパネルは単位を知っているが、ほかは知らない。 */
-export type ChartValueUnit = 'number' | 'bytes' | 'bytes_per_second';
+/**
+ * 図の値が測るもの。システムメトリクスのパネルは単位を知っているが、ほかは知らない。`percent`は
+ * 分布の割合（0〜100）。
+ */
+export type ChartValueUnit = 'number' | 'percent' | 'bytes' | 'bytes_per_second';
 
 // 軸を広げずに、隣の目盛り（0.105の隣の0.0575）を見分けるのに足りる桁数。
 const TICK_SIGNIFICANT_DIGITS = 4;
@@ -56,6 +59,7 @@ function formatTickBytes(bytes: number): string {
 }
 
 export function formatChartTick(value: number, unit: ChartValueUnit): string {
+  if (unit === 'percent') return `${formatTickNumber(value)}%`;
   if (unit === 'bytes') return formatTickBytes(value);
   if (unit === 'bytes_per_second') return `${formatTickBytes(value)}/s`;
   return formatTickNumber(value);

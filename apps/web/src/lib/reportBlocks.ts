@@ -1,6 +1,7 @@
 import {
   ANALYSIS_MAX_METRICS,
   REPORT_RUN_SET_MAX_RUN_IDS,
+  type DistributionChartPanelConfig,
   type ReportBlock,
   type ReportBlockSnapshot,
   type ReportBlockType,
@@ -13,7 +14,8 @@ import {
   type RunSet,
   type SavedViewState,
 } from '@mmt/contracts';
-import { createPanelConfig, PANEL_HEIGHTS, PANEL_WIDTHS } from './chartPanelLayout';
+import { createLinePanelConfig, PANEL_HEIGHTS, PANEL_WIDTHS } from './chartPanelLayout';
+import type { DistributionResult } from './distributionResult';
 import { groupChartSeries, runChartSeries, seriesForMetricKeys } from './metricSeries';
 import { metricFieldKey, paramFieldKey } from './runAnalysisFields';
 import type { MetricsChartSeries } from '../components/charts/chartProps';
@@ -71,7 +73,7 @@ export function createBlock(type: ReportBlockType, id: string, runSet: ReportRun
         id,
         type,
         // レポートは1ブロックに1つの図をページ幅いっぱいに描くので、グリッドのセルは固定する。
-        panel: { ...createPanelConfig([]), id, layout: { x: 0, y: 0, w: PANEL_WIDTHS.full, h: PANEL_HEIGHTS.normal } },
+        panel: { ...createLinePanelConfig([]), id, layout: { x: 0, y: 0, w: PANEL_WIDTHS.full, h: PANEL_HEIGHTS.normal } },
         runSet,
         mode: 'live',
       };
@@ -164,6 +166,7 @@ function unique(values: string[]): string[] {
 export type ReportBlockProblem =
   | 'runSetEmpty'
   | 'chartMetricsEmpty'
+  | 'chartDistributionKeyEmpty'
   | 'parallelMetricEmpty'
   | 'parallelParamsEmpty'
   | 'importanceTargetEmpty'
@@ -186,6 +189,8 @@ export function reportBlockProblem(block: ReportBlock): ReportBlockProblem | nul
     case 'markdown':
       return null;
     case 'chart':
+      if (block.panel.kind === 'distribution')
+        return block.panel.distributionKey ? null : 'chartDistributionKeyEmpty';
       return block.panel.metricKeys.length ? null : 'chartMetricsEmpty';
     case 'parallel_coordinates':
       if (!block.metric) return 'parallelMetricEmpty';
@@ -228,6 +233,20 @@ export function reportChartSeries(
   return seriesForMetricKeys(keys, (key) =>
     chart.groups ? groupChartSeries(chart.groups, key) : runChartSeries(chart.series ?? [], key, runLabels),
   );
+}
+
+/**
+ * 図の埋め込みの分布。パネルの表示に合わせ、推移は推移（distributionHistory）だけ、棒グラフは
+ * queryの結果（distribution）だけを使い、無ければnull。スナップショットは表示に関わらずqueryの結果を
+ * 保存するので、推移のパネルでRunが1つでないときも、最新データと同じく描かない。
+ */
+export function reportDistributionResult(
+  chart: Extract<ReportSnapshotData, { type: 'chart' }>,
+  display: DistributionChartPanelConfig['display'],
+): DistributionResult | null {
+  if (display === 'lines')
+    return chart.distributionHistory ? { kind: 'history', history: chart.distributionHistory } : null;
+  return chart.distribution ? { kind: 'query', queryResult: chart.distribution } : null;
 }
 
 /** idごとのRunの名前。図の凡例とメディアのグリッドがRunに付けるラベルと同じ。 */

@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { describe, expect, it } from 'vitest';
 import { contrastRatio, parseHexColor } from './colorContrast';
-import { CHART_BACKGROUND_COLORS, distinctSeriesStyles, type ChartTheme } from './seriesColors';
+import { CHART_BACKGROUND_COLORS, chooseStyleIds, distinctSeriesStyles, type ChartTheme } from './seriesColors';
 
 const THEMES: ChartTheme[] = ['light', 'dark'];
 const runIds = (count: number) => Array.from({ length: count }, (_, index) => `run-${index}`);
@@ -69,5 +69,13 @@ describe('図の線の色と模様', () => {
     const expand = (hex: string) => (hex.length === 4 ? `#${[...hex.slice(1)].map((digit) => digit + digit).join('')}` : hex);
     expect(expand(backgroundOf(':root'))).toBe(CHART_BACKGROUND_COLORS.light);
     expect(expand(backgroundOf(":root[data-theme='dark']"))).toBe(CHART_BACKGROUND_COLORS.dark);
+  });
+});
+
+describe('見た目を決める順のid', () => {
+  it('ページのRunが図のすべての対象を含めばページの順を使い、含まなければ図の順を使う', () => {
+    expect(chooseStyleIds(['b'], ['a', 'b'])).toEqual(['a', 'b']);
+    expect(chooseStyleIds(['group:x'], ['a', 'b'])).toEqual(['group:x']);
+    expect(chooseStyleIds(['a'], undefined)).toEqual(['a']);
   });
 });

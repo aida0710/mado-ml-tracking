@@ -1,6 +1,11 @@
 import { describe, expect, it } from 'vitest';
-import { DEFAULT_SERIES_POINTS, MAX_SERIES_KEYS, type ChartPanelConfig } from '@mmt/contracts';
-import { createPanelConfig } from './chartPanelLayout';
+import {
+  DEFAULT_SERIES_POINTS,
+  MAX_SERIES_KEYS,
+  type ChartPanelConfig,
+  type LineChartPanelConfig,
+} from '@mmt/contracts';
+import { createDistributionPanelConfig, createLinePanelConfig } from './chartPanelLayout';
 import {
   chunkMetricKeys,
   MIN_POINTS_PER_SERIES,
@@ -8,14 +13,23 @@ import {
   pointsPerSeries,
 } from './chartPanelRequests';
 
-const panel = (id: string, keys: string[], changes: Partial<ChartPanelConfig> = {}): ChartPanelConfig => ({
-  ...createPanelConfig(keys),
+const panel = (id: string, keys: string[], changes: Partial<LineChartPanelConfig> = {}): LineChartPanelConfig => ({
+  ...createLinePanelConfig(keys),
   id,
   layout: { x: 0, y: 0, w: 4, h: 2 },
   ...changes,
 });
 
 describe('planChartRequests', () => {
+  it('leaves distribution panels to their own requests', () => {
+    const distribution: ChartPanelConfig = {
+      ...createDistributionPanelConfig('language_hours'),
+      id: 'd',
+      layout: { x: 0, y: 0, w: 6, h: 3 },
+    };
+    expect(planChartRequests([distribution], true)).toEqual([]);
+  });
+
   it('fetches every panel on the same x axis with one request', () => {
     const plans = planChartRequests([panel('a', ['loss', 'lr']), panel('b', ['loss', 'acc'])], true);
     expect(plans).toHaveLength(1);

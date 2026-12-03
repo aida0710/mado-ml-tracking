@@ -27,6 +27,7 @@ computer-setup
 containers
 copy-token-expiry
 dialog-focus
+distributions
 first-run
 i18n
 lineage

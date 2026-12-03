@@ -26,9 +26,15 @@ const appTokensCss = readStylesheet(APP_TOKENS_STYLESHEET);
 const LIGHT_SELECTOR = ':root';
 const DARK_SELECTOR = ":root[data-theme='dark']";
 
-// 部品がインラインで設定するカスタムプロパティ。ChartPanelGridが図の行の高さ、アプリの枠が
-// 利用者がドラッグしたサイドバーの幅、Tabsがタブを隠す端のフェードの幅を設定する。
-const PROPERTIES_SET_FROM_COMPONENTS = ['--chart-row-height', '--navigation-width', '--tab-edge-fade'];
+// 部品がインラインで設定するカスタムプロパティ。ChartPanelGridが図の行の高さ、CategoryBarPlotが
+// 分布の棒の太さ、アプリの枠が利用者がドラッグしたサイドバーの幅、Tabsがタブを隠す端のフェードの
+// 幅を設定する。
+const PROPERTIES_SET_FROM_COMPONENTS = [
+  '--chart-row-height',
+  '--distribution-bar-thickness',
+  '--navigation-width',
+  '--tab-edge-fade',
+];
 const LITERAL_COLOR =
   /#[0-9a-f]{3,8}\b|\b(?:rgba?|hsla?|hwb|lab|lch|oklab|oklch)\(|(?<![\w-])(?:white|black)(?![\w-])/i;
 

@@ -3,7 +3,9 @@ import {
   chartCursorStops,
   chartZoomKeyOf,
   isBrowserShortcut,
+  isChartRowCursorKey,
   moveChartCursor,
+  moveChartRowCursor,
   zoomedChartRange,
 } from './chartKeyboard';
 import type { ChartLine } from './metricSeries';
@@ -78,5 +80,26 @@ describe('図が受け取らないキー', () => {
   it('修飾キーなしのキーと、+ を打つための Shift だけのキーは図が受け取る', () => {
     expect(isBrowserShortcut(noModifiers)).toBe(false);
     expect(isBrowserShortcut({ ...noModifiers, shiftKey: true } as typeof noModifiers)).toBe(false);
+  });
+});
+
+describe('横棒のキーボードの行', () => {
+  it('最初の↓は先頭、↑は末尾から始め、端では止まる', () => {
+    expect(moveChartRowCursor({ rowCount: 3, current: null, key: 'ArrowDown' })).toBe(0);
+    expect(moveChartRowCursor({ rowCount: 3, current: null, key: 'ArrowUp' })).toBe(2);
+    expect(moveChartRowCursor({ rowCount: 3, current: 2, key: 'ArrowDown' })).toBe(2);
+    expect(moveChartRowCursor({ rowCount: 3, current: 0, key: 'ArrowUp' })).toBe(0);
+    expect(moveChartRowCursor({ rowCount: 3, current: 1, key: 'End' })).toBe(2);
+    expect(moveChartRowCursor({ rowCount: 0, current: null, key: 'Home' })).toBeNull();
+  });
+
+  it('行を動かすキーだけを受け取る', () => {
+    expect(['ArrowUp', 'ArrowDown', 'Home', 'End', 'ArrowLeft'].map(isChartRowCursorKey)).toEqual([
+      true,
+      true,
+      true,
+      true,
+      false,
+    ]);
   });
 });

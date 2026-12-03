@@ -12,7 +12,12 @@ import type {
 } from '../components/charts/chartProps';
 import { keepPlottablePoints, type ChartScale } from './chartScale';
 import { smoothValues } from './chartSmoothing';
-import { distinctSeriesStyles, metricKeyDashPattern, type ChartTheme } from './seriesColors';
+import {
+  chooseStyleIds,
+  distinctSeriesStyles,
+  metricKeyDashPattern,
+  type ChartTheme,
+} from './seriesColors';
 
 export const isSystemMetric = (name: string) =>
   /^(system[./]|gpu[./]|cpu[./]|memory[./])/.test(name);
@@ -160,21 +165,6 @@ export interface ChartLine {
 const styleIdOf = (series: MetricsChartSeries) => series.styleId ?? series.id;
 
 /**
- * 線の見た目を決める順のid。ページのもの（`styleIds`）がすべての線のstyle idを含むならそれを使い、
- * 同じRunはページのどの図でも同じ見た目にする。そうでなければ図自身のものを使う。グループの線や
- * 1つのRunのメトリクスのキーがそれに当たり、これらはページのRunに含まれない。
- */
-function lineStyleIds(
-  series: readonly MetricsChartSeries[],
-  styleIds: readonly string[] | undefined,
-): readonly string[] {
-  const ownIds = series.map(styleIdOf);
-  if (!styleIds) return ownIds;
-  const pageIds = new Set(styleIds);
-  return ownIds.every((id) => pageIds.has(id)) ? styleIds : ownIds;
-}
-
-/**
  * 系列を描ける状態にする。対数軸に置けない点を先に除いてから残りを平滑化し、0以下の値が表示される
  * ことも、平滑化した線を曲げることもないようにする。
  */
@@ -189,7 +179,10 @@ export function prepareChartLines(
     styleIds?: readonly string[];
   },
 ): ChartLine[] {
-  const styles = distinctSeriesStyles(lineStyleIds(series, options.styleIds), options.theme);
+  const styles = distinctSeriesStyles(
+    chooseStyleIds(series.map(styleIdOf), options.styleIds),
+    options.theme,
+  );
   return series.map((item) => {
     const { points, excludedCount } = keepPlottablePoints(item.points, options);
     const style = styles.get(styleIdOf(item))!;

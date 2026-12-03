@@ -1,11 +1,14 @@
 import {
   DEFAULT_SERIES_POINTS,
+  type DistributionChartPanelConfig,
+  type LineChartPanelConfig,
   type ReportEmbedBlock,
   type ReportRunSet,
   type ReportSnapshotData,
   type Run,
   type RunSet,
 } from '@mmt/contracts';
+import { loadDistributionPlan } from './distributionPlans';
 import { metricSeriesApi } from './metricSeries';
 import { runAnalysisApi } from './runAnalysis';
 import { runMediaApi } from './runMedia';
@@ -19,6 +22,7 @@ import {
   runIdFilters,
   toAnalysisRunSet,
 } from '../lib/reportBlocks';
+import { planDistributionRequest } from '../lib/distributionPanelRequests';
 
 // 最新データの埋め込みが描くものを、読む人自身の権限で読む。保存したスナップショットと同じ形にして、
 // 1つの表示で両方を描けるようにする。メディアの表はAPIを自分でページ送りするので、ここでは読まない。
@@ -57,13 +61,12 @@ async function listRuns(projectId: string, runSet: RunSet, limit: number, signal
 
 const snapshotRunsOf = (runs: Run[]) => runs.map((run) => ({ runId: run.id, name: run.name }));
 
-async function loadChart(
+async function loadLineChart(
   projectId: string,
-  block: Extract<LiveBlock, { type: 'chart' }>,
+  panel: LineChartPanelConfig,
   runSet: RunSet,
   signal: AbortSignal,
 ): Promise<ReportSnapshotData> {
-  const { panel } = block;
   const common = { keys: panel.metricKeys, xAxis: panel.xAxis, maxPoints: DEFAULT_SERIES_POINTS };
   if (panel.groupBy) {
     const request = { groupBy: panel.groupBy, ...common };
@@ -81,6 +84,27 @@ async function loadChart(
   if (!runs.length) return { type: 'chart', runs: [], series: [] };
   const response = await metricSeriesApi.series(projectId, { runIds: runs.map((run) => run.id), ...common }, signal);
   return { type: 'chart', runs: snapshotRunsOf(runs), series: response.series };
+}
+
+/**
+ * 分布のパネルの埋め込み。棒グラフはqueryの結果、推移は1つのRunの記録をスナップショットと同じ
+ * 項目に入れる。まとめるパネルは検索条件をそのまま送り、検索全体をまとめる（図のグリッドと同じ）。
+ */
+async function loadDistributionChart(
+  projectId: string,
+  panel: DistributionChartPanelConfig,
+  runSet: RunSet,
+  signal: AbortSignal,
+): Promise<ReportSnapshotData> {
+  const runs = await listRuns(projectId, runSet, CHART_MAX_RUNS, signal);
+  const source = { runIds: runs.map((run) => run.id), ...('search' in runSet ? { search: runSet.search } : {}) };
+  const chart = { type: 'chart' as const, runs: snapshotRunsOf(runs) };
+  const plan = planDistributionRequest(panel, source, true);
+  if (!plan) return chart;
+  const loaded = await loadDistributionPlan(projectId, plan, signal);
+  return loaded.kind === 'history'
+    ? { ...chart, distributionHistory: loaded.history }
+    : { ...chart, distribution: loaded.queryResult };
 }
 
 export async function loadLiveBlockData(
@@ -102,7 +126,9 @@ export async function loadLiveBlockData(
   const runSet = await resolveRunSet(projectId, block.runSet, signal);
   switch (block.type) {
     case 'chart':
-      return loadChart(projectId, block, runSet, signal);
+      return block.panel.kind === 'line'
+        ? loadLineChart(projectId, block.panel, runSet, signal)
+        : loadDistributionChart(projectId, block.panel, runSet, signal);
     case 'parallel_coordinates':
     case 'scatter':
       return { type: block.type, table: await runAnalysisApi.table(projectId, analysisTableRequest(block, runSet), signal) };

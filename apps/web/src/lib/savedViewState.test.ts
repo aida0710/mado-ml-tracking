@@ -8,6 +8,7 @@ import {
   toSavedViewState,
   type RunListDisplay,
 } from './savedViewState';
+import { createDistributionPanelConfig } from './chartPanelLayout';
 import { metricRunSort } from './runFilter';
 
 const layout: ChartPanelLayout = {
@@ -16,6 +17,7 @@ const layout: ChartPanelLayout = {
   panels: [
     {
       id: 'loss',
+      kind: 'line',
       metricKeys: ['loss'],
       xAxis: { kind: 'step' },
       yScale: 'log',
@@ -25,6 +27,7 @@ const layout: ChartPanelLayout = {
     },
     {
       id: 'wer',
+      kind: 'line',
       metricKeys: ['eval/wer'],
       xAxis: { kind: 'step' },
       yScale: 'linear',
@@ -88,6 +91,21 @@ describe('保存ビューの状態の変換', () => {
       { kind: 'experiment' },
       { kind: 'experiment' },
     ]);
+  });
+
+  it('Runごとの分布のパネルが先にあっても、グループ化はまとめるパネルから読んで保存する', () => {
+    const perRun = {
+      ...createDistributionPanelConfig('language_hours'),
+      id: 'per-run',
+      layout: { x: 0, y: 2, w: 6, h: 3 },
+    };
+    const grouped: ChartPanelLayout = {
+      ...layout,
+      panels: [perRun, ...layout.panels.map((panel) => ({ ...panel, groupBy: { kind: 'experiment' as const } }))],
+    };
+    expect(toSavedViewState({ ...display, chartPanels: grouped }).groupBy).toEqual({ kind: 'experiment' });
+    const opened = toRunListDisplay({ ...toSavedViewState({ ...display, chartPanels: grouped }) });
+    expect(opened.chartPanels?.panels.find((panel) => panel.id === 'per-run')).not.toHaveProperty('groupBy');
   });
 
   it('並び順は一覧の選択肢へ戻し、選べない並び順は新しい順として開く', () => {

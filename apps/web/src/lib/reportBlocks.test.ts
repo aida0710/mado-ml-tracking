@@ -10,11 +10,13 @@ import {
   replaceBlock,
   reportBlockProblem,
   reportChartSeries,
+  reportDistributionResult,
   RUN_SEARCH_FILTER_MAX_LENGTH,
   runIdFilters,
   savedViewSearch,
   toAnalysisRunSet,
 } from './reportBlocks';
+import { createDistributionPanelConfig } from './chartPanelLayout';
 
 const markdown = (id: string, text = ''): ReportBlock => ({ id, type: 'markdown', text });
 const ids = (blocks: ReportBlock[]) => blocks.map((block) => block.id);
@@ -58,6 +60,16 @@ describe('新しいブロックの既定値', () => {
   it('設定が足りないブロックは保存できない理由を返す', () => {
     expect(reportBlockProblem(createBlock('chart', 'c'))).toBe('runSetEmpty');
     expect(reportBlockProblem(createBlock('chart', 'c', { runIds: ['r1'] }))).toBe('chartMetricsEmpty');
+    const chart = createBlock('chart', 'c', { runIds: ['r1'] });
+    if (chart.type !== 'chart') throw new Error('chart block expected');
+    const distributionChart = {
+      ...chart,
+      panel: { ...createDistributionPanelConfig(''), id: chart.panel.id, layout: chart.panel.layout },
+    };
+    expect(reportBlockProblem(distributionChart)).toBe('chartDistributionKeyEmpty');
+    expect(
+      reportBlockProblem({ ...distributionChart, panel: { ...distributionChart.panel, distributionKey: 'language_hours' } }),
+    ).toBeNull();
     expect(reportBlockProblem(createBlock('media', 'm'))).toBe('mediaRunsEmpty');
     expect(reportBlockProblem(createBlock('media_table', 't'))).toBe('mediaTableEmpty');
     expect(reportBlockProblem(markdown('text'))).toBeNull();
@@ -174,5 +186,47 @@ describe('固定データ', () => {
       ['r1/loss', 'loss'],
       ['r1/acc', 'acc'],
     ]);
+  });
+
+  describe('分布の埋め込み', () => {
+    const history = { key: 'language_hours', kind: 'categorical' as const, unit: null, points: [], sampled: false, totalSteps: 0 };
+    const distribution = {
+      key: 'language_hours',
+      kind: null,
+      unit: null,
+      unitsDiffer: false,
+      sources: [],
+      groups: [],
+      excluded: [],
+    };
+    const runs = [
+      { runId: 'r1', name: 'run-1' },
+      { runId: 'r2', name: 'run-2' },
+    ];
+    // 最新データ（api/reportLiveData）は描けるものだけを読む。スナップショット（APIの
+    // reportSnapshotService）は表示に関わらずqueryの結果を保存し、推移はRunが1つのときだけ足す。
+    const live = {
+      linesOneRun: { type: 'chart' as const, runs: runs.slice(0, 1), distributionHistory: history },
+      linesTwoRuns: { type: 'chart' as const, runs },
+      bars: { type: 'chart' as const, runs, distribution },
+    };
+    const snapshot = {
+      linesOneRun: { type: 'chart' as const, runs: runs.slice(0, 1), distribution, distributionHistory: history },
+      linesTwoRuns: { type: 'chart' as const, runs, distribution },
+      bars: { type: 'chart' as const, runs, distribution },
+    };
+
+    it('推移のパネルは推移だけを描き、Runが1つでなければ最新データもスナップショットも描かない', () => {
+      for (const data of [live.linesOneRun, snapshot.linesOneRun])
+        expect(reportDistributionResult(data, 'lines')).toEqual({ kind: 'history', history });
+      expect(reportDistributionResult(live.linesTwoRuns, 'lines')).toBeNull();
+      expect(reportDistributionResult(snapshot.linesTwoRuns, 'lines')).toBeNull();
+    });
+
+    it('棒グラフのパネルはqueryの結果だけを描き、最新データとスナップショットで同じになる', () => {
+      for (const data of [live.bars, snapshot.bars, snapshot.linesOneRun])
+        expect(reportDistributionResult(data, 'bars')).toEqual({ kind: 'query', queryResult: distribution });
+      expect(reportDistributionResult({ type: 'chart', runs: [], distributionHistory: history }, 'bars')).toBeNull();
+    });
   });
 });

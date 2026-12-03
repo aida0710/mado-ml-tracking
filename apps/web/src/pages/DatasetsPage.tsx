@@ -4,10 +4,9 @@ import { Link } from 'react-router-dom';
 import { Plus, RefreshCw } from 'lucide-react';
 import { dataCatalogStorageApi } from '../api/dataCatalogStorage';
 import { registryApi } from '../api/registry';
-import { trackingApi } from '../api/tracking';
 import { useProject } from '../hooks/useProject';
 import { useRegistry } from '../hooks/useRegistry';
-import { useQuery } from '../hooks/useQuery';
+import { useRun } from '../hooks/useRun';
 import { useDatasetVersionsById } from '../hooks/useDatasetVersionsById';
 import { PageHeader } from '../components/PageHeader';
 import { ResponsiveTable } from '../components/ResponsiveTable';
@@ -24,6 +23,7 @@ import { DatasetParentAdditionLink } from '../components/DatasetParentAdditionLi
 import { DatasetActionsMenu } from '../components/DatasetActionsMenu';
 import { DatasetVersionParentsPanel } from '../components/DatasetVersionParentsPanel';
 import { DatasetVersionUsage } from '../components/DatasetVersionUsage';
+import { DatasetVersionDistributions } from '../components/distributions/DatasetVersionDistributions';
 import { datasetVersionLabel } from '../lib/datasetVersionLabel';
 import { formatBytes, shortRunId } from '../lib/format';
 import { getFieldValue } from '../lib/formValues';
@@ -277,6 +277,12 @@ export function DatasetsPage() {
                             onSaved={registry.reload}
                           />
                           <DatasetVersionUsage version={registry.selectedVersion} />
+                          <DatasetVersionDistributions
+                            key={`distributions-${registry.selectedVersion.id}`}
+                            version={registry.selectedVersion}
+                            versions={versions}
+                            canEdit={canEdit}
+                          />
                           <h3>{text.datasetFiles}</h3>
                           {registry.selectedVersion.contentKind === 'artifacts' ? (
                             <DatasetFiles
@@ -462,7 +468,7 @@ function ParentVersionLinks({
 
 function SourceRunLink({ projectId, runId }: { projectId: string; runId: string }) {
   useLocale();
-  const run = useQuery({ key: `${projectId}:run:${runId}`, load: (signal) => trackingApi.run(projectId, runId, signal) });
+  const run = useRun(projectId, runId);
   return (
     <Link to={`/projects/${projectId}/runs/${runId}`}>
       {run.value?.name ?? shortRunId(runId)}

@@ -88,6 +88,7 @@ const ownerLayout = {
   panels: [
     {
       id: 'loss-panel',
+      kind: 'line',
       title: '学習損失（保存ビュー）',
       metricKeys: ['loss'],
       xAxis: { kind: 'step' },
@@ -98,6 +99,7 @@ const ownerLayout = {
     },
     {
       id: 'acc-panel',
+      kind: 'line',
       title: '精度（保存ビュー）',
       metricKeys: ['acc'],
       xAxis: { kind: 'step' },
@@ -148,7 +150,7 @@ try {
   console.log('Owner: arrange columns, search, sort and charts, then save a shared view');
   await owner.evaluate(
     ([key, layout]) => window.localStorage.setItem(key, JSON.stringify(layout)),
-    [`mmt.chartPanels.v1:${project.id}:runList`, ownerLayout],
+    [`mmt.chartPanels.v2:${project.id}:runList`, ownerLayout],
   );
   await owner.goto(`${projectBase}/experiments`);
   await owner.locator('table.run-table').waitFor();
@@ -227,7 +229,7 @@ try {
   // ビューの中で編集しても、所有者自身が保存している配置は変わらない。
   const ownerStoredLayout = await owner.evaluate(
     (key) => JSON.parse(window.localStorage.getItem(key)),
-    `mmt.chartPanels.v1:${project.id}:runList`,
+    `mmt.chartPanels.v2:${project.id}:runList`,
   );
   assert.equal(ownerStoredLayout.panels.length, 2);
 

@@ -53,6 +53,7 @@ import './styles/tokenExpiry.css';
 import './styles/operations.css';
 import './styles/charts.css';
 import './styles/chartPanels.css';
+import './styles/distributions.css';
 import './styles/analysis.css';
 import './styles/sweeps.css';
 import './styles/media.css';

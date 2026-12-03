@@ -14,7 +14,7 @@ import { useAuth } from '../hooks/useAuth';
 import { useProject } from '../hooks/useProject';
 import { EXECUTION_POLL_MS, useQuery } from '../hooks/useQuery';
 import { PageHeader } from '../components/PageHeader';
-import { Resource } from '../components/Feedback';
+import { Loading, Resource } from '../components/Feedback';
 import { RunStatusBadge } from '../components/runs/RunStatusBadge';
 import { RunBreadcrumb } from '../components/runs/RunBreadcrumb';
 import { CopyableValue } from '../components/CopyableValue';
@@ -43,7 +43,7 @@ import { resumeMarkers } from '../lib/metricSeries';
 import {
   addPanel,
   createDefaultLayout,
-  createPanelConfig,
+  createLinePanelConfig,
   emptyChartPanelLayout,
   MAX_PANEL_METRIC_KEYS,
 } from '../lib/chartPanelLayout';
@@ -53,6 +53,7 @@ import {
   systemMetricValueScale,
 } from '../lib/systemMetricKeys';
 import { getRunChartKeys } from '../lib/runChartKeys';
+import { useChartDistributionOptions } from '../hooks/useChartDistributionOptions';
 import { useChartPanelLayout } from '../hooks/useChartPanelLayout';
 import { useRunResumeEvents } from '../hooks/useRunResumeEvents';
 import { useRunJob } from '../hooks/useRunJob';
@@ -410,7 +411,10 @@ function tagsWithoutDescription(tags: Record<string, string>): Record<string, st
  */
 const SYSTEM_METRIC_X_AXIS: ChartXAxis = { kind: 'relative_time' };
 
-/** 1つのRunのメトリクスのパネル。並びはProjectごとに持ち、再開した区間はx軸に印を付ける。 */
+/**
+ * 1つのRunのメトリクスと分布のパネル。並びはProjectごとに持ち、再開した区間はx軸に印を付ける。
+ * 分布のkeyが届くまでは既定の配置を作らない。
+ */
 function RunMetricCharts({
   run,
   resumeEvents,
@@ -420,9 +424,17 @@ function RunMetricCharts({
 }) {
   useLocale();
   const metricKeys = useMemo(() => getRunChartKeys([run]).metricKeys, [run]);
+  const selection = useMemo(() => ({ runIds: [run.id] }), [run.id]);
+  const live = run.status === 'running';
+  const { distributions, distributionKeys, isLoading } = useChartDistributionOptions({
+    projectId: run.projectId,
+    selection,
+    defaultCombine: 'none',
+    live,
+  });
   const defaultLayout = useMemo(
-    () => createDefaultLayout(metricKeys, (index) => `default-${index}`),
-    [metricKeys],
+    () => createDefaultLayout({ metricKeys, distributionKeys, createId: (index) => `default-${index}` }),
+    [metricKeys, distributionKeys],
   );
   const { layout, isCustomized, updateLayout, resetLayout } = useChartPanelLayout(
     run.projectId,
@@ -431,14 +443,16 @@ function RunMetricCharts({
   );
   const markersFor = (xAxis: ChartXAxis) =>
     resumeEvents ? resumeMarkers(xAxis, [{ label: text.chartResumeMarker, resumeEvents }]) : [];
+  if (isLoading && !isCustomized) return <Loading />;
   return (
     <ChartPanelGrid
       projectId={run.projectId}
       layout={layout}
-      source={{ runIds: [run.id] }}
+      source={selection}
       runLabels={runLabelsOf(run)}
-      live={run.status === 'running'}
+      live={live}
       metricKeys={metricKeys}
+      distributions={distributions}
       markersFor={markersFor}
       onLayoutChange={updateLayout}
       {...(isCustomized ? { onResetLayout: resetLayout } : {})}
@@ -483,7 +497,7 @@ function createSystemMetricLayout(metricKeys: string[]): ChartPanelLayout {
       group.gpuIndex,
     );
     const panel = {
-      ...createPanelConfig(group.metricKeys.slice(0, MAX_PANEL_METRIC_KEYS), title),
+      ...createLinePanelConfig(group.metricKeys.slice(0, MAX_PANEL_METRIC_KEYS), title),
       xAxis: SYSTEM_METRIC_X_AXIS,
     };
     return addPanel(layout, panel, { id: `system-${group.id}`, width: 'half' });

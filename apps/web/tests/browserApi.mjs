@@ -11,6 +11,7 @@ import { createProjectAdministration } from './projectAdministrationMock.mjs';
 import { createComputerSetup } from './computerSetupMock.mjs';
 import { findCodeVersionDetail, listModelFamilies, ruleMetricKeys } from './registryLookupMock.mjs';
 import { pageAutomationExecutions } from './automationExecutionMock.mjs';
+import { createDistributionState, routeDistributions } from './distributionsMock.mjs';
 // MMT_ARTIFACT_DELETE_GRACE_DAYSのAPIの既定値（apps/api/src/config.ts）。
 const DEFAULT_ARTIFACT_DELETE_GRACE_DAYS = 7;
 // 最初からあるpublicのコンピュータの所有者。idの連番をずらさないよう、固定のidにする。
@@ -349,6 +350,8 @@ export function createBrowserApi() {
     automationRules: [],
     automationExecutions: [],
     dataCatalog: createDataCatalogState(),
+    // 分布の記録。既定では無く、分布を確かめる検査が足す（distributionsMock.mjs）。
+    distributions: createDistributionState(),
     tokens: [],
     artifacts: [artifact],
     calls: [],
@@ -516,6 +519,15 @@ mado_storage_capacity_collection_failures{connection_id="ui-c1",bucket="unmeasur
     }
     const parts = path.split('/').filter(Boolean).slice(2);
     const [resource, key, subresource] = parts;
+    // データセットのバージョンの下の分布は、バージョンの一般のrouteより先に答える。
+    const distributionAnswer = routeDistributions({
+      state,
+      runs: state.runs,
+      request: { parts, method, body, searchParams: url.searchParams },
+      reply,
+      fulfillEmpty: () => route.fulfill({ status: 204, body: '' }),
+    });
+    if (distributionAnswer) return distributionAnswer;
     if (resource === 'automation-rules') {
       if (key && subresource === 'metric-keys' && method === 'GET') {
         const rule = item(state.automationRules, key);
