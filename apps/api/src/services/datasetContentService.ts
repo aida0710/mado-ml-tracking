@@ -171,7 +171,7 @@ export class DatasetContentService {
     request: DatasetVersionLocation & { query: DatasetFileListQuery },
   ): Promise<DatasetReferenceFilePage> {
     await this.requireReadAccess(principal, request.projectId);
-    await this.requireVersion(request);
+    await assertDatasetVersionInDataset(this.database, { ...request, lock: false });
     const { query } = request;
     const prefix = directoryPrefix(query.prefix);
     const after = query.cursor ? decodeFileCursor(query.cursor) : null;
