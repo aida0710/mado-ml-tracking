@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { mkdir } from 'node:fs/promises';
 import { pathToFileURL } from 'node:url';
 import { createBrowserApi } from './browserApi.mjs';
+import { waitForNoHorizontalOverflow } from './viewportOverflow.mjs';
 
 const modulePath = process.env.MMT_PLAYWRIGHT_MODULE;
 if (!modulePath) throw new Error('Set MMT_PLAYWRIGHT_MODULE to an installed Playwright index.mjs');
@@ -73,7 +74,7 @@ try {
   await page.getByRole('menuitemradio', { name: 'English', exact: true }).waitFor();
   const menuBounds = await page.getByRole('menu').boundingBox();
   assert.ok(menuBounds.x >= 0 && menuBounds.x + menuBounds.width <= 390, 'language menu must fit the viewport');
-  assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), 'header must fit the viewport');
+  await waitForNoHorizontalOverflow(page, 'header must fit the viewport');
   await screenshot('tracking-mobile');
   await page.keyboard.press('Escape');
   assert.equal(await page.getByRole('button', { name: /^Language:/ }).evaluate(button => button === document.activeElement), true);
@@ -81,7 +82,7 @@ try {
   await page.getByRole('button', { name: /^Language:/ }).click();
   const narrowMenu = await page.getByRole('menu').boundingBox();
   assert.ok(narrowMenu.x >= 0 && narrowMenu.x + narrowMenu.width <= 320, 'language menu must fit a narrow phone');
-  assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), 'header must fit a narrow phone');
+  await waitForNoHorizontalOverflow(page, 'header must fit a narrow phone');
   assert.deepEqual(pageErrors, []);
   console.log('ML Tracking: language detection, live switching, login/form state, persistence, cross-tab sync and keyboard checks passed');
 } finally {

@@ -8,6 +8,7 @@ import assert from 'node:assert/strict';
 import { mkdir } from 'node:fs/promises';
 import { pathToFileURL } from 'node:url';
 import { createBrowserApi } from './browserApi.mjs';
+import { openUserMenu } from './userMenu.mjs';
 
 const modulePath = process.env.MMT_PLAYWRIGHT_MODULE;
 if (!modulePath) throw new Error('Set MMT_PLAYWRIGHT_MODULE to an installed Playwright index.mjs');
@@ -53,15 +54,7 @@ const waitForHeading = async (page, { eyebrow, title }) => {
   await page.getByRole('heading', { level: 1, name: title, exact: true }).waitFor();
   assert.equal(await page.locator('.page-header .eyebrow').innerText(), eyebrow);
 };
-const openUserMenu = async (page) => {
-  // 画面の一覧がまだ届いている途中で開いたメニューが、再描画で閉じられて空と読まれることがあった。
-  // ページが落ち着いてから開く。
-  await page.waitForLoadState('networkidle');
-  await page.getByRole('button', { name: 'ユーザーメニュー', exact: true }).click();
-  const menu = page.getByRole('menu', { name: 'ユーザーメニュー', exact: true });
-  await menu.getByRole('menuitem').first().waitFor();
-  return menu.getByRole('menuitem').allInnerTexts();
-};
+const userMenuItems = async (page) => (await openUserMenu(page)).getByRole('menuitem').allInnerTexts();
 /** URLを開き、行き着いた全体設定の画面を待つ。 */
 const settle = async (page, path, expectedPath) => {
   await page.goto(`${base}${path}`);
@@ -81,7 +74,7 @@ try {
   const projectGroups = await groupLabels(sidebar);
   assert.equal(projectGroups.at(-1), 'プロジェクト管理');
   assert.ok(!projectGroups.includes('全体設定') && !projectGroups.includes('全体管理'));
-  assert.deepEqual(await openUserMenu(page), ['アカウント', 'パスワードの変更', '全体設定', 'ログアウト']);
+  assert.deepEqual(await userMenuItems(page), ['アカウント', 'パスワードの変更', '全体設定', 'ログアウト']);
   await screenshot(page, '01-user-project-sidebar-menu');
   await page.getByRole('menuitem', { name: '全体設定', exact: true }).click();
   await page.waitForURL(`${base}/settings/account`);
@@ -120,7 +113,7 @@ try {
   user.authSources = ['oidc'];
   page = await openPage(WIDE);
   await settle(page, '/settings/account/password', '/settings/account');
-  assert.deepEqual(await openUserMenu(page), ['アカウント', '全体設定', 'ログアウト']);
+  assert.deepEqual(await userMenuItems(page), ['アカウント', '全体設定', 'ログアウト']);
   await page.context().close();
 
   console.log('Settings: a global administrator also gets 全体管理');
@@ -132,7 +125,7 @@ try {
   await adminSidebar.getByRole('link', { name: 'Experiments', exact: true }).waitFor();
   const adminProjectGroups = await groupLabels(adminSidebar);
   assert.ok(!adminProjectGroups.includes('全体設定') && !adminProjectGroups.includes('全体管理'));
-  assert.deepEqual(await openUserMenu(page), ['アカウント', 'パスワードの変更', '全体設定', 'ログアウト']);
+  assert.deepEqual(await userMenuItems(page), ['アカウント', 'パスワードの変更', '全体設定', 'ログアウト']);
   await screenshot(page, '04-admin-project-sidebar-menu');
   await page.keyboard.press('Escape');
   await settle(page, '/settings/projects', '/settings/projects');

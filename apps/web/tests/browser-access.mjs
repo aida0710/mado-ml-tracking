@@ -6,6 +6,7 @@ import assert from 'node:assert/strict';
 import { mkdir } from 'node:fs/promises';
 import { pathToFileURL } from 'node:url';
 import { createBrowserApi } from './browserApi.mjs';
+import { openUserMenu } from './userMenu.mjs';
 
 const modulePath = process.env.MMT_PLAYWRIGHT_MODULE;
 if (!modulePath) throw new Error('Set MMT_PLAYWRIGHT_MODULE to an installed Playwright index.mjs');
@@ -115,7 +116,7 @@ try {
 
   // ユーザーメニューの全体設定はアカウントを開く。サイドバーの全体管理のまとまりからユーザーへ移る。
   await page.goto(`${webUrl}/projects/${api.state.project.id}/experiments`);
-  await page.getByRole('button', { name: 'ユーザーメニュー', exact: true }).click();
+  await openUserMenu(page);
   assert.equal(await page.getByRole('menuitem', { name: '全体管理', exact: true }).count(), 0);
   await page.getByRole('menuitem', { name: '全体設定', exact: true }).click();
   await page.waitForURL(/\/settings\/account$/);
@@ -198,7 +199,7 @@ try {
   assert.ok(!(await page.content()).includes(RESET_PASSWORD));
 
   // アバターでユーザーメニューが開く。アカウントにはプロフィール、パスワードのフォーム、tokenが出る。
-  await page.getByRole('button', { name: 'ユーザーメニュー' }).click();
+  await openUserMenu(page);
   await page.getByRole('menuitem', { name: 'パスワードの変更', exact: true }).waitFor();
   await page.screenshot({ path: `${outputDirectory}/05-user-menu.png` });
   await page.getByRole('menuitem', { name: 'アカウント', exact: true }).click();
