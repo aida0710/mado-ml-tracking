@@ -159,6 +159,30 @@ def test_resuming_in_auto_mode_fails_like_the_resume_itself_when_the_recorded_st
         start_online(api, run_id=earlier.id, resume="must", mode="auto")
 
 
+def test_resuming_in_auto_mode_with_a_token_without_read_does_not_fail_until_a_distribution_needs_a_step(
+    monkeypatch,
+):
+    api = FakeSyncApi()
+    earlier = start_online(api, name="training")
+    earlier.log_distribution("class_counts", CLASS_COUNTS)
+
+    def require_read(_body):
+        body = {"error": "scope_required", "code": "scope_required", "scope": "read"}
+        return httpx.Response(403, json=body)
+
+    monkeypatch.setattr(api.distributions, "keys_for_runs", require_read)
+
+    # 分布を使わないRunの再開は、readが無くても今までどおり続く。
+    run = start_online(api, run_id=earlier.id, resume="must", mode="auto")
+    run.log_metrics({"loss": 0.5}, step=1)
+    run.log_distribution("class_counts", CLASS_COUNTS, step=7)
+    # stepを省くときは記録済みのstepを読むので、そこでreadが要る。
+    with pytest.raises(ApiError) as raised:
+        run.log_distribution("class_counts", CLASS_COUNTS)
+    assert raised.value.code == "scope_required"
+    run.finish()
+
+
 def test_the_spool_keeps_one_record_per_key_and_step_like_the_api():
     run = start_offline()
     first = run.log_distribution("kept_hours_by_language", LANGUAGE_HOURS, step=1)

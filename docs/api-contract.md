@@ -371,7 +371,7 @@ APIに届かないコンピュータで記録したRunを後から送る。Run I
 
 - 対象の選び方（DistributionSourceSelection）: `runIds`（1〜200、重複不可。`DISTRIBUTION_QUERY_MAX_SOURCES`）か`search`（`POST /metrics/groups`と同じ検索で、1000件まで。超えたら422 `too_many_runs`）か`datasetVersionIds`（1〜200、重複不可）のどれか1つ（0個・2個以上は422 `invalid_request`）。他Projectや存在しないものが混じれば404（`metrics/series`と同じく区別しない）。
 - 読み取りの`key`（`query`の本文と`history`の`?key=`）と、分布のパネルの`distributionKey`は、記録のkeyと同じ規則（1〜250文字で、制御文字と対になっていないサロゲートを含まない）。違反は422 `invalid_request`。
-- `POST /projects/:p/distributions/keys` (DistributionSourceSelection) → `{items:[{key,kind,unit,sourceCount,maxStep}]}`（key順）。同じkeyで種類が違う記録があれば種類ごとに1行。`unit`はそのkeyと種類の最新の記録（記録の時刻が新しいもの）の単位、`sourceCount`はそのkeyを持つ対象の数、`maxStep`はRunの最大のstep（DatasetVersionはnull）。SDKはstepを省いた記録の既定のstepをこれで決める。
+- `POST /projects/:p/distributions/keys` (DistributionSourceSelection) → `{items:[{key,kind,unit,valueType,sourceCount,maxStep}]}`（key順）。同じkeyで種類が違う記録があれば種類ごとに1行。`unit`と`valueType`はそのkeyと種類の最新の記録（記録の時刻が新しいもの）の単位と値の意味（ヒストグラムの`valueType`はnull。画面は合計や割合を選べるかをこれで決める）、`sourceCount`はそのkeyを持つ対象の数、`maxStep`はRunの最大のstep（DatasetVersionはnull）。SDKはstepを省いた記録の既定のstepをこれで決める。
 - `POST /projects/:p/distributions/query` (DistributionSourceSelection＋{key,step?,combine:'none'|'sum'|'mean',groupBy?}) → DistributionQueryResult `{key,kind,unit,unitsDiffer,sources,groups,excluded}`。
   - Runは`step`を省けば各Runのそのkeyの最大のstep、指定すればそのstep。`step`と`groupBy`はRunだけで、DatasetVersionと一緒なら422 `invalid_request`。
   - 種類: 要求の順で最初に見つかった記録の種類（categoricalは`valueType`も）に合わせ、違う種類の対象は`excluded`に`kind_mismatch`、値の意味の違う対象は`value_type_mismatch`。記録の無い対象は`missing`。`excluded`は要求の順。

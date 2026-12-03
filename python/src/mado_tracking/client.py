@@ -408,12 +408,7 @@ class Client(ExperimentTasksClient):
             entity = result["run"]
             last_steps = {str(key): int(step) for key, step in result.get("lastSteps", {}).items()}
             if run_mode == "auto":
-                # autoはAPIに届かなくなるとspoolへ切り替わり、そのあとはAPIにある分布のstepを読めない。
-                # 読めないままstepを省くと、APIの記録と同じ(key, step)をspoolに書き、syncが409で
-                # 進めなくなる。APIに届いたばかりの今読み、届かなければ再開と同じく失敗にする。
-                recorded_distribution_steps = HttpRunTransport(
-                    self, project_id, run_id
-                ).recorded_distribution_steps()
+                recorded_distribution_steps = self._read_recorded_distribution_steps(project_id, run_id)
         return Run(
             self,
             project_id,
@@ -422,6 +417,22 @@ class Client(ExperimentTasksClient):
             last_steps=last_steps,
             recorded_distribution_steps=recorded_distribution_steps,
         )
+
+    def _read_recorded_distribution_steps(self, project_id: str, run_id: str) -> dict[str, int] | None:
+        """再開したautoのRunの、APIにある分布のkeyごとの最大のstep。読む権限が無ければNone。
+
+        autoはAPIに届かなくなるとspoolへ切り替わり、そのあとはAPIにある分布のstepを読めない。
+        読めないままstepを省くと、APIの記録と同じ(key, step)をspoolに書き、syncが409で進めなく
+        なる。APIに届いたばかりの今読み、届かなければ再開と同じく失敗にする。tokenに``read``が
+        無いときだけは再開を止めず、stepを省いて分布を記録したときに読む（分布を使わないRunの
+        再開を、分布のために断らない）。
+        """
+        try:
+            return HttpRunTransport(self, project_id, run_id).recorded_distribution_steps()
+        except ApiError as error:
+            if error.code == "scope_required":
+                return None
+            raise
 
     def _create_run_with_id(
         self,

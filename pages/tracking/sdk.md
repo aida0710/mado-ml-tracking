@@ -126,7 +126,7 @@ with mado_tracking.start_run(name="preprocess", kind="processing") as run:
 - このRunで`log_metrics`したメトリクスの最大のstep（`run.current_step`）
 - このRunでそのkeyに最後に記録したstepの次（初めてのkeyは0）
 
-学習ではメトリクスのstepにそろい、メトリクスを記録しないまま同じkeyを続けて記録しても409エラーになりません。SDKはAPIにある記録のstepを、最初にstepを省いたときに1回だけ読みます。`mode="auto"`で再開したRunでは、再開の直後に読みます。オフラインでは手元の記録だけで数えます。
+学習ではメトリクスのstepにそろい、メトリクスを記録しないまま同じkeyを続けて記録しても409エラーになりません。SDKはAPIにある記録のstepを、最初にstepを省いたときに1回だけ読みます。`mode="auto"`で再開したRunでは、再開の直後に読みます（API tokenに`read`が無ければ、stepを省いて記録したときに読みます）。オフラインでは手元の記録だけで数えます。
 
 ### MLflowで記録している学習に分布を足す {#mlflow-distributions}
 

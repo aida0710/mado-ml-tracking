@@ -139,7 +139,7 @@ SDKは、ファイルごとにSHA-256とサイズで同じ中身の保存済みA
 - 分布の無いバージョンに作成元のRunがあれば、そのRunの最新の分布を「作成元のRunの分布」として表示します。同じ内訳をバージョンに付け直す必要はありません
 - 計算を誤った分布は［分布を削除］で削除してから付け直します。削除は監査ログに残ります
 
-分布はPython SDKかAPIで付けます。付ける・削除するにはProjectのeditor以上と、API tokenの`registry:write`が必要です。アーカイブしたデータセットのバージョンにも付けられます。
+分布はPython SDKかAPIで付けます。付ける・削除するにはProjectのeditor以上と、API tokenの`registry:write`が必要です。アーカイブしたデータセットのバージョンにも付けられます。Jobの中で動くコード（Job token）は、そのJobのRunを作成元にして登録したバージョンにだけ付けられます。前処理のJobが出力を登録し、その統計を続けて付ける使い方です。
 
 ```python
 from mado_tracking import Client, count_histogram

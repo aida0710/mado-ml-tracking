@@ -125,7 +125,7 @@ When `step` is omitted, the record uses the larger of:
 - the largest step of the metrics logged with `log_metrics` in this Run (`run.current_step`)
 - the step after the last one logged for that key in this Run (0 for a new key)
 
-In training this matches the metric step, and logging the same key repeatedly without new metrics never returns 409. Steps already recorded on the API are read once: the first time a step is omitted, or, for a Run resumed with `mode="auto"`, right after resuming. Offline, only the local records count.
+In training this matches the metric step, and logging the same key repeatedly without new metrics never returns 409. Steps already recorded on the API are read once: the first time a step is omitted, or, for a Run resumed with `mode="auto"`, right after resuming (if the API token lacks `read`, when a step is first omitted instead). Offline, only the local records count.
 
 ### Add distributions to training recorded with MLflow {#mlflow-distributions}
 

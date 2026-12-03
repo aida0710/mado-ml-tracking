@@ -139,7 +139,7 @@ A version can carry one distribution per key that describes its contents, such a
 - If a version has no distributions but has a source Run, the latest distributions of that Run are shown as **Distributions of the source run**, so you do not need to attach the same breakdown to the version again
 - To fix a distribution that was computed wrongly, delete it with **Delete distribution** and attach it again. Deletions are recorded in the audit log
 
-Attach distributions with the Python SDK or the API. Attaching and deleting need the editor role or higher in the Project and the `registry:write` scope on an API token. Versions of archived datasets also accept distributions.
+Attach distributions with the Python SDK or the API. Attaching and deleting need the editor role or higher in the Project and the `registry:write` scope on an API token. Versions of archived datasets also accept distributions. Code running in a Job (with a Job token) can attach distributions only to versions registered with that Job's Run as their source Run, so a preprocessing Job can register its output and then attach its statistics.
 
 ```python
 from mado_tracking import Client, count_histogram

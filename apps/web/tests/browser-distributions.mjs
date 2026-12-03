@@ -321,6 +321,7 @@ try {
     'the mean is one bar per category',
   );
   assert.deepEqual(await averaged.locator('.chart-legend-item').allTextContents(), ['全体の平均']);
+  await screenshot('run-list-distributions-mean-desktop-light');
   await page.getByRole('checkbox', { name: `Runを選択: ${preprocessRun.name}` }).check();
   await page.getByRole('checkbox', { name: `Runを選択: ${thirdRun.name}` }).check();
   const chartTarget = page.getByRole('combobox', { name: '図にするRun' });
@@ -438,6 +439,7 @@ try {
     1,
     'the sum is one bar per category',
   );
+  await screenshot('dataset-version-distributions-sum-desktop-light');
   await section.getByRole('checkbox', { name: '割合', exact: true }).check();
   await card('language_hours').locator('.distribution-bars-axis span', { hasText: '%' }).first().waitFor();
   // 比べるバージョンは画面の状態で、テーマを変える再読み込みで消えるので、撮る前に選び直す。
