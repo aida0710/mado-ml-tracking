@@ -185,6 +185,11 @@ describe.skipIf(!testDatabaseUrl)('Projectの完全な削除（独立PostgreSQL�
     await send(`${runPath}/training-data-stages`, {
       method: 'POST', body: { startStep: 2, inputDatasetVersionIds: [trainingData.id] },
     }, 200);
+    const languageHours = { key: 'language_hours', kind: 'categorical', categories: [{ label: 'ja', value: 1 }] };
+    await send(`${runPath}/distributions`, { method: 'POST', body: { items: [{ ...languageHours, step: 0 }] } });
+    await send(`/datasets/${correctedData.id}/versions/${correctedVersion.id}/distributions`, {
+      method: 'POST', body: { items: [languageHours] },
+    });
 
 
     await send(
@@ -325,6 +330,7 @@ describe.skipIf(!testDatabaseUrl)('Projectの完全な削除（独立PostgreSQL�
       'run_checkpoints',
       'run_resume_events',
       'dataset_version_parent_additions',
+      'distributions',
       'model_version_training_sources',
       'training_data_stages',
       'model_alias_events',

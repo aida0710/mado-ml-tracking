@@ -16,11 +16,12 @@ import {
 } from '@mmt/contracts';
 import { z } from 'zod';
 import { runSearchSchema } from '../routes/runSearchRoutes.js';
+import { canonicalJson } from './canonicalJson.js';
 import { chartPanelConfigSchema } from './chartPanelLayoutValidation.js';
 import { DomainError } from './errors.js';
 import { metricKeySchema } from './metricSeries/metricSeriesValidation.js';
 import { runMediaKeySchema } from './runMediaValidation.js';
-import { uuidSchema } from './validation.js';
+import { stepSchema, uuidSchema } from './validation.js';
 
 // ブロックのIDは画面側が作る（UUID）。この上限は乱用を拒むためだけのもの。
 const MAX_BLOCK_ID_LENGTH = 100;
@@ -158,7 +159,7 @@ const mediaBlockSchema = z.strictObject({
   runIds: uniqueStrings(idReferenceSchema).min(1).max(MEDIA_COMPARE_MAX_RUNS),
   key: runMediaKeySchema,
   steps: z
-    .array(z.number().int().min(0).max(Number.MAX_SAFE_INTEGER))
+    .array(stepSchema)
     .min(1)
     .max(MEDIA_COMPARE_MAX_STEPS)
     .refine((steps) => new Set(steps).size === steps.length, 'steps must be unique')
@@ -330,19 +331,6 @@ export function collectReportReferences(blocks: readonly ReportBlock[]): ReportR
     datasetVersionIds: unique(references.datasetVersionIds),
     media: references.media,
   };
-}
-
-// jsonbはオブジェクトのキーの順を変えるので、DBから読み戻したブロックと比べられるよう、
-// digestではキーを並べ替える。
-function canonicalJson(value: unknown): string {
-  if (Array.isArray(value)) return `[${value.map(canonicalJson).join(',')}]`;
-  if (value && typeof value === 'object')
-    return `{${Object.entries(value)
-      .filter(([, item]) => item !== undefined)
-      .sort(([left], [right]) => (left < right ? -1 : left > right ? 1 : 0))
-      .map(([key, item]) => `${JSON.stringify(key)}:${canonicalJson(item)}`)
-      .join(',')}}`;
-  return JSON.stringify(value);
 }
 
 /** 中身が同じブロックなら等しくなり、変わっていないスナップショットのブロックがデータを保てる。 */

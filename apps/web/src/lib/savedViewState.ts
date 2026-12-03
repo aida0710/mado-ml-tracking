@@ -1,12 +1,12 @@
 import type {
   ChartPanelLayout,
-  RunGroupBy,
   RunKind,
   RunStatus,
   SavedViewColumn,
   SavedViewState,
 } from '@mmt/contracts';
-import { emptyChartPanelLayout, parseChartPanelLayout, setPanelsGroupBy } from './chartPanelLayout';
+import { emptyChartPanelLayout, layoutGroupBy, setPanelsGroupBy } from './chartPanelLayout';
+import { parseChartPanelLayout } from './chartPanelLayoutParsing';
 import { metricRunSort, runSortOrderBy, toRunSearchConditions } from './runFilter';
 
 // Runの一覧が表示するものと、APIが保存するSavedViewStateとの変換。
@@ -64,9 +64,6 @@ export function runSortFromOrderBy(orderBy: string[]): string | null {
   const key = metric[1] !== undefined ? metric[1].replaceAll('``', '`') : metric[2]!;
   return metricRunSort(key, metric[3]!.toLowerCase() as 'asc' | 'desc');
 }
-
-/** すべてのパネルで共通のグループ分け。Runの一覧の図の帯で、まとめて設定する。 */
-const layoutGroupBy = (layout: ChartPanelLayout): RunGroupBy | undefined => layout.panels[0]?.groupBy;
 
 export function toSavedViewState(display: RunListDisplay): SavedViewState {
   const chartPanels = display.chartPanels ?? emptyChartPanelLayout();

@@ -171,3 +171,20 @@ export function bandPath(
 
 const isPixel = (value: number | undefined): value is number =>
   value !== undefined && Number.isFinite(value);
+
+// 目盛りの刻みの候補。10の累乗にこの数を掛けたものを使う。
+const NICE_TICK_FACTORS = [1, 2, 5, 10];
+
+/**
+ * 0から`max`以上までの、切りのよい刻みの目盛り（およそ`targetCount`個の区間）。最後の目盛りが
+ * 軸の上端になる。`max`が0以下なら[0, 1]（全部0の棒にも幅のある軸を描く）。
+ */
+export function niceLinearTicks(max: number, targetCount: number): number[] {
+  if (!(max > 0) || !Number.isFinite(max)) return [0, 1];
+  const rough = max / Math.max(1, targetCount);
+  const magnitude = 10 ** Math.floor(Math.log10(rough));
+  const step = NICE_TICK_FACTORS.find((factor) => factor * magnitude >= rough)! * magnitude;
+  // 浮動小数点の誤差で、ちょうどmaxの目盛りの後ろにもう1つ増えないようにする。
+  const intervals = Math.ceil(max / step - 1e-9);
+  return Array.from({ length: intervals + 1 }, (_, index) => Number((index * step).toPrecision(12)));
+}

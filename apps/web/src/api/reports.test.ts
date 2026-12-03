@@ -3,6 +3,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { ReportBlock, ReportDetail, ReportEmbedBlock, Run, SavedView, SavedViewState } from '@mmt/contracts';
 import { isReportRevisionConflict, reportsApi } from './reports';
 import { loadLiveBlockData } from './reportLiveData';
+import { reportDistributionResult } from '../lib/reportBlocks';
 
 const json = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status });
 const createdAt = '2026-10-08T00:00:00.000Z';
@@ -198,6 +199,7 @@ describe('liveの埋め込みの取得', () => {
       mode: 'live',
       panel: {
         id: 'chart',
+        kind: 'line',
         metricKeys: ['loss'],
         xAxis: { kind: 'step' },
         yScale: 'linear',
@@ -213,6 +215,85 @@ describe('liveの埋め込みの取得', () => {
     expect(viewRequest![0]).toBe('/api/projects/project/saved-views/00000000-0000-4000-8000-0000000000a3');
     expect(groupsRequest![0]).toBe('/api/projects/project/metrics/groups');
     expect(groupsRequest![2]).toMatchObject({ search: { filter: "params.lr = '0.1'" }, groupBy: { kind: 'param', key: 'lr' }, keys: ['loss'] });
+  });
+
+  it('分布のパネルは対象のRunの最新の分布を頼み、スナップショットと同じ項目に入れる', async () => {
+    const runId = '00000000-0000-4000-8000-0000000000c1';
+    const result = {
+      key: 'language_hours',
+      kind: 'categorical',
+      unit: 'hours',
+      unitsDiffer: false,
+      sources: [
+        {
+          sourceId: runId,
+          step: 3,
+          timestamp: createdAt,
+          content: { kind: 'categorical', valueType: 'amount', categories: [{ label: 'ja', value: 2 }] },
+        },
+      ],
+      groups: [],
+      excluded: [],
+    };
+    const fetch = vi.fn()
+      .mockResolvedValueOnce(json({ items: [run(runId, 'A')], nextCursor: null }))
+      .mockResolvedValueOnce(json(result));
+    vi.stubGlobal('fetch', fetch);
+    const block: ReportEmbedBlock = {
+      id: 'chart',
+      type: 'chart',
+      runSet: { runIds: [runId] },
+      mode: 'live',
+      panel: {
+        id: 'chart',
+        kind: 'distribution',
+        distributionKey: 'language_hours',
+        display: 'bars',
+        xAxis: 'step',
+        combine: 'none',
+        valueMode: 'value',
+        sort: 'value_desc',
+        maxCategories: 20,
+        layout: { x: 0, y: 0, w: 12, h: 2 },
+      },
+    };
+    const data = await loadLiveBlockData('project', block, signal);
+    expect(data).toEqual({ type: 'chart', runs: [{ runId, name: 'A' }], distribution: result });
+    const [, queryRequest] = requests(fetch);
+    expect(queryRequest).toEqual([
+      '/api/projects/project/distributions/query',
+      'POST',
+      { runIds: [runId], key: 'language_hours', combine: 'none' },
+    ]);
+  });
+
+  it('推移のパネルはRunが2つなら分布を頼まず、スナップショットと同じく描かない', async () => {
+    const [a, b] = ['c2', 'c3'].map((suffix) => `00000000-0000-4000-8000-0000000000${suffix}`) as [string, string];
+    const fetch = vi.fn().mockResolvedValueOnce(json({ items: [run(a, 'A'), run(b, 'B')], nextCursor: null }));
+    vi.stubGlobal('fetch', fetch);
+    const panel = {
+      id: 'chart',
+      kind: 'distribution',
+      distributionKey: 'language_hours',
+      display: 'lines',
+      xAxis: 'step',
+      combine: 'none',
+      valueMode: 'value',
+      sort: 'value_desc',
+      maxCategories: 20,
+      layout: { x: 0, y: 0, w: 12, h: 2 },
+    } as const;
+    const block: ReportEmbedBlock = { id: 'chart', type: 'chart', runSet: { runIds: [a, b] }, mode: 'live', panel };
+    const data = await loadLiveBlockData('project', block, signal);
+    expect(requests(fetch).map(([path]) => path)).toEqual(['/api/projects/project/runs/search']);
+    if (data.type !== 'chart') throw new Error('a chart block reads chart data');
+    // APIのスナップショットは表示に関わらずqueryの結果を保存する（reportSnapshotService）。
+    const snapshot = {
+      ...data,
+      distribution: { key: 'language_hours', kind: null, unit: null, unitsDiffer: false, sources: [], groups: [], excluded: [] },
+    };
+    expect(reportDistributionResult(data, panel.display)).toBeNull();
+    expect(reportDistributionResult(snapshot, panel.display)).toBeNull();
   });
 
   it('選んだRunの一覧は報告に並べた順で返し、見えないRunは抜ける', async () => {

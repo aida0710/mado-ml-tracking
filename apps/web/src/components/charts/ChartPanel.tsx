@@ -9,17 +9,17 @@ import {
   Trash2,
 } from 'lucide-react';
 import type { ChartXAxis, MetricXRange } from '@mmt/contracts';
-import { MetricsChart } from './MetricsChart';
-import type { ChartPanelProps, MetricsChartMarker, MetricsChartSeries } from './chartProps';
+import type { ChartDistributionOptions, ChartPanelProps, MetricsChartMarker } from './chartProps';
 import {
   ChartPanelEditor,
   type ChartGroupingOptions,
   type ChartPanelViewSettings,
 } from './ChartPanelEditor';
-import { ErrorNotice, Loading } from '../Feedback';
-import { useChartPanelData, type ChartPlanData } from '../../hooks/useChartPanelData';
+import { DistributionChartPanelContent } from './DistributionChartPanelContent';
+import { LineChartPanelContent } from './LineChartPanelContent';
+import type { DistributionPlanData } from '../../api/distributionPlans';
+import type { ChartPlanData, ChartRunSource } from '../../hooks/useChartPanelData';
 import type { QueryState } from '../../hooks/useQuery';
-import { chartRequestPlanId, planChartRequests } from '../../lib/chartPanelRequests';
 import {
   PANEL_HEIGHTS,
   PANEL_WIDTHS,
@@ -27,8 +27,6 @@ import {
   type PanelMoveDirection,
   type PanelWidth,
 } from '../../lib/chartPanelLayout';
-import { groupChartSeries, runChartSeries, seriesForMetricKeys } from '../../lib/metricSeries';
-import { chartValueUnit } from '../../lib/systemMetricKeys';
 import { detailsPopoverHandlers } from '../../lib/detailsPopover';
 import { useLocale } from '../../i18n/useLocale';
 import { text } from '../../i18n/catalog';
@@ -59,11 +57,15 @@ export interface ChartPanelPlacement {
 }
 
 export interface ChartPanelViewProps extends ChartPanelProps {
-  /** グリッドで共有する応答。無いとき（またはズーム中）は、パネルが自分で取得する。 */
+  /** グリッドで共有する線の応答。無いとき（またはズーム中）は、パネルが自分で取得する。 */
   shared?: QueryState<Record<string, ChartPlanData>>;
-  search?: Parameters<typeof useChartPanelData>[0]['source']['search'];
+  /** グリッドで共有する分布の応答。無いときは、パネルが自分で取得する。 */
+  sharedDistributions?: QueryState<Record<string, DistributionPlanData>>;
+  search?: ChartRunSource['search'];
   /** パネルの編集画面とメトリクスのx軸に選択肢として出すメトリクスのキー。 */
   metricKeys: readonly string[];
+  /** 編集画面で分布のパネルを選べるようにする。 */
+  distributions?: ChartDistributionOptions;
   /** 編集画面に出す。これがあればgroupingEnabledも真とみなす。 */
   grouping?: ChartGroupingOptions;
   /** 保存したグループ化を描くかどうか。falseならRunごとに描く（単一のRun）。 */
@@ -74,7 +76,7 @@ export interface ChartPanelViewProps extends ChartPanelProps {
   placement?: ChartPanelPlacement;
 }
 
-/** グリッドの1つの図。パネルの操作を持つ見出しと、そのメトリクスの図。 */
+/** グリッドの1つの図。パネルの操作を持つ見出しと、パネルの種類ごとの図（線か分布）。 */
 export function ChartPanel({
   projectId,
   config,
@@ -84,8 +86,10 @@ export function ChartPanel({
   onConfigChange,
   onRemove,
   shared,
+  sharedDistributions,
   search,
   metricKeys,
+  distributions,
   grouping,
   groupingEnabled = grouping !== undefined,
   markersFor,
@@ -96,25 +100,9 @@ export function ChartPanel({
   const [view, setView] = useState(DEFAULT_VIEW_SETTINGS);
   const [zoom, setZoom] = useState<MetricXRange | null>(null);
   const [isEditing, setIsEditing] = useState(false);
-  const planId = chartRequestPlanId(config, groupingEnabled);
-  const ownFetch = zoom !== null || shared === undefined;
-  const own = useChartPanelData({
-    projectId,
-    source: { runIds, ...(search ? { search } : {}) },
-    plans: ownFetch ? planChartRequests([config], groupingEnabled) : [],
-    ...(zoom ? { xRange: zoom } : {}),
-    live,
-  });
-  const query = ownFetch ? own : shared!;
-  // ズームした範囲を読み込む間も、図は描いていた線を描き続ける。読み込み中の表示に替えると
-  // 図がアンマウントされてズームを忘れ、リセットする手段も無くなる。
-  const [lastDrawn, setLastDrawn] = useState<{ planId: string; data: ChartPlanData } | null>(null);
-  const fetched = query.value?.[planId];
-  if (fetched && (lastDrawn?.planId !== planId || lastDrawn.data !== fetched))
-    setLastDrawn({ planId, data: fetched });
-  const data =
-    fetched ?? (query.loading && lastDrawn?.planId === planId ? lastDrawn.data : undefined);
-  const title = config.title || formatList(config.metricKeys);
+  const source = { runIds, ...(search ? { search } : {}) };
+  const title =
+    config.title || (config.kind === 'line' ? formatList(config.metricKeys) : config.distributionKey);
   const chartHeight = config.layout.h * CHART_ROW_HEIGHT_PX - PANEL_CHROME_PX;
   const currentWidth = (Object.keys(PANEL_WIDTHS) as PanelWidth[]).find(
     (width) => PANEL_WIDTHS[width] === config.layout.w,
@@ -194,24 +182,32 @@ export function ChartPanel({
           )}
         </div>
       </header>
-      {query.error ? (
-        <ErrorNotice message={query.error} retry={query.reload} />
-      ) : !data ? (
-        <Loading />
-      ) : (
-        <MetricsChart
-          series={toChartSeries(data, config.metricKeys, runLabels, valueScale)}
-          styleIds={runIds}
-          xAxis={config.xAxis}
-          xScale={view.xScale}
-          yScale={config.yScale}
-          valueUnit={chartValueUnit(config.metricKeys)}
-          smoothing={config.smoothing}
-          showRange={config.showRange}
-          showRaw={view.showRaw}
-          markers={markersFor?.(config.xAxis) ?? []}
-          height={chartHeight}
+      {config.kind === 'line' ? (
+        <LineChartPanelContent
+          projectId={projectId}
+          config={config}
+          source={source}
+          runLabels={runLabels}
+          live={live}
+          shared={shared}
+          groupingEnabled={groupingEnabled}
+          view={view}
+          zoom={zoom}
           onZoom={setZoom}
+          markersFor={markersFor}
+          valueScale={valueScale}
+          height={chartHeight}
+        />
+      ) : (
+        <DistributionChartPanelContent
+          projectId={projectId}
+          config={config}
+          source={source}
+          runLabels={runLabels}
+          live={live}
+          shared={sharedDistributions}
+          groupingEnabled={groupingEnabled}
+          height={chartHeight}
         />
       )}
       {isEditing && onConfigChange && (
@@ -219,42 +215,17 @@ export function ChartPanel({
           dialogTitle={text.editChart}
           initial={{ panel: config, view }}
           metricKeys={metricKeys}
-          grouping={grouping}
+          {...(distributions ? { distributions } : {})}
+          {...(grouping ? { grouping } : {})}
           onClose={() => setIsEditing(false)}
           onSave={(draft) => {
             setIsEditing(false);
             setView(draft.view);
             setZoom(null);
-            onConfigChange({ ...draft.panel, id: config.id, layout: config.layout });
+            onConfigChange(draft.panel);
           }}
         />
       )}
     </article>
   );
-}
-
-/** 1つのパネルの線（lib/metricSeriesのseriesForMetricKeys）。パネルの単位に換算する。 */
-function toChartSeries(
-  data: ChartPlanData,
-  keys: readonly string[],
-  runLabels: Readonly<Record<string, string>>,
-  valueScale: ((key: string) => number) | undefined,
-): MetricsChartSeries[] {
-  return seriesForMetricKeys(keys, (key) => {
-    const lines =
-      data.kind === 'series' ? runChartSeries(data.series, key, runLabels) : groupChartSeries(data.groups, key);
-    const scale = valueScale?.(key) ?? 1;
-    return lines.map((line) => ({
-      ...line,
-      points:
-        scale === 1
-          ? line.points
-          : line.points.map((point) => ({
-              x: point.x,
-              value: point.value * scale,
-              ...(point.min !== undefined ? { min: point.min * scale } : {}),
-              ...(point.max !== undefined ? { max: point.max * scale } : {}),
-            })),
-    }));
-  });
 }

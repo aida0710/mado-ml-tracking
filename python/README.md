@@ -211,10 +211,10 @@ mado-tracking sync --project-id P --prune   # Project Pの分だけ送り、送�
 - **workerのRunは再開しない**: `MMT_RUN_ID`か`MMT_JOB_ID`がある環境での`resume`と、Jobが付いたRun（API の409 `run_finalized`）は`ConfigurationError`。Jobのcheckpointからretryし、`run.resume_checkpoint()`で続ける（「学習の途中再開（checkpoint）」）。
 - **モード**: `start_run(mode=)`、無ければ環境変数`MMT_MODE`（既定`online`）。`offline`はAPIに一度も接続せず、`MMT_API_URL`・`MMT_API_TOKEN`も要らない。Run IDはSDKがUUIDで決める。`auto`はonlineで始め、接続できない（接続失敗、または5xxの再試行切れ）と、そのRunだけofflineに切り替えて記録を続け、終了時に`mado-tracking sync`の案内を出す。切り替え前にAPIへ送れた分はspoolに書かない。切り替えのきっかけになった1件は、APIに届いていた可能性があっても送り直す（失うより重複を選ぶ）。Runの作成そのものが届かなければ、最初からofflineで記録する。workerのJob内（`MMT_JOB_ID`がある）では`offline`を拒否する。
 - **offlineで使えないもの**: Run作成時の`model_version_id`などsyncで送れない属性、再開、モデル・データセットの登録、checkpoint。いずれも`ConfigurationError`。
-- **spool**: `MMT_OFFLINE_DIR/<runId>/`に`run.json`（作成情報）、`batches/<sequence>-<batchId>.jsonl`（1行1レコード）、`artifacts.jsonl`、`media.jsonl`、`status.json`、`sync-state.json`を置く。ファイルは600、ディレクトリは700。tokenは書かない（logの本文も従来どおりsecretを伏せる）。batchの各行は書くたびにflushし、fsyncは50行（`SPOOL_FSYNC_EVERY`）ごとと、Runの終了時に行う。電源断で失うのは最後の数十行まで。batchは5000行か16MiBで次のファイルに分かれる（APIの1 batchの上限より小さい）。
+- **spool**: `MMT_OFFLINE_DIR/<runId>/`に`run.json`（作成情報）、`batches/<sequence>-<batchId>.jsonl`（1行1レコード）、`artifacts.jsonl`、`media.jsonl`、`distributions.jsonl`、`status.json`、`sync-state.json`を置く。ファイルは600、ディレクトリは700。tokenは書かない（logの本文も従来どおりsecretを伏せる）。batchの各行は書くたびにflushし、fsyncは50行（`SPOOL_FSYNC_EVERY`）ごとと、Runの終了時に行う。電源断で失うのは最後の数十行まで。batchは5000行か16MiBで次のファイルに分かれる（APIの1 batchの上限より小さい）。
 - **Artifact**: offlineの`log_artifact`は既定でspoolの`artifact-files/<sha256>`へ複製する（spoolのディレクトリごと別のコンピュータへ移してsyncできる）。`copy=False`は元のファイルのpathとsha256だけを記録し、syncのときに中身が変わっていればそのRunの送信を止める。
 - **media**: `media.jsonl`の1行は`{id, key, step, kind, artifactPath, caption, metadata}`。`artifactPath`は同じRunで`log_artifact`したpath。syncは`POST /projects/:p/runs/:r/media`へ`id`付きで送る。
-- **sync**: Runごとに`PUT /sync/runs/:id` → batchをsequence順に → `artifacts/check`でpresentと返らなかったArtifactを再開可能なupload sessionで → media → 最後に終了状態。終了状態を最後に送るので、Run終了時の自動処理（出力登録など）はArtifactが揃ってから動く。各段階のあとに`sync-state.json`を更新するので、途中で失敗しても次の`mado-tracking sync`はそこから続く。同じディレクトリを2回syncしてもAPI側は増えない（Run ID・batchId・Artifactのsha256・media idで重複を判定する。`sync-state.json`を失っても送り直すだけで済む）。記録中のRun（書き込み側がlockを持っている）は飛ばす。終了状態の無いRunは送るがrunningのまま残し、完了扱いにしない。tokenには`runs:write`と`artifacts:write`が要る。失敗したRunがあれば終了コードは1。
+- **sync**: Runごとに`PUT /sync/runs/:id` → batchをsequence順に → `artifacts/check`でpresentと返らなかったArtifactを再開可能なupload sessionで → media → 分布（100件ずつ） → 最後に終了状態。終了状態を最後に送るので、Run終了時の自動処理（出力登録など）はArtifactが揃ってから動く。各段階のあとに`sync-state.json`を更新するので、途中で失敗しても次の`mado-tracking sync`はそこから続く。同じディレクトリを2回syncしてもAPI側は増えない（Run ID・batchId・Artifactのsha256・media id・分布の(key, step)と内容で重複を判定する。`sync-state.json`を失っても送り直すだけで済む）。記録中のRun（書き込み側がlockを持っている）は飛ばす。終了状態の無いRunは送るがrunningのまま残し、完了扱いにしない。tokenには`runs:write`と`artifacts:write`が要る。失敗したRunがあれば終了コードは1。
 - **システムメトリクス**: `start_run(system_metrics=True, system_metrics_interval=None)`で、GPU/CPU/メモリ/ディスク/ネットワークを`system.*`のmetricとして一定間隔（既定15秒、最短1秒）で記録する。送り先はRunと同じ（offlineならspool）。`finish`と`with`の終了で止まり、終了状態のあとに標本は届かない。`MMT_SYSTEM_METRICS=false`で止められる。workerのJob内（`MMT_JOB_ID`がある）ではworkerのtelemetryと重なるので起動しない。`run.start_system_metrics()`で後から始めることもできる。stepは0から数えるので、再開したRunでは`system.*`のstepが前の区間と重なる。
 - **例**: `examples/research_features.py`（system metrics、10 stepごとのmedia、checkpoint、`--resume RUN_ID`での再開。`MMT_MODE=offline`ならAPIなしでspoolへ記録し、後で`mado-tracking sync`で送る）。
 
@@ -268,6 +268,55 @@ with mado_tracking.start_run(project_id="project-id", experiment_id="experiment-
 | 表の中の画像 | セルに`Image(...)`（音声・動画も可） | DataFrameのセルにPIL画像 |
 
 MLflowの`log_image(key=, step=)`と`log_table`で記録したものも、同じmediaの画面（stepのスライダー、表）に出る（`docs/api-contract.md`の「Runのmedia」）。
+
+### 分布（言語ごとの時間、クラスごとの件数、ヒストグラム）
+
+「ある量の内訳」を1つのkeyにまとめて記録し、画面で棒グラフ（Runをまたいだ合計・平均、割合）とカテゴリごとの推移で見る。言語ごとの値を`hours.ja`・`hours.en`のような別々のメトリクスにすると言語の数だけ折れ線が増えるが、分布なら1枚の図になる。APIは`docs/api-contract.md`の「分布」。
+
+```python
+import mado_tracking
+from mado_tracking import count_histogram
+
+with mado_tracking.start_run(name="preprocess", kind="processing") as run:
+    for step, chunk in enumerate(chunks):
+        kept_seconds, lengths = process(chunk)
+        run.log_metrics({"kept_hours": sum(kept_seconds.values()) / 3600}, step=step)
+        # stepを省くと、最後にlog_metricsしたstepで記録する
+        run.log_distribution(
+            "kept_hours_by_language",
+            {language: seconds / 3600 for language, seconds in kept_seconds.items()},
+            unit="hours",
+        )
+        histogram = count_histogram(lengths, edges=[1, 2, 5, 10, 20, 30])
+        run.log_histogram("segment_seconds", edges=histogram.edges, values=histogram.values, unit="seconds")
+    run.log_distribution("eval/error_rate_by_language", {"ja": 0.08, "en": 0.05}, value_type="score")
+```
+
+- **種類**: `run.log_distribution(key, values, step=None, unit=None, value_type="amount", timestamp=None)`はラベル→値（`values`はmapping。ラベルは文字列で、並びはmappingの順）。`run.log_histogram(key, edges=, values=, step=None, unit=None, timestamp=None)`は区間ごとの値で、区間は`[edges[i], edges[i+1])`、最後の区間だけ上端を含む。`edges`は`values`より1つ多く、有限で狭義単調増加。numpyの配列も渡せる。
+- **値の意味**: `value_type="amount"`（時間・件数）は合計・割合・「その他」へのまとめができる。`"score"`（言語ごとの誤り率などの評価値）は足し合わせない（画面は合計を出さず、割合も出さない）。ヒストグラムは常に量。値は有限で0以上。違反（負の値、NaN、bool、文字列のラベル以外、上限超え）は送る前に`ConfigurationError`。上限はkey 250文字、ラベル200文字、単位32文字、カテゴリ1000個、区間1000個（文字数はAPIと同じくUTF-16の単位で数える）。
+- **既定のstep**: `step`を省くと、`current_step`（このRunで`log_metrics`したメトリクスの最大のstep）と、このRunでそのkeyに最後に記録したstep＋1（無ければ0）の大きい方。学習ではメトリクスのstepに揃い、同じkeyを続けて記録しても409にならない。APIにある記録のstepは、最初に省いたときに`POST /projects/:p/distributions/keys`（`{runIds:[runId]}`の`maxStep`）で1回だけ読み、以後は手元で数える。`mode="auto"`で再開したRunは、再開の直後に読む（APIに届かなくなってspoolへ切り替わると読めず、APIの記録と同じstepをspoolに書いてしまうため。読めなければ再開と同じく例外。tokenに`read`が無ければ再開は続け、stepを省いて分布を記録したときに読む（そこで403）。分布を使うならtokenには`runs:write`に加えて`read`が要る）。オフラインのspoolでは手元の記録だけで数える。分布のstepは`current_step`を動かさない。
+- **冪等**: 同じ`(key, step)`に同じ内容（種類・単位・中身。時刻は比べない）を送り直すと記録済みのものが返り、増えない。違う内容は409 `distribution_conflict`（`ApiError`）。
+- **時刻**: `timestamp`を省くと送らず、APIが受け取った時刻で記録する（APIは送られた時刻が現在より300秒を超えて先なら422 `sync_timestamp_in_future`にするので、時計が進んだマシンでも省けば断られない）。spoolには書いた時刻を入れる。渡すときは`2026-01-02T03:04:05Z`・`2026-01-02T12:04:05+09:00`のように秒と時差まで書き、それ以外の形は送る前に`ConfigurationError`。
+- **ヒストグラムを数える**: `count_histogram(samples, bins=None, edges=None, weights=None)`は`Histogram(edges, values)`を返す（numpy無しで動く）。`bins`（区間の数）か`edges`のどちらか1つ。`bins`は標本の最小〜最大を等分し、すべて同じ値ならその前後0.5ずつを範囲にする（区間の決め方と数え方は`numpy.histogram`と同じ。標本が空で`bins`を渡すとエラー）。`edges`の範囲の外の標本は数えない。標本と重みは有限、重みは0以上。記録ごとの棒を同じ横軸で比べるなら、固定の`edges`を渡す。
+- **MLflowで記録している学習**: MLflowのrun_idはネイティブのRunのIDと同じなので、`Client().get_run(project_id, mlflow.active_run().info.run_id)`で取ったRunに記録できる。MLflowで記録したメトリクスはSDKの`current_step`に入らないので、MLflowのstepに揃えるには`step=`を渡す（省くと0、1、2…）。
+- **workerのJob**: `start_run()`が返すJobのRunにも`log_metrics`と同じく記録できる。
+- **オフライン**: `mode="offline"`では`distributions.jsonl`に1件1行で書き、`mado-tracking sync`がmediaのあと、終了状態の前に`POST /projects/:p/runs/:r/distributions`へ100件ずつ送る。spoolも同じ`(key, step)`に違う内容を書こうとすると、その場で`SpoolError`（`ConfigurationError`）にする（書いてしまうとsyncが409で進めなくなるため）。`mode="auto"`で記録がAPIに届かなければ、同じstepでspoolへ書き直す（渡した時刻はそのまま、省いた時刻はspoolに書いた時刻）。
+- **データセットのバージョン**: そのバージョンの中身の内訳はkeyごとに1つ。
+
+  ```python
+  with Client() as client:
+      client.log_dataset_version_distribution(
+          project_id, dataset_id, version_id, key="language_hours", values=hours, unit="hours"
+      )
+      client.log_dataset_version_histogram(
+          project_id, dataset_id, version_id, key="segment_seconds", edges=edges, values=counts
+      )
+      client.dataset_version_distributions(project_id, dataset_id, version_id)   # key順の一覧
+      client.delete_dataset_version_distribution(project_id, dataset_id, version_id, distribution_id=...)
+  ```
+
+  同じkeyに同じ内容なら付けたものを返し、違う内容なら409。直すときは消してから付け直す（消すと監査ログに残る）。tokenには`registry:write`が要る。
+- **例**: `examples/training_distributions.py`（評価のたびにクラスごとの件数と、言語ごとの誤り率を`score`で）、`examples/preprocessing_distributions.py`（一定件数ごとに言語ごとの残った時間、除いた理由ごとの件数、区間の長さのヒストグラム）。どちらも`--mode offline`でAPIなしに動く。
 
 ### Sweep
 

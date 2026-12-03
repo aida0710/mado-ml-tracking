@@ -9,7 +9,7 @@ import {
   RUN_MEDIA_METADATA_MAX_BYTES,
 } from '@mmt/contracts';
 import { z } from 'zod';
-import { jsonObjectSchema, uuidSchema } from './validation.js';
+import { jsonObjectSchema, stepSchema, uuidSchema } from './validation.js';
 
 // メディアの1ページは、スライダーで動かす分のstep。表の1ページの上限はcontractにある。
 const DEFAULT_MEDIA_PAGE_LIMIT = 100;
@@ -17,7 +17,6 @@ const MAX_MEDIA_PAGE_LIMIT = 500;
 const DEFAULT_TABLE_PAGE_LIMIT = 50;
 
 export const runMediaKindSchema = z.enum(['audio', 'image', 'video', 'table']);
-const stepSchema = z.number().int().min(0).max(Number.MAX_SAFE_INTEGER);
 const queryStepSchema = z.coerce.number().int().min(0).max(Number.MAX_SAFE_INTEGER);
 // keyはラベルとして表示し、フィルタにも使うので、制御文字を拒む。
 export const runMediaKeySchema = z

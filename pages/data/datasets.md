@@ -17,6 +17,7 @@ description: データセットのバージョンを作り、Runの入力と出�
 - 推論の出力を、次の評価の入力に使えるバージョンとして残したい
 - どのモデルバージョンがどのデータで学習したかを、Lineageでたどりたい
 - GPUマシンからAPIへ直接つながらなくても、学習データをGPUマシンへ送りたい
+- バージョンごとの言語の内訳や区間の長さの分布を、並べて比べたい
 
 ## バージョンの種類
 
@@ -129,6 +130,36 @@ SDKは、ファイルごとにSHA-256とサイズで同じ中身の保存済みA
 ## どのRunで使ったかを確かめる
 
 バージョンを選ぶと、詳細の下に「このバージョンを入力にしたRun」が出ます。Run名を押すとそのRunへ移ります。［Lineageで見る］を押すと、[Lineage](/models/registry)をこのバージョンの前後2段だけに絞って表示します（親のバージョン、入力にしたRun、そのRunが作ったモデルなど）。［全体を表示］で元に戻ります。
+
+## バージョンの分布 {#distributions}
+
+バージョンの中身の内訳（言語ごとの時間、区間の長さのヒストグラムなど）を、keyごとに1つ付けられます。バージョンを選ぶと、詳細の「分布」の節にkeyごとの棒グラフが出ます。
+
+- ［比べるバージョン］で同じデータセットのほかのバージョンを7つまで選ぶと、並べて比べられます。バージョンごとの表示と合計、値と割合を切り替えられます。言語ごとの誤り率のような評価値の分布は合計しません
+- 分布の無いバージョンに作成元のRunがあれば、そのRunの最新の分布を「作成元のRunの分布」として表示します。同じ内訳をバージョンに付け直す必要はありません
+- 計算を誤った分布は［分布を削除］で削除してから付け直します。削除は監査ログに残ります
+
+分布はPython SDKかAPIで付けます。付ける・削除するにはProjectのeditor以上と、API tokenの`registry:write`が必要です。アーカイブしたデータセットのバージョンにも付けられます。Jobの中で動くコード（Job token）は、そのJobのRunを作成元にして登録したバージョンにだけ付けられます。前処理のJobが出力を登録し、その統計を続けて付ける使い方です。
+
+```python
+from mado_tracking import Client, count_histogram
+
+with Client() as client:
+    client.log_dataset_version_distribution(
+        "<Project ID>", "<Dataset ID>", "<バージョンのID>",
+        key="language_hours", values={"ja": 120.5, "en": 310.0}, unit="hours",
+    )
+    lengths = count_histogram(segment_seconds, edges=[1, 2, 5, 10, 20, 30])
+    client.log_dataset_version_histogram(
+        "<Project ID>", "<Dataset ID>", "<バージョンのID>",
+        key="segment_seconds", edges=lengths.edges, values=lengths.values, unit="seconds",
+    )
+```
+
+- 値の決まり（0以上、`value_type`の量と評価値、ヒストグラムの区間）は、Runの分布と同じです（[分布を記録する](/tracking/sdk#distributions)）
+- 同じkeyに同じ内容を送り直しても増えません。違う内容を送ると409エラーになるので、`delete_dataset_version_distribution`で削除してから付け直します
+- 付けた分布の一覧は`dataset_version_distributions`で読めます
+- APIは`POST /api/projects/<Project ID>/datasets/<Dataset ID>/versions/<バージョンのID>/distributions`です
 
 ## Runの入力にする
 

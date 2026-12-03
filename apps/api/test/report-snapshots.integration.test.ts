@@ -17,6 +17,7 @@ type Fixture = Awaited<ReturnType<typeof projectFixture>>;
 
 const lossPanel = {
   id: 'loss',
+  kind: 'line',
   metricKeys: ['loss'],
   xAxis: { kind: 'step' },
   yScale: 'linear',
@@ -322,6 +323,73 @@ describe.skipIf(!testDatabaseUrl)('レポートの作成時点での固定（独
     expect(media.type === 'media' && media.grid.rows.map((row) => row.runId)).toEqual(
       runs.map((run) => run.id),
     );
+  });
+
+  it('分布のパネルの固定データは集計の結果を持ち、推移は1つのRunを線で描くときだけ持つ', async () => {
+    const [baseline, tuned] = runs as [Run, Run];
+    for (const [run, steps] of [
+      [baseline, [0, 1]],
+      [tuned, [0]],
+    ] as const)
+      await entity(
+        await request(harness.app, `${fixture.basePath}/runs/${run.id}/distributions`, {
+          method: 'POST',
+          cookie: fixture.editor.cookie,
+          body: {
+            items: steps.map((step) => ({
+              key: 'language_hours',
+              kind: 'categorical',
+              unit: 'hours',
+              step,
+              categories: [{ label: 'ja', value: step + 1 }],
+            })),
+          },
+        }),
+      );
+    const distributionPanel = (display: 'bars' | 'lines', combine: 'none' | 'sum') => ({
+      id: `language-hours-${display}`,
+      kind: 'distribution',
+      distributionKey: 'language_hours',
+      display,
+      xAxis: 'step',
+      combine,
+      valueMode: 'value',
+      sort: 'value_desc',
+      maxCategories: 20,
+      layout: { x: 0, y: 0, w: 12, h: 4 },
+    });
+    const created = await entity<ReportDetail>(
+      await createReport([
+        {
+          type: 'chart',
+          id: 'summed',
+          panel: distributionPanel('bars', 'sum'),
+          runSet: { runIds: runs.map((run) => run.id) },
+          mode: 'snapshot',
+        },
+        {
+          type: 'chart',
+          id: 'history',
+          panel: distributionPanel('lines', 'none'),
+          runSet: { runIds: [baseline.id] },
+          mode: 'snapshot',
+        },
+      ] as ReportBlock[]),
+    );
+    const snapshots = await readSnapshots(created.report.id);
+    const summed = snapshotOf(snapshots, 'summed').data;
+    if (summed.type !== 'chart') throw new Error('not a chart snapshot');
+    expect(summed.runs.map((run) => run.runId)).toEqual(runs.map((run) => run.id));
+    expect(summed.distribution?.groups[0]?.content).toEqual({
+      kind: 'categorical',
+      valueType: 'amount',
+      categories: [{ label: 'ja', value: 3, sourceCount: 2 }],
+    });
+    expect(summed.distributionHistory).toBeUndefined();
+    const history = snapshotOf(snapshots, 'history').data;
+    if (history.type !== 'chart') throw new Error('not a chart snapshot');
+    expect(history.distribution?.sources.map((source) => source.step)).toEqual([1]);
+    expect(history.distributionHistory?.points.map((point) => point.step)).toEqual([0, 1]);
   });
 
   it('5MiBを超えるブロックの固定は413で、バージョンを作らない', async () => {

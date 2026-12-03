@@ -2,11 +2,15 @@ import type {
   ChartSmoothing,
   ChartPanelConfig,
   ChartXAxis,
+  DistributionCombine,
+  DistributionKeySummary,
   CommentTargetType,
   MetricXRange,
   Run,
   RunSet,
 } from '@mmt/contracts';
+import type { QueryState } from '../../hooks/useQuery';
+import type { NewChartPanel } from '../../lib/chartPanelLayout';
 import type { ChartValueUnit } from '../../lib/chartTicks';
 
 /**
@@ -93,8 +97,25 @@ export interface ChartPanelProps {
   runLabels?: Record<string, string>;
   /** まだ実行中のRunがあるかどうか。あればパネルはポーリングを続ける。 */
   live?: boolean;
-  onConfigChange?: (config: ChartPanelConfig) => void;
+  /** 編集したパネルの中身。idと配置はパネルのものを保つ。 */
+  onConfigChange?: (contents: NewChartPanel) => void;
   onRemove?: () => void;
+}
+
+/** 分布のパネルを置けるページが渡す、keyの候補とページで選べるもの。 */
+export interface ChartDistributionOptions {
+  /**
+   * 対象が記録した分布のkeyの一覧。`value`は一覧が届くまでundefinedで、その間は`loading`か`error`
+   * （最初の読み込みの失敗）が立つ。対象が変わったときとポーリングが失敗したときは、新しい一覧が
+   * 届くまで前の一覧を`value`に残し、失敗は出さない。対象が無ければ空の一覧。
+   */
+  keys: QueryState<readonly DistributionKeySummary[]>;
+  /** 対象をまとめられる（合計・平均）。Runが1つのページでは無い。 */
+  canCombine: boolean;
+  /** 推移を描ける。Runが1つのページだけ。 */
+  canShowTrend: boolean;
+  /** 新しく分布のパネルにしたときのまとめ方。 */
+  defaultCombine: DistributionCombine;
 }
 
 export interface RunAnalysisPanelProps {

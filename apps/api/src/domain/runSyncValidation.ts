@@ -72,7 +72,8 @@ export type ArtifactPresenceCheckInput = z.infer<typeof artifactPresenceCheckSch
  */
 export function assertNotFutureTimestamp(
   timestamp: string,
-  check: { now: Date; field: 'startedAt' | 'endedAt' },
+  // 要求の中の欄の名前（`startedAt`、`items.0.timestamp`など）。
+  check: { now: Date; field: string },
 ): void {
   if (Date.parse(timestamp) - check.now.getTime() > SYNC_CLOCK_SKEW_SECONDS * 1000)
     throw new DomainError({

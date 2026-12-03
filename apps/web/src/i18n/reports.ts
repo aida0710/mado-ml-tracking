@@ -118,6 +118,7 @@ export const reportEmbedModeLabels: Record<ReportEmbedMode, string> = localized(
 export const reportBlockProblemLabels: Record<ReportBlockProblem, string> = localized({
   runSetEmpty: '対象のRunを選んでください',
   chartMetricsEmpty: '図の設定でメトリクスを選んでください',
+  chartDistributionKeyEmpty: '図の設定で分布のkeyを選んでください',
   parallelMetricEmpty: '最後の軸にするメトリクスを選んでください',
   parallelParamsEmpty: '軸にするパラメータを1つ以上選んでください',
   importanceTargetEmpty: '説明する指標を選んでください',
@@ -146,6 +147,7 @@ export const reportsTextTemplates = localized({
   reportBlockCount: (typeLabel: string, count: number) => (count === 1 ? typeLabel : `${typeLabel} ${count}件`),
   reportSelectedRunCount: (count: number, max: number) => `${count} / ${max} 件を選択`,
   reportChartMetrics: (keys: string) => `メトリクス: ${keys}`,
+  reportChartDistribution: (key: string) => `分布: ${key}`,
   reportMediaTableOption: (key: string, step: number) => `${key}（step ${step}）`,
   reportMediaRunsWithoutKey: (runNames: string) => `このキーのメディアが無いRun: ${runNames}`,
   reportMediaTableSource: (runName: string, key: string, step: number) => `${runName} · ${key}（step ${step}）`,

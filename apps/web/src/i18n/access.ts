@@ -82,6 +82,7 @@ export const auditActionLabels: Record<string, string> = localized({
   'experiment.update': '実験の変更',
   'dataset.update': 'データセットの変更',
   'dataset.version.delete': 'データセットのバージョンの削除',
+  'dataset.version.distribution.delete': 'データセットのバージョンの分布の削除',
   'dataset.folder_upload.delete': 'データセットの途中のフォルダのアップロードの破棄',
   'model.update': 'モデルの変更',
   'run.note.update': 'Runの説明文の変更',

@@ -8,7 +8,7 @@ import {
 import { z } from 'zod';
 import { DomainError } from './errors.js';
 import { isSafeArtifactPath } from '../mlflow/artifacts/artifactPath.js';
-import { jsonObjectSchema, uuidSchema } from './validation.js';
+import { jsonObjectSchema, stepSchema, uuidSchema } from './validation.js';
 
 /** checkpointを保存し、そこから続けるのは重みを学習するRunだけ。 */
 export const CHECKPOINT_RUN_KINDS: readonly RunKind[] = TRAINING_RUN_KINDS;
@@ -23,8 +23,6 @@ const checkpointFileSchema = z.strictObject({
   sha256: z.string().regex(/^[a-f0-9]{64}$/, 'A SHA256 digest is required'),
   size: z.number().int().min(0).max(Number.MAX_SAFE_INTEGER),
 });
-
-const stepSchema = z.number().int().min(0).max(Number.MAX_SAFE_INTEGER);
 
 export const runCheckpointCreateSchema = z.strictObject({
   step: stepSchema,

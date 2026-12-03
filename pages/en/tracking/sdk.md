@@ -1,6 +1,6 @@
 ---
 title: Record with the Python SDK
-description: Install mado-tracking, then use start_run, log_metrics, system metrics, Run resume, and offline recording with sync.
+description: Install mado-tracking, then use start_run, log_metrics, distributions, system metrics, Run resume, and offline recording with sync.
 ---
 
 # Record with the Python SDK
@@ -15,6 +15,7 @@ You can also record with the official MLflow 3 SDK ([Record from MLflow 3](/en/t
 
 - Watching loss and GPU utilization on the same page for every training run
 - Continuing a stopped training run in the same Run, from the next step
+- Recording the hours kept by preprocessing as a breakdown per language
 - Training on a machine without access to the internal network and sending the results later
 
 ## Install {#install}
@@ -89,6 +90,61 @@ The Run appears in the list when you open its Experiment under **Experiments**.
 
 Inside a worker Job, `start_run` does not create a Run; it records into the Run assigned to the Job.
 
+## Log distributions {#distributions}
+
+Log a breakdown such as hours per language or samples per class under one key with `log_distribution`. Log values per bin, such as segment lengths or token lengths, with `log_histogram`. Run charts show distributions as bar charts and trends ([Distribution charts](/en/tracking/charts#distributions)).
+
+```python
+import mado_tracking
+from mado_tracking import count_histogram
+
+with mado_tracking.start_run(name="preprocess", kind="processing") as run:
+    for step, chunk in enumerate(chunks):
+        kept_seconds, lengths = process(chunk)   # seconds per language and the kept segment lengths
+        run.log_metrics({"kept_hours": sum(kept_seconds.values()) / 3600}, step=step)
+        run.log_distribution(
+            "kept_hours_by_language",
+            {language: seconds / 3600 for language, seconds in kept_seconds.items()},
+            unit="hours",
+        )
+        histogram = count_histogram(lengths, edges=[1, 2, 5, 10, 20, 30])
+        run.log_histogram("segment_seconds", edges=histogram.edges, values=histogram.values, unit="seconds")
+    run.log_distribution("eval/error_rate_by_language", {"ja": 0.08, "en": 0.05}, value_type="score")
+```
+
+- In `log_distribution(key, values, step=None, unit=None, value_type="amount", timestamp=None)`, `values` is a dict of labels and values. Labels are strings and keep the order of the dict. `unit` labels the axis
+- Set `value_type` to `"amount"` (the default) for amounts such as hours or counts, and to `"score"` for scores such as the error rate per language. Charts never sum score distributions or show them as shares
+- In `log_histogram(key, edges=, values=, step=None, unit=None, timestamp=None)`, a bin covers `edges[i]` up to but not including `edges[i+1]`, except the last bin, which includes its upper edge. `edges` has one more item than `values`. NumPy arrays are accepted
+- `count_histogram(samples, bins=None, edges=None, weights=None)` counts samples per bin. It works without NumPy and places bins and counts samples the same way as `numpy.histogram`. With no samples, `bins` cannot set a range, so pass `edges`. To compare the bars of different records on the same axis, pass fixed `edges`
+- Values are finite and 0 or more. Negative values, NaN, and anything over the limits (1,000 categories or bins, 250 characters for a key, 200 for a label, 32 for a unit) raise an error before anything is sent
+- Sending the same content again for the same key and step does not add a record. Different content returns a 409 error
+- Without `timestamp`, the record gets the time the API received it (the time it was recorded when recording locally). A given `timestamp` includes seconds and a UTC offset, such as `2026-01-02T03:04:05Z` or `2026-01-02T12:04:05+09:00`
+
+When `step` is omitted, the record uses the larger of:
+
+- the largest step of the metrics logged with `log_metrics` in this Run (`run.current_step`)
+- the step after the last one logged for that key in this Run (0 for a new key)
+
+In training this matches the metric step, and logging the same key repeatedly without new metrics never returns 409. Steps already recorded on the API are read once: the first time a step is omitted, or, for a Run resumed with `mode="auto"`, right after resuming (if the API token lacks `read`, when a step is first omitted instead). Offline, only the local records count.
+
+### Add distributions to training recorded with MLflow {#mlflow-distributions}
+
+An MLflow run_id is the same as the mado ML Tracking Run ID, so you can open the Run with that ID and log distributions. Set the SDK server and token (`MMT_API_URL`, `MMT_API_TOKEN`) as well. Metrics logged with MLflow do not reach the SDK's `current_step`, so pass the MLflow step as `step=`; without it the steps count 0, 1, 2, and so on.
+
+```python
+import mlflow
+from mado_tracking import Client
+
+client = Client()
+with mlflow.start_run():
+    run = client.get_run("<Project ID>", mlflow.active_run().info.run_id)
+    for step in range(total_steps):
+        loss, class_counts = train_one_step()   # class_counts maps class names to counts
+        mlflow.log_metric("train.loss", loss, step=step)
+        if step % 100 == 0:
+            run.log_distribution("train/class_counts", class_counts, step=step, unit="count")
+```
+
 ## Record system metrics {#system-metrics}
 
 ![The System metrics tab with CPU, memory, and disk charts](/images/en/tracking-system-metrics.png)
@@ -161,7 +217,7 @@ mado-tracking sync /path/to/offline   # send the Runs in a specific folder
 mado-tracking sync --project-id PROJECT_ID --prune   # send one Project's Runs and delete them locally once sent
 ```
 
-- If a sync fails, run it again to continue where it stopped. Sending the same records twice does not duplicate Runs or metrics
+- If a sync fails, run it again to continue where it stopped. Sending the same records twice does not duplicate Runs, metrics, or distributions
 - Runs that are still being recorded are skipped. Runs without an end status are sent but stay running
 - The exit code is 1 when any Run could not be sent
 
@@ -170,5 +226,7 @@ Model and dataset registration, checkpoints, and Run resume are not available of
 ## Related features
 
 - Per-step audio, images, and tables: [Media Logging and Listening](/en/tracking/media)
+- Distribution bar charts and trends: [Distribution charts](/en/tracking/charts#distributions)
+- Distributions of dataset versions: [Datasets](/en/data/datasets#distributions)
 - Reading trial params with `trial_parameters`: [Sweeps](/en/tracking/sweeps)
 - All commands: [CLI](/en/reference/cli)

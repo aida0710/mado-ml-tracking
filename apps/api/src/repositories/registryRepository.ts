@@ -143,3 +143,30 @@ export async function findRun(
   if (!run) notFound('run');
   return run;
 }
+
+/**
+ * バージョンがURLのDatasetとProjectにあることを確かめ、無ければ404。`lock`なら、DatasetVersionの
+ * 削除（Dataset、次にバージョン）と同じ順にロックする。削除とは入れ違わず、同じバージョンへの
+ * 書き込みは1つずつ進む。
+ */
+export async function assertDatasetVersionInDataset(
+  connection: Connection,
+  location: { projectId: string; datasetId: string; versionId: string; lock: boolean },
+): Promise<void> {
+  const { projectId, datasetId, versionId, lock } = location;
+  const dataset = await first(
+    connection,
+    `SELECT id FROM datasets WHERE project_id=$1 AND id=$2 ${lock ? 'FOR SHARE' : ''}`,
+    [projectId, datasetId],
+  );
+  // FOR NO KEY UPDATEは、バージョンを外部キーで参照する行の追加（FOR KEY SHARE）を止めない。
+  const version =
+    dataset &&
+    (await first(
+      connection,
+      `SELECT id FROM dataset_versions WHERE project_id=$1 AND dataset_id=$2 AND id=$3
+      ${lock ? 'FOR NO KEY UPDATE' : ''}`,
+      [projectId, datasetId, versionId],
+    ));
+  if (!version) notFound('dataset version');
+}

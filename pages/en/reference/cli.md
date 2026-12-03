@@ -52,7 +52,7 @@ mado-tracking sync ~/runs/offline --project-id <Project ID> --prune
 The token needs the `runs:write` and `artifacts:write` scopes. One line is printed per Run:
 
 ```text
-<Run ID>  completed  batches=3 artifacts=2 present=0 media=0
+<Run ID>  completed  batches=3 artifacts=2 present=0 media=0 distributions=0
 ```
 
 | Second column | Meaning |

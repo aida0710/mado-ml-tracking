@@ -3,6 +3,7 @@
 // ブロックはWebの画面が閲覧者自身の権限で描く。
 import type { ChartPanelConfig } from './chartPanels.js';
 import type { Run } from './index.js';
+import type { DistributionHistory, DistributionQueryResult } from './distributions.js';
 import type { MetricGroup, MetricSeries } from './metricSeries.js';
 import type { ParameterImportanceResult, RunAnalysisTableResponse, RunSet } from './runAnalysis.js';
 import type { MediaCompareGrid, MediaTablePage } from './runMedia.js';
@@ -192,6 +193,10 @@ export type ReportSnapshotData =
       series?: MetricSeries[];
       /** panel.groupByがあるとき。 */
       groups?: MetricGroup[];
+      /** 分布のパネル（kind: distribution）の`distributions/query`の結果。 */
+      distribution?: DistributionQueryResult;
+      /** 分布のパネルでdisplayがlinesのときの推移。 */
+      distributionHistory?: DistributionHistory;
     }
   | { type: 'parallel_coordinates'; table: RunAnalysisTableResponse }
   | { type: 'parameter_importance'; importance: ParameterImportanceResult }

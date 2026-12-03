@@ -1,0 +1,83 @@
+import { formatEnglishCount } from '../formatEnglishCount';
+
+export const distributionsText = {
+  chartPanelKind: 'Panel type',
+  chartPanelKindLine: 'Metric line chart',
+  chartPanelKindDistribution: 'Distribution',
+  distributionKey: 'Distribution key',
+  distributionKeysNone: 'No distributions have been logged yet.',
+  display: 'Display',
+  displayBars: 'Bar chart',
+  displayLines: 'Trend',
+  displayLinesHistogram: 'Histograms cannot be shown as a trend.',
+  combine: 'Combine',
+  combineNone: 'Per run',
+  combineSum: 'Sum',
+  combineMean: 'Mean',
+  valueMode: 'Values',
+  valueModeValue: 'Value',
+  valueModeShare: 'Share',
+  sort: 'Order',
+  sortValueDesc: 'Largest first',
+  sortValueAsc: 'Smallest first',
+  sortLabel: 'By label',
+  maxCategories: 'Categories',
+  linesXAxis: 'Trend x axis',
+  scoreChoices: 'Score distributions cannot be summed or shown as shares.',
+  combinedAllSum: 'Total',
+  combinedAllMean: 'Mean of all',
+  histogram: 'Histogram',
+  chartEmpty: 'No distribution to show',
+  allZero: 'All values are 0.',
+  linesNeedOneRun: 'Trends are shown for a single run only. Use a bar chart, or open the run.',
+  linesHistogram: 'Histograms cannot be shown as a trend. Use a bar chart.',
+  shareUnavailable: 'Score distributions cannot be shown as shares, so values are shown.',
+  unitsDiffer: 'Some records use a different unit.',
+  barsKeyboardHint: 'Up and Down show values, Esc hides them',
+  histogramKeyboardHint: 'Left and Right show values, Esc hides them',
+  barsRoleDescription: 'bar chart',
+  datasetSection: 'Distributions',
+  datasetNone: 'This version has no distributions.',
+  datasetCompareVersions: 'Compare with versions',
+  datasetCompareNone: 'There are no other versions.',
+  datasetScoreNotSummed: 'Scores are not summed, so each version is shown.',
+  sourceRunDistributions: 'Distributions of the source run',
+  sourceRunDistributionsHint:
+    'This version has no distributions, so the latest distributions of its source run are shown.',
+  sourceRunNone: 'The source run has no distributions either.',
+  deleteDistribution: 'Delete distribution',
+  delete: 'Delete',
+} as const;
+
+export const distributionsTextTemplates = {
+  otherCategories: (count: number) => `Other (${formatEnglishCount(count, 'category', 'categories')})`,
+  omittedCategories: (count: number) =>
+    `${formatEnglishCount(count, 'more category', 'more categories')} ${count === 1 ? 'is' : 'are'} not shown.`,
+  hiddenSources: (count: number) =>
+    `${formatEnglishCount(count, 'more source')} ${count === 1 ? 'is' : 'are'} not shown. Combine with Sum or Mean to show all of them as one.`,
+  hiddenGroups: (count: number) =>
+    `${formatEnglishCount(count, 'more group')} ${count === 1 ? 'is' : 'are'} not shown.`,
+  combinedGroupSum: (label: string) => `${label} (total)`,
+  combinedGroupMean: (label: string) => `${label} (mean)`,
+  excludedSources: (parts: readonly string[]) => `Excluded: ${parts.join(', ')}.`,
+  excludedMissing: (count: number) => `${formatEnglishCount(count, 'source')} without records`,
+  excludedKindMismatch: (count: number) => `${formatEnglishCount(count, 'source')} of another kind`,
+  excludedValueTypeMismatch: (count: number) =>
+    `${formatEnglishCount(count, 'source')} with another value type (amount or score)`,
+  excludedEdgesMismatch: (count: number) => `${formatEnglishCount(count, 'source')} with other bins`,
+  barsAriaLabel: (categoryCount: number, sourceCount: number) =>
+    `Distribution bar chart (${formatEnglishCount(categoryCount, 'category', 'categories')}, ${formatEnglishCount(sourceCount, 'source')})`,
+  histogramAriaLabel: (binCount: number, sourceCount: number) =>
+    `Histogram (${formatEnglishCount(binCount, 'bin')}, ${formatEnglishCount(sourceCount, 'source')})`,
+  barsSummary: (source: string, items: readonly string[]) => `${source}: ${items.join(', ')}.`,
+  categoryValue: (label: string, value: string) => `${label} ${value}`,
+  binRange: (start: string, end: string) => `${start} to ${end}`,
+  histogramTooltipRowLabel: (label: string, binRange: string) => `${label} (${binRange})`,
+  valueUnit: (unit: string) => `Unit: ${unit}`,
+  historySampled: (shown: number, total: number) => `Showing ${shown} of ${total} steps.`,
+  histogramKeyLabel: (key: string) => `${key} (histogram)`,
+  maxCategoriesRange: (max: number) => `1 to ${max}`,
+  datasetCompareSelected: (count: number, max: number) => `${count} / ${max}`,
+  deleteConfirm: (key: string) =>
+    `Delete the distribution “${key}”? To replace it with a recalculated one, log it again with the SDK after deleting.`,
+};

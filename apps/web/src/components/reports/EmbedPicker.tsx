@@ -1,16 +1,18 @@
-import { useId, useState } from 'react';
+import { useId, useMemo, useState } from 'react';
 import {
+  DISTRIBUTION_QUERY_MAX_SOURCES,
   REPORT_RUN_TABLE_MAX_ROWS,
   type ReportEmbedBlock,
   type ReportEmbedMode,
   type ReportRunSet,
 } from '@mmt/contracts';
 import { Dialog } from '../Dialog';
-import { ChartPanelEditor } from '../charts/ChartPanelEditor';
+import { ChartPanelEditor, type ChartGroupingOptions } from '../charts/ChartPanelEditor';
 import { RunChecklist, RunSetPicker } from './RunSetPicker';
 import { MediaEmbedFields } from './MediaEmbedFields';
 import { NameSelect } from './NameSelect';
 import { ErrorNotice, Loading } from '../Feedback';
+import { useChartDistributionOptions } from '../../hooks/useChartDistributionOptions';
 import { useRunSetFieldNames, useRunTableMedia } from '../../hooks/useReportBlockData';
 import { createBlock, reportBlockProblem } from '../../lib/reportBlocks';
 import { metricFieldKey, paramFieldKey } from '../../lib/runAnalysisFields';
@@ -146,6 +148,62 @@ function EmbedFields({
 }
 
 type RunSetBlock = Exclude<ReportEmbedBlock, { type: 'media' | 'media_table' }>;
+type ChartBlock = Extract<ReportEmbedBlock, { type: 'chart' }>;
+
+/** 図の埋め込みの今の設定の一行と、パネルの編集画面。分布のkeyは対象のRunの見本から選ぶ。 */
+function ChartEmbedFields({
+  projectId,
+  block,
+  runIds,
+  metricNames,
+  grouping,
+  onChange,
+}: {
+  projectId: string;
+  block: ChartBlock;
+  runIds: readonly string[];
+  metricNames: readonly string[];
+  grouping: ChartGroupingOptions;
+  onChange: (block: ReportEmbedBlock) => void;
+}) {
+  useLocale();
+  const [isEditing, setEditing] = useState(false);
+  const selection = useMemo(
+    () => (runIds.length ? { runIds: runIds.slice(0, DISTRIBUTION_QUERY_MAX_SOURCES) } : null),
+    [runIds],
+  );
+  const { distributions } = useChartDistributionOptions({ projectId, selection, defaultCombine: 'none' });
+  const { panel } = block;
+  const summary =
+    panel.kind === 'line'
+      ? textTemplates.reportChartMetrics(formatList(panel.metricKeys) || text.reportChartMetricsNone)
+      : textTemplates.reportChartDistribution(panel.distributionKey || text.reportChartMetricsNone);
+  return (
+    <div className="field">
+      <span>{text.reportChartSettings}</span>
+      <div className="report-inline-row">
+        <span className="mono">{summary}</span>
+        <button type="button" className="button small" onClick={() => setEditing(true)}>
+          {text.reportChartSettings}
+        </button>
+      </div>
+      {isEditing && (
+        <ChartPanelEditor
+          dialogTitle={text.reportChartSettings}
+          initial={{ panel, view: CHART_VIEW_SETTINGS }}
+          metricKeys={metricNames}
+          distributions={distributions}
+          grouping={grouping}
+          onClose={() => setEditing(false)}
+          onSave={(draft) => {
+            setEditing(false);
+            onChange({ ...block, panel: { ...draft.panel, id: panel.id, layout: panel.layout } });
+          }}
+        />
+      )}
+    </div>
+  );
+}
 
 /** Runの集合が使うメトリクス・パラメータ・タグの名前から選ぶ項目。 */
 function RunSetFields({
@@ -158,7 +216,6 @@ function RunSetFields({
   onChange: (block: ReportEmbedBlock) => void;
 }) {
   useLocale();
-  const [isEditingChart, setEditingChart] = useState(false);
   const hasRuns = reportBlockProblem(block) !== 'runSetEmpty';
   const names = useRunSetFieldNames(projectId, hasRuns ? block.runSet : null);
   if (!hasRuns) return null;
@@ -173,30 +230,14 @@ function RunSetFields({
   switch (block.type) {
     case 'chart':
       return (
-        <div className="field">
-          <span>{text.reportChartSettings}</span>
-          <div className="report-inline-row">
-            <span className="mono">
-              {textTemplates.reportChartMetrics(formatList(block.panel.metricKeys) || text.reportChartMetricsNone)}
-            </span>
-            <button type="button" className="button small" onClick={() => setEditingChart(true)}>
-              {text.reportChartSettings}
-            </button>
-          </div>
-          {isEditingChart && (
-            <ChartPanelEditor
-              dialogTitle={text.reportChartSettings}
-              initial={{ panel: block.panel, view: CHART_VIEW_SETTINGS }}
-              metricKeys={metricNames}
-              grouping={{ tagKeys, paramKeys: parameterNames }}
-              onClose={() => setEditingChart(false)}
-              onSave={(draft) => {
-                setEditingChart(false);
-                onChange({ ...block, panel: { ...draft.panel, id: block.panel.id, layout: block.panel.layout } });
-              }}
-            />
-          )}
-        </div>
+        <ChartEmbedFields
+          projectId={projectId}
+          block={block}
+          runIds={names.value.runs.map((run) => run.id)}
+          metricNames={metricNames}
+          grouping={{ tagKeys, paramKeys: parameterNames }}
+          onChange={onChange}
+        />
       );
     case 'parallel_coordinates':
       return (

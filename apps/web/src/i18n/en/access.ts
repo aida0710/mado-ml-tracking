@@ -79,6 +79,7 @@ export const auditActionLabels = {
   'experiment.update': 'Update experiment',
   'dataset.update': 'Update dataset',
   'dataset.version.delete': 'Delete dataset version',
+  'dataset.version.distribution.delete': 'Delete dataset version distribution',
   'dataset.folder_upload.delete': 'Discard incomplete dataset folder upload',
   'model.update': 'Update model',
   'run.note.update': 'Update run description',

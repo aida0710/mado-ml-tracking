@@ -1,9 +1,13 @@
-import type {
-  ChartPanelConfig,
-  ChartPanelLayout,
-  ChartSmoothing,
-  ChartXAxis,
-  RunGroupBy,
+import {
+  DISTRIBUTION_PANEL_DEFAULT_MAX_CATEGORIES,
+  type ChartPanelConfig,
+  type ChartPanelLayout,
+  type ChartSmoothing,
+  type ChartXAxis,
+  type DistributionChartPanelConfig,
+  type DistributionCombine,
+  type LineChartPanelConfig,
+  type RunGroupBy,
 } from '@mmt/contracts';
 
 // 12列のグリッドでのパネルの配置。純粋な関数で、どの変更も新しいレイアウトを返す。そのパネルは
@@ -24,9 +28,15 @@ export type PanelWidth = keyof typeof PANEL_WIDTHS;
 export const PANEL_HEIGHTS = { normal: 2, tall: 3 } as const;
 export type PanelHeight = keyof typeof PANEL_HEIGHTS;
 export type PanelMoveDirection = 'up' | 'down' | 'left' | 'right';
+const DEFAULT_LINE_PANEL_SIZE = { w: PANEL_WIDTHS.third, h: PANEL_HEIGHTS.normal };
+/** 横棒はラベルの列と棒の両方に幅が要り、既定の20本を読める高さも要る。 */
+const DEFAULT_DISTRIBUTION_PANEL_SIZE = { w: PANEL_WIDTHS.half, h: PANEL_HEIGHTS.tall };
 
 type PanelRect = ChartPanelConfig['layout'];
-export type NewChartPanel = Omit<ChartPanelConfig, 'id' | 'layout'>;
+export type NewLineChartPanel = Omit<LineChartPanelConfig, 'id' | 'layout'>;
+export type NewDistributionChartPanel = Omit<DistributionChartPanelConfig, 'id' | 'layout'>;
+/** 配置とidの無いパネルの中身。種類ごとに項目が違うので、種類ごとのOmitのunionにする。 */
+export type NewChartPanel = NewLineChartPanel | NewDistributionChartPanel;
 
 export const emptyChartPanelLayout = (): ChartPanelLayout => ({
   version: 1,
@@ -34,8 +44,9 @@ export const emptyChartPanelLayout = (): ChartPanelLayout => ({
   panels: [],
 });
 
-export function createPanelConfig(metricKeys: string[], title?: string): NewChartPanel {
+export function createLinePanelConfig(metricKeys: string[], title?: string): NewLineChartPanel {
   return {
+    kind: 'line',
     ...(title ? { title } : {}),
     metricKeys: metricKeys.slice(0, MAX_PANEL_METRIC_KEYS),
     xAxis: DEFAULT_PANEL_X_AXIS,
@@ -44,6 +55,33 @@ export function createPanelConfig(metricKeys: string[], title?: string): NewChar
     showRange: true,
   };
 }
+
+/** 分布のkeyの最新の記録の棒グラフ。`combine`は対象をまとめるか（ページの既定）。 */
+export function createDistributionPanelConfig(
+  distributionKey: string,
+  combine: DistributionCombine = 'none',
+): NewDistributionChartPanel {
+  return {
+    kind: 'distribution',
+    distributionKey,
+    display: 'bars',
+    xAxis: 'step',
+    combine,
+    valueMode: 'value',
+    sort: 'value_desc',
+    maxCategories: DISTRIBUTION_PANEL_DEFAULT_MAX_CATEGORIES,
+  };
+}
+
+export const isLinePanel = (panel: ChartPanelConfig): panel is LineChartPanelConfig =>
+  panel.kind === 'line';
+
+/**
+ * ページ全体のグループ化（Runの一覧の操作）を当てるパネル。分布のパネルは対象をまとめるもの
+ * （合計・平均）だけで、Runごとの棒にgroupByを付けるとAPIが422で断る。
+ */
+export const acceptsPageGrouping = (panel: ChartPanelConfig): boolean =>
+  panel.kind === 'line' || panel.combine !== 'none';
 
 const overlaps = (left: PanelRect, right: PanelRect) =>
   left.x < right.x + right.w &&
@@ -58,7 +96,7 @@ const readingOrder = (left: ChartPanelConfig, right: ChartPanelConfig) =>
  * パネルを順に置き、重なるものがあればその下へ押し下げてから、全パネルを収まる限り上へ詰める。
  * `priorityId`は求めた位置を保ち、ほかのパネルがそれに譲る。
  */
-function settlePanels(panels: ChartPanelConfig[], priorityId?: string): ChartPanelConfig[] {
+export function settlePanels(panels: ChartPanelConfig[], priorityId?: string): ChartPanelConfig[] {
   const ordered = [...panels].sort(
     (left, right) =>
       Number(right.id === priorityId) - Number(left.id === priorityId) || readingOrder(left, right),
@@ -106,14 +144,16 @@ export function findFreePosition(
   return { x: 0, y: bottom, ...size };
 }
 
+/** 読む順で最初に空いている位置へパネルを足す。大きさを省けば種類ごとの既定の大きさ。 */
 export function addPanel(
   layout: ChartPanelLayout,
   panel: NewChartPanel,
   options: { id: string; width?: PanelWidth; height?: PanelHeight },
 ): ChartPanelLayout {
+  const defaultSize = panel.kind === 'distribution' ? DEFAULT_DISTRIBUTION_PANEL_SIZE : DEFAULT_LINE_PANEL_SIZE;
   const size = {
-    w: PANEL_WIDTHS[options.width ?? 'third'],
-    h: PANEL_HEIGHTS[options.height ?? 'normal'],
+    w: options.width ? PANEL_WIDTHS[options.width] : defaultSize.w,
+    h: options.height ? PANEL_HEIGHTS[options.height] : defaultSize.h,
   };
   const rect = findFreePosition(layout.panels, size);
   return withPanels(layout, [...layout.panels, { ...panel, id: options.id, layout: rect }]);
@@ -123,14 +163,17 @@ export function removePanel(layout: ChartPanelLayout, panelId: string): ChartPan
   return withPanels(layout, compactPanels(layout.panels.filter((panel) => panel.id !== panelId)));
 }
 
+/** パネルの中身を置き換える。種類を変えたときに前の種類の項目が残らないよう、idと配置だけを引き継ぐ。 */
 export function updatePanel(
   layout: ChartPanelLayout,
   panelId: string,
-  changes: Partial<NewChartPanel>,
+  contents: NewChartPanel,
 ): ChartPanelLayout {
   return withPanels(
     layout,
-    layout.panels.map((panel) => (panel.id === panelId ? { ...panel, ...changes } : panel)),
+    layout.panels.map((panel) =>
+      panel.id === panelId ? { ...contents, id: panel.id, layout: panel.layout } : panel,
+    ),
   );
 }
 
@@ -217,16 +260,29 @@ export function movePanel(
   return withPanels(layout, settlePanels(panels, priorityId));
 }
 
-/** 1つのグループ化を全パネルに当てる。Runの一覧のグループ化の操作が、全部の図に設定する。 */
+function withGroupBy(panel: ChartPanelConfig, groupBy: RunGroupBy | undefined): ChartPanelConfig {
+  const { groupBy: _previous, ...rest } = panel;
+  const ungrouped = rest as ChartPanelConfig;
+  return groupBy && acceptsPageGrouping(ungrouped) ? { ...ungrouped, groupBy } : ungrouped;
+}
+
+/**
+ * 1つのグループ化を、それを当てられる全パネル（acceptsPageGrouping）に設定する。Runの一覧の
+ * グループ化の操作が、全部の図に設定する。当てられないパネルからはgroupByを外す。
+ */
 export function setPanelsGroupBy(
   layout: ChartPanelLayout,
   groupBy: RunGroupBy | undefined,
 ): ChartPanelLayout {
   return withPanels(
     layout,
-    layout.panels.map(({ groupBy: _previous, ...panel }) => (groupBy ? { ...panel, groupBy } : panel)),
+    layout.panels.map((panel) => withGroupBy(panel, groupBy)),
   );
 }
+
+/** ページ全体のグループ化。それを当てる最初のパネルのもの（どのパネルも同じものを持つ）。 */
+export const layoutGroupBy = (layout: ChartPanelLayout): RunGroupBy | undefined =>
+  layout.panels.find(acceptsPageGrouping)?.groupBy;
 
 /** キーが属する区分。最初の'/'より前の部分で、W&Bが`train/`と`eval/`をまとめるのと同じ。 */
 export function metricKeySection(key: string): string {
@@ -235,138 +291,64 @@ export function metricKeySection(key: string): string {
 }
 
 /**
- * メトリクスのキーごとに1つのパネル。同じprefixのキーは横に並べ、prefixごとに新しい行から始める。
- * prefixの無いキーが先頭。MAX_DEFAULT_PANELSで止める。
+ * 既定の配置。分布のkeyごとに1つのパネルを先に並べ、続けてメトリクスのキーごとに1つのパネルを
+ * 置く。メトリクスは同じprefixのキーを横に並べ、prefixごとに新しい行から始める（prefixの無いキーが
+ * 先頭）。全体でMAX_DEFAULT_PANELSで止める。`distributionCombine`は分布のパネルのまとめ方で、
+ * Runが多いページ（Runの一覧）は対象をまとめる。
  */
-export function createDefaultLayout(
-  metricKeys: string[],
-  createId: (index: number) => string,
-): ChartPanelLayout {
+export function createDefaultLayout({
+  metricKeys,
+  distributionKeys = [],
+  distributionCombine = 'none',
+  createId,
+}: {
+  metricKeys: readonly string[];
+  distributionKeys?: readonly string[];
+  distributionCombine?: DistributionCombine;
+  createId: (index: number) => string;
+}): ChartPanelLayout {
+  const panels: ChartPanelConfig[] = [];
+  const bottom = () => Math.max(0, ...panels.map((panel) => panel.layout.y + panel.layout.h));
+  const placeRow = (contents: readonly NewChartPanel[], size: { w: number; h: number }) => {
+    const rowStart = bottom();
+    const perRow = CHART_GRID_COLUMNS / size.w;
+    for (const [index, panel] of contents.entries()) {
+      if (panels.length >= MAX_DEFAULT_PANELS) return;
+      panels.push({
+        ...panel,
+        id: createId(panels.length),
+        layout: {
+          x: (index % perRow) * size.w,
+          y: rowStart + Math.floor(index / perRow) * size.h,
+          ...size,
+        },
+      });
+    }
+  };
+  placeRow(
+    sortedUnique(distributionKeys).map((key) => createDistributionPanelConfig(key, distributionCombine)),
+    DEFAULT_DISTRIBUTION_PANEL_SIZE,
+  );
   const sections = new Map<string, string[]>();
-  for (const key of [...new Set(metricKeys)].sort((left, right) => left.localeCompare(right))) {
+  for (const key of sortedUnique(metricKeys)) {
     const section = metricKeySection(key);
     sections.set(section, [...(sections.get(section) ?? []), key]);
   }
   const ordered = [...sections.entries()].sort(([left], [right]) =>
     left === '' ? -1 : right === '' ? 1 : left.localeCompare(right),
   );
-  const width = PANEL_WIDTHS.third;
-  const height = PANEL_HEIGHTS.normal;
-  const perRow = CHART_GRID_COLUMNS / width;
-  const panels: ChartPanelConfig[] = [];
-  let rowStart = 0;
-  for (const [, keys] of ordered) {
-    for (const [index, key] of keys.entries()) {
-      if (panels.length >= MAX_DEFAULT_PANELS) break;
-      panels.push({
-        ...createPanelConfig([key]),
-        id: createId(panels.length),
-        layout: {
-          x: (index % perRow) * width,
-          y: rowStart + Math.floor(index / perRow) * height,
-          w: width,
-          h: height,
-        },
-      });
-    }
-    rowStart = Math.max(rowStart, ...panels.map((panel) => panel.layout.y + panel.layout.h));
-  }
+  for (const [, keys] of ordered)
+    placeRow(
+      keys.map((key) => createLinePanelConfig([key])),
+      DEFAULT_LINE_PANEL_SIZE,
+    );
   return withPanels(emptyChartPanelLayout(), panels);
 }
 
-/** パネルが描くすべてのメトリクスのキー（最初に使った順）。系列の要求はこれを求める。 */
+const sortedUnique = (keys: readonly string[]) =>
+  [...new Set(keys)].sort((left, right) => left.localeCompare(right));
+
+/** 線のパネルが描くすべてのメトリクスのキー（最初に使った順）。系列の要求はこれを求める。 */
 export const getPanelMetricKeys = (layout: ChartPanelLayout) => [
-  ...new Set(layout.panels.flatMap((panel) => panel.metricKeys)),
+  ...new Set(layout.panels.filter(isLinePanel).flatMap((panel) => panel.metricKeys)),
 ];
-
-// ---- 保存したJSONの検証（localStorageと保存ビュー） ----
-
-const isRecord = (value: unknown): value is Record<string, unknown> =>
-  typeof value === 'object' && value !== null && !Array.isArray(value);
-const isInteger = (value: unknown, min: number, max: number): value is number =>
-  typeof value === 'number' && Number.isInteger(value) && value >= min && value <= max;
-const X_AXIS_KINDS: readonly string[] = ['step', 'relative_time', 'wall_time', 'metric'];
-const SMOOTHING_KINDS: readonly string[] = ['none', 'ema', 'gaussian', 'running_average'];
-const GROUP_KINDS: readonly string[] = ['tag', 'param', 'experiment'];
-
-function parseXAxis(value: unknown): ChartXAxis | null {
-  if (!isRecord(value) || typeof value.kind !== 'string' || !X_AXIS_KINDS.includes(value.kind))
-    return null;
-  if (value.kind !== 'metric') return { kind: value.kind as ChartXAxis['kind'] };
-  return typeof value.metricKey === 'string' && value.metricKey
-    ? { kind: 'metric', metricKey: value.metricKey }
-    : null;
-}
-
-function parseSmoothing(value: unknown): ChartSmoothing | null {
-  if (!isRecord(value) || typeof value.kind !== 'string' || !SMOOTHING_KINDS.includes(value.kind))
-    return null;
-  const weight = value.weight;
-  if (typeof weight !== 'number' || !(weight >= 0 && weight <= 1)) return null;
-  return { kind: value.kind as ChartSmoothing['kind'], weight };
-}
-
-function parseGroupBy(value: unknown): RunGroupBy | null {
-  if (!isRecord(value) || typeof value.kind !== 'string' || !GROUP_KINDS.includes(value.kind))
-    return null;
-  if (value.kind === 'experiment') return { kind: 'experiment' };
-  return typeof value.key === 'string' && value.key
-    ? { kind: value.kind as RunGroupBy['kind'], key: value.key }
-    : null;
-}
-
-function parseRect(value: unknown): PanelRect | null {
-  if (!isRecord(value)) return null;
-  const { x, y, w, h } = value;
-  if (!isInteger(w, 1, CHART_GRID_COLUMNS) || !isInteger(x, 0, CHART_GRID_COLUMNS - w)) return null;
-  if (!isInteger(y, 0, Number.MAX_SAFE_INTEGER) || !isInteger(h, 1, Number.MAX_SAFE_INTEGER))
-    return null;
-  return { x, y, w, h };
-}
-
-function parsePanel(value: unknown): ChartPanelConfig | null {
-  if (!isRecord(value) || typeof value.id !== 'string' || !value.id) return null;
-  const keys = value.metricKeys;
-  if (
-    !Array.isArray(keys) ||
-    keys.length < 1 ||
-    keys.length > MAX_PANEL_METRIC_KEYS ||
-    !keys.every((key) => typeof key === 'string' && key)
-  )
-    return null;
-  if (value.title !== undefined && typeof value.title !== 'string') return null;
-  if (value.yScale !== 'linear' && value.yScale !== 'log') return null;
-  if (typeof value.showRange !== 'boolean') return null;
-  const xAxis = parseXAxis(value.xAxis);
-  const smoothing = parseSmoothing(value.smoothing);
-  const layout = parseRect(value.layout);
-  const groupBy = value.groupBy === undefined ? undefined : parseGroupBy(value.groupBy);
-  if (!xAxis || !smoothing || !layout || groupBy === null) return null;
-  return {
-    id: value.id,
-    ...(value.title ? { title: value.title } : {}),
-    metricKeys: [...new Set(keys as string[])],
-    xAxis,
-    yScale: value.yScale,
-    smoothing,
-    showRange: value.showRange,
-    ...(groupBy ? { groupBy } : {}),
-    layout,
-  };
-}
-
-/**
- * 保存されたレイアウトは、全パネルが正しいときだけ受け入れる。一部が壊れたレイアウトは、黙って
- * パネルを失うのでなく、まるごと拒む。手で編集したレイアウトの重なりは解消する。
- */
-export function parseChartPanelLayout(value: unknown): ChartPanelLayout | null {
-  if (!isRecord(value) || value.version !== 1 || value.columns !== CHART_GRID_COLUMNS) return null;
-  if (!Array.isArray(value.panels)) return null;
-  const panels: ChartPanelConfig[] = [];
-  for (const item of value.panels) {
-    const panel = parsePanel(item);
-    if (!panel || panels.some((other) => other.id === panel.id)) return null;
-    panels.push(panel);
-  }
-  return withPanels(emptyChartPanelLayout(), settlePanels(panels));
-}

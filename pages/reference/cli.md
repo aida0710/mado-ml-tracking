@@ -52,7 +52,7 @@ mado-tracking sync ~/runs/offline --project-id <Project ID> --prune
 tokenには`runs:write`と`artifacts:write`のscopeが要ります。Runごとに1行、送った内容を表示します。
 
 ```text
-<Run ID>  completed  batches=3 artifacts=2 present=0 media=0
+<Run ID>  completed  batches=3 artifacts=2 present=0 media=0 distributions=0
 ```
 
 | 2列目 | 意味 |

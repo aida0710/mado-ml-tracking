@@ -85,6 +85,20 @@ export function distinctSeriesStyles(
   );
 }
 
+/**
+ * 見た目を決める順のid。ページのもの（`pageIds`）が図のすべてのidを含むならそれを使い、同じRunは
+ * ページのどの図でも同じ見た目にする。そうでなければ図自身のもの（`ownIds`）を使う。グループの線や
+ * 1つのRunのメトリクスのキー、分布のカテゴリがそれに当たり、これらはページのRunに含まれない。
+ */
+export function chooseStyleIds(
+  ownIds: readonly string[],
+  pageIds: readonly string[] | undefined,
+): readonly string[] {
+  if (!pageIds) return ownIds;
+  const known = new Set(pageIds);
+  return ownIds.every((id) => known.has(id)) ? pageIds : ownIds;
+}
+
 interface ColorSlot {
   hueStep: number;
   levelIndex: number;

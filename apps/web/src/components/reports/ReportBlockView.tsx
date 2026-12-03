@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import { Pin, Radio } from 'lucide-react';
 import type { MediaTablePage, ReportBlock, ReportBlockSnapshot, ReportEmbedBlock, ReportSnapshotData } from '@mmt/contracts';
 import { MarkdownView } from '../markdown/MarkdownView';
+import { DistributionResultView } from '../charts/DistributionResultView';
 import { MetricsChart } from '../charts/MetricsChart';
 import { ParallelCoordinatesChart } from '../analysis/ParallelCoordinatesChart';
 import { ParameterImportanceTable } from '../analysis/ParameterImportanceTable';
@@ -16,9 +17,10 @@ import { useLiveBlockData, useMediaTableSource } from '../../hooks/useReportBloc
 import { useExclusiveAudio } from '../../hooks/useExclusiveAudio';
 import { CHART_ROW_HEIGHT_PX } from '../charts/ChartPanel';
 import { formatDate } from '../../lib/format';
-import { reportChartSeries, snapshotRunLabels } from '../../lib/reportBlocks';
+import { reportChartSeries, reportDistributionResult, snapshotRunLabels } from '../../lib/reportBlocks';
 import { analysisRows, metricFieldKey, metricFields, paramFieldKey, paramFields } from '../../lib/runAnalysisFields';
 import { useLocale } from '../../i18n/useLocale';
+import { distributionsText } from '../../i18n/distributions';
 import { reportBlockTypeLabels } from '../../i18n/reports';
 import { text, textTemplates } from '../../i18n/catalog';
 
@@ -130,18 +132,32 @@ function EmbedContent({ projectId, block, data }: { projectId: string; block: Re
     case 'chart': {
       if (block.type !== 'chart') return null;
       const { panel } = block;
+      const distribution = panel.kind === 'distribution' ? reportDistributionResult(data, panel.display) : null;
       return (
         <div className="report-chart">
           {panel.title && <h3>{panel.title}</h3>}
-          <MetricsChart
-            series={reportChartSeries(data, panel.metricKeys)}
-            xAxis={panel.xAxis}
-            yScale={panel.yScale}
-            smoothing={panel.smoothing}
-            showRange={panel.showRange}
-            showRaw={panel.smoothing.kind !== 'none'}
-            height={REPORT_CHART_HEIGHT_PX}
-          />
+          {panel.kind === 'line' ? (
+            <MetricsChart
+              series={reportChartSeries(data, panel.metricKeys)}
+              xAxis={panel.xAxis}
+              yScale={panel.yScale}
+              smoothing={panel.smoothing}
+              showRange={panel.showRange}
+              showRaw={panel.smoothing.kind !== 'none'}
+              height={REPORT_CHART_HEIGHT_PX}
+            />
+          ) : distribution ? (
+            <DistributionResultView
+              config={panel}
+              distribution={distribution}
+              sourceLabels={snapshotRunLabels(data.runs)}
+              height={REPORT_CHART_HEIGHT_PX}
+            />
+          ) : (
+            <Empty>
+              {panel.display === 'lines' ? distributionsText.linesNeedOneRun : distributionsText.chartEmpty}
+            </Empty>
+          )}
         </div>
       );
     }

@@ -110,6 +110,11 @@ export const API_ERROR_CODES = [
   'too_many_groups',
   'too_many_points',
   'series_query_timeout',
+  // 分布
+  'distribution_invalid',
+  'distribution_conflict',
+  'distribution_duplicate_item',
+  'distribution_not_additive',
   'target_metric_required',
   // Artifact と upload
   'artifact_content_not_found',

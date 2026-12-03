@@ -56,6 +56,7 @@ export const PROJECT_PURGE_STEPS: readonly ProjectPurgeStep[] = [
     'demo_seed_history',
     'plugin_connections',
     'run_media',
+    'distributions',
     'artifact_media_info',
     'artifact_previews',
     'mlflow_artifact_paths',

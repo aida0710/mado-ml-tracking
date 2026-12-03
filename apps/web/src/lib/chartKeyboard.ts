@@ -93,3 +93,29 @@ export function zoomedChartRange({
     max: Math.min(fromAxis(max), extent[1]),
   };
 }
+
+/** 横棒の図がフォーカスを持つ間に応えるキー。行（カテゴリ）を上下に動く。 */
+export type ChartRowCursorKey = 'ArrowUp' | 'ArrowDown' | 'Home' | 'End';
+
+export const isChartRowCursorKey = (key: string): key is ChartRowCursorKey =>
+  key === 'ArrowUp' || key === 'ArrowDown' || key === 'Home' || key === 'End';
+
+/**
+ * 横棒のカーソルの次の行。最初の↓は先頭の行、↑は最後の行から始める。端では止まる。行が無ければnull。
+ */
+export function moveChartRowCursor({
+  rowCount,
+  current,
+  key,
+}: {
+  rowCount: number;
+  current: number | null;
+  key: ChartRowCursorKey;
+}): number | null {
+  if (rowCount <= 0) return null;
+  const last = rowCount - 1;
+  if (key === 'Home') return 0;
+  if (key === 'End') return last;
+  if (current === null) return key === 'ArrowDown' ? 0 : last;
+  return key === 'ArrowDown' ? Math.min(current + 1, last) : Math.max(current - 1, 0);
+}

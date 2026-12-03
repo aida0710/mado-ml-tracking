@@ -116,6 +116,7 @@ export const reportEmbedModeLabels: Record<ReportEmbedMode, string> = {
 export const reportBlockProblemLabels: Record<ReportBlockProblem, string> = {
   runSetEmpty: 'Select target runs',
   chartMetricsEmpty: 'Select metrics in chart settings',
+  chartDistributionKeyEmpty: 'Select a distribution key in chart settings',
   parallelMetricEmpty: 'Select a metric for the last axis',
   parallelParamsEmpty: 'Select at least one axis parameter',
   importanceTargetEmpty: 'Select a target metric',
@@ -144,6 +145,7 @@ export const reportsTextTemplates = {
   reportBlockCount: (typeLabel: string, count: number) => (count === 1 ? typeLabel : `${typeLabel} ×${count}`),
   reportSelectedRunCount: (count: number, max: number) => `${count} / ${max} selected`,
   reportChartMetrics: (keys: string) => `Metrics: ${keys}`,
+  reportChartDistribution: (key: string) => `Distribution: ${key}`,
   reportMediaTableOption: (key: string, step: number) => `${key} (step ${step})`,
   reportMediaRunsWithoutKey: (runNames: string) => `Runs without media for this key: ${runNames}`,
   reportMediaTableSource: (runName: string, key: string, step: number) => `${runName} · ${key} (step ${step})`,

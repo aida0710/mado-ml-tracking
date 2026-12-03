@@ -1,8 +1,7 @@
-import { workerInfo } from './workerFixtures.js';
+import { claimJobOfRun, finishClaimedJob } from './workerFixtures.js';
 import { randomUUID } from 'node:crypto';
 import type {
   Artifact,
-  Job,
   MediaCompareGrid,
   MediaTableMediaCell,
   MediaTablePage,
@@ -12,7 +11,6 @@ import type {
   RunMediaKeySummary,
   RunMediaList,
   RunMediaPage,
-  WorkerJob,
 } from '@mmt/contracts';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { executionFixture } from './fixtures.js';
@@ -193,25 +191,8 @@ describe.skipIf(!testDatabaseUrl)('Runのmedia（独立PostgreSQL）', () => {
   });
 
   describe('Job token と終端', () => {
-    async function claimJob(target: Run): Promise<WorkerJob> {
-      await entity<Job>(
-        await request(harness.app, `${fixture.basePath}/jobs`, {
-          method: 'POST',
-          cookie: fixture.editor.cookie,
-          body: { runId: target.id, targetId: fixture.target.id },
-        }),
-      );
-      return (
-        await entity<{ item: WorkerJob }>(
-          await request(harness.app, '/api/worker/claim', {
-            method: 'POST',
-            token: fixture.workerToken,
-            body: { workerInfo, workerId: 'media-worker' },
-          }),
-          200,
-        )
-      ).item;
-    }
+    const claimJob = (target: Run) =>
+      claimJobOfRun(harness, fixture, { runId: target.id, workerId: 'media-worker' });
 
     it('Job tokenは自分のRunに登録でき、他のRunには403', async () => {
       const otherRun = await fixture.newRun('Other');
@@ -229,15 +210,7 @@ describe.skipIf(!testDatabaseUrl)('Runのmedia（独立PostgreSQL）', () => {
       const late = await saveArtifact(run.id, 'samples/late.wav', { mimeType: 'audio/wav' });
       const id = randomUUID();
       await registered(run.id, [{ id, key: 'a', step: 0, kind: 'audio', artifactId: audio.id }]);
-      const workerJob = await claimJob(run);
-      await entity(
-        await request(harness.app, `/api/worker/jobs/${workerJob.job.id}/complete`, {
-          method: 'POST',
-          token: fixture.workerToken,
-          body: { leaseId: workerJob.job.leaseId, status: 'finished', exitCode: 0 },
-        }),
-        200,
-      );
+      await finishClaimedJob(harness, fixture, await claimJob(run));
       const finalized = await registerMedia(run.id, [{ key: 'a', step: 1, kind: 'audio', artifactId: late.id }]);
       expect(finalized.status).toBe(409);
       expect(await errorCode(finalized)).toBe('run_finalized');

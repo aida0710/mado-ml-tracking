@@ -1,9 +1,13 @@
 import {
   DEFAULT_SERIES_POINTS,
+  DISTRIBUTION_HISTORY_DEFAULT_STEPS,
+  DISTRIBUTION_QUERY_MAX_SOURCES,
   MAX_GROUPED_RUNS,
   MAX_SERIES_RUNS,
   MEDIA_TABLE_PAGE_MAX_ROWS,
   REPORT_SNAPSHOT_BLOCK_MAX_BYTES,
+  type DistributionChartPanelConfig,
+  type LineChartPanelConfig,
   type ReportChartBlock,
   type ReportEmbedBlock,
   type ReportRunSet,
@@ -25,6 +29,7 @@ import {
 } from '../repositories/reportRepository.js';
 import { findSweepObjective } from '../repositories/runAnalysisRepository.js';
 import { findSavedView } from '../repositories/savedViewRepository.js';
+import type { DistributionReadService } from './distributionReadService.js';
 import type { MetricSeriesService } from './metricSeriesService.js';
 import type { RunAnalysisService } from './runAnalysisService.js';
 import type { RunMediaService } from './runMediaService.js';
@@ -35,6 +40,7 @@ const runSearchConditionsSchema = runSearchSchema.omit({ limit: true, cursor: tr
 export interface ReportSnapshotSources {
   runSearch: RunSearchService;
   metricSeries: MetricSeriesService;
+  distributionReads: DistributionReadService;
   runAnalysis: RunAnalysisService;
   runMedia: RunMediaService;
 }
@@ -136,11 +142,21 @@ export class ReportSnapshotService {
     request: CaptureRequest,
     block: ReportChartBlock,
   ): Promise<ReportSnapshotData> {
-    const { principal, projectId } = request;
     const { panel } = block;
+    return panel.kind === 'distribution'
+      ? this.readDistributionChart(request, { runSet: block.runSet, panel })
+      : this.readLineChart(request, { runSet: block.runSet, panel });
+  }
+
+  private async readLineChart(
+    request: CaptureRequest,
+    chart: { runSet: ReportRunSet; panel: LineChartPanelConfig },
+  ): Promise<ReportSnapshotData> {
+    const { principal, projectId } = request;
+    const { panel } = chart;
     const base = { keys: panel.metricKeys, xAxis: panel.xAxis, xRange: null };
     if (panel.groupBy) {
-      const runIds = await this.resolveRunIds(request, block.runSet, MAX_GROUPED_RUNS);
+      const runIds = await this.resolveRunIds(request, chart.runSet, MAX_GROUPED_RUNS);
       if (!runIds.length) return { type: 'chart', runs: [], groups: [] };
       const groups = await this.sources.metricSeries.readGroups(principal, projectId, {
         ...base,
@@ -155,7 +171,7 @@ export class ReportSnapshotService {
         groups: groups.groups,
       };
     }
-    const runIds = await this.resolveRunIds(request, block.runSet, MAX_SERIES_RUNS);
+    const runIds = await this.resolveRunIds(request, chart.runSet, MAX_SERIES_RUNS);
     if (!runIds.length) return { type: 'chart', runs: [], series: [] };
     // Runやキーが多いときは、系列のエンドポイントが許す応答の量をそれらで分け合う。
     const maxPoints = Math.max(
@@ -174,6 +190,43 @@ export class ReportSnapshotService {
       type: 'chart',
       runs: await readRunNames(this.database, { projectId, runIds }),
       series,
+    };
+  }
+
+  /**
+   * 分布のパネルは`distributions/query`の結果を固定する。推移（display: lines）は画面がRunが1つの
+   * ときだけ描くので、そのときだけ`distributions/history`の結果も固定する。
+   */
+  private async readDistributionChart(
+    request: CaptureRequest,
+    chart: { runSet: ReportRunSet; panel: DistributionChartPanelConfig },
+  ): Promise<ReportSnapshotData> {
+    const { principal, projectId } = request;
+    const { panel } = chart;
+    // Runごと（none）は分布のqueryのrunIdsと同じ、合計・平均はメトリクスのグループと同じ数まで。
+    const maxRuns = panel.combine === 'none' ? DISTRIBUTION_QUERY_MAX_SOURCES : MAX_GROUPED_RUNS;
+    const runIds = await this.resolveRunIds(request, chart.runSet, maxRuns);
+    const { distributionReads } = this.sources;
+    const distribution = await distributionReads.query(principal, projectId, {
+      runIds,
+      key: panel.distributionKey,
+      combine: panel.combine,
+      groupBy: panel.groupBy,
+    });
+    const [onlyRunId] = runIds;
+    const distributionHistory =
+      panel.display === 'lines' && onlyRunId !== undefined && runIds.length === 1
+        ? await distributionReads.history(
+            principal,
+            { projectId, runId: onlyRunId },
+            { key: panel.distributionKey, maxSteps: DISTRIBUTION_HISTORY_DEFAULT_STEPS },
+          )
+        : undefined;
+    return {
+      type: 'chart',
+      runs: await readRunNames(this.database, { projectId, runIds }),
+      distribution,
+      ...(distributionHistory ? { distributionHistory } : {}),
     };
   }
 

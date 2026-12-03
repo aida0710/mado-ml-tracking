@@ -30,6 +30,7 @@ from .media import (
 )
 from .offline.transport import ARTIFACT_CHUNK_BYTES, HttpRunTransport, RunMediaItem, RunTransport
 from .preprocessing_reports import log_preprocessing_report
+from .run_distributions import RunDistributionSteps, log_distribution, log_histogram
 from .security import SecretMasker, secret_values
 from .system_metrics import DEFAULT_SYSTEM_METRICS_SECONDS, SystemMetricsMonitor
 from .timestamps import utc_timestamp
@@ -46,10 +47,14 @@ class Run:
 
     ``last_steps``はRunを再開したときに渡される。そのとき、stepを指定しないlog_metricsは
     step 0に書かず、メトリクスのキーごとに最大のstepの次から続ける。
+    ``recorded_distribution_steps``は、APIにある分布のkeyごとの最大のstep。渡されれば、stepを
+    指定しない分布の記録はAPIを読まずにその続きから数える。
     """
 
     log_preprocessing_report = log_preprocessing_report
     log_training_data_stage = log_training_data_stage
+    log_distribution = log_distribution
+    log_histogram = log_histogram
     training_data_stages = training_data_stages
 
     def __init__(
@@ -61,6 +66,7 @@ class Run:
         managed_by_worker: bool = False,
         transport: RunTransport | None = None,
         last_steps: Mapping[str, int] | None = None,
+        recorded_distribution_steps: Mapping[str, int] | None = None,
         masker: SecretMasker | None = None,
     ):
         self._client = client
@@ -79,6 +85,8 @@ class Run:
         self.masker = masker
         self._continues_steps = last_steps is not None
         self._last_steps: dict[str, int] = dict(last_steps or {})
+        # 分布のstepはメトリクスのstepと別に数える。同じ名前のkeyがあってもcurrent_stepを動かさない。
+        self._distribution_steps = RunDistributionSteps(recorded_distribution_steps)
         self._system_metrics: SystemMetricsMonitor | None = None
 
     @property
@@ -242,7 +250,7 @@ class Run:
     @property
     def current_step(self) -> int:
         """stepを指定せずにメディアを記録するときのstep。これまでに記録したメトリクスの最大のstep
-        （再開後はその続き）、無ければ0。W&Bと同じ。"""
+        （再開後はその続き）、無ければ0。W&Bと同じ。分布はこれとkeyごとの続きのstepの大きい方。"""
         return max(self._last_steps.values(), default=0)
 
     def log_audio(

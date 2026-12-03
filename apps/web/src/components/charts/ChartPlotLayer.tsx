@@ -9,12 +9,11 @@ import {
 import type { MetricXRange } from '@mmt/contracts';
 import type { MetricsChartMarker } from './chartProps';
 import { bandPath, linePath, lonePointsPath, type PixelScale } from '../../lib/chartScale';
+import { KEYBOARD_TOOLTIP_TOP_PIXELS } from '../../lib/chartTooltipPosition';
 import type { ChartLine } from '../../lib/metricSeries';
 
 // これより短いドラッグはズームでなくクリック。
 const MIN_ZOOM_DRAG_PIXELS = 6;
-// キーボードのカーソルのツールチップを、プロットの上端からこれだけ下に置く。
-const KEYBOARD_TOOLTIP_TOP_PIXELS = 8;
 
 /** 値を出す位置。データの単位のxと、ツールチップを置く基準のピクセル。 */
 export interface ChartHoverPosition {

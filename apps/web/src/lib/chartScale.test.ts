@@ -4,6 +4,7 @@ import {
   keepPlottablePoints,
   linePath,
   lonePointsPath,
+  niceLinearTicks,
   paddedDomain,
   xExtent,
 } from './chartScale';
@@ -108,5 +109,17 @@ describe('線と帯のpath', () => {
         scales,
       ),
     ).toBe('M0.0,98.0L10.0,98.0L10.0,100.0L0.0,100.0Z');
+  });
+});
+
+describe('横棒の値の軸の目盛り', () => {
+  it('0から最大を含む切りのよい刻みで並べ、最後の目盛りを軸の上端にする', () => {
+    expect(niceLinearTicks(9, 4)).toEqual([0, 5, 10]);
+    expect(niceLinearTicks(75, 4)).toEqual([0, 20, 40, 60, 80]);
+    expect(niceLinearTicks(0.3, 4)).toEqual([0, 0.1, 0.2, 0.3]);
+  });
+
+  it('すべて0の棒にも幅のある軸を描く', () => {
+    expect(niceLinearTicks(0, 4)).toEqual([0, 1]);
   });
 });

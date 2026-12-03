@@ -52,6 +52,7 @@ describe.skipIf(!testDatabaseUrl)('Run一覧の保存ビュー（独立PostgreSQ
         panels: [
           {
             id: 'loss',
+            kind: 'line',
             metricKeys: ['loss'],
             xAxis: { kind: 'step' },
             yScale: 'log',

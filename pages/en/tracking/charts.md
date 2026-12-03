@@ -1,9 +1,9 @@
 ---
-title: Metric Charts
-description: Smoothing, log scales, x-axis choices, Run grouping, and chart panel layout for metric charts.
+title: Metric and Distribution Charts
+description: Smoothing, log scales, x-axis choices, Run grouping, distribution bar charts and trends, and chart panel layout.
 ---
 
-# Metric Charts
+# Metric and Distribution Charts
 
 ![Chart panels above the Run list](/images/en/tracking-charts.png)
 
@@ -22,6 +22,7 @@ Recorded metrics are drawn as line charts by step on these pages:
 - Smoothing a noisy loss to see its trend
 - Summarizing dozens of trials as the mean and range per batch size
 - Sharing a layout with only the charts you care about
+- Seeing the hours kept per language or the count per class as one bar chart summed over Runs
 
 ## Read a chart
 
@@ -65,6 +66,40 @@ With grouping, Runs are grouped by the value of the chosen key, and every chart 
 
 - Runs without the value go to the `(none)` group
 - Up to 50 groups and 1,000 Runs
+
+## Distribution charts {#distributions}
+
+A distribution is a breakdown logged under one key. It is either labels with values (categorical), such as hours per language or samples per class, or bins with values (histogram), such as segment lengths. Logging a value per language as separate metrics gives one line per language; a distribution keeps them in one bar chart. See [Log distributions with the Python SDK](/en/tracking/sdk#distributions) for logging.
+
+In the default layout of a Run, the comparison page, and the Run list, a chart for each logged distribution key comes before the metric charts.
+
+### Read a distribution chart
+
+- Categories are horizontal bars. With several Runs, each category gets one bar per Run. Up to eight Runs are drawn side by side; with more, the chart suggests setting **Combine** to **Sum** or **Mean**
+- A histogram is vertical bars on a numeric axis of the bin edges. Several Runs are overlaid as outlines
+- Categories beyond **Categories** are merged into one **Other** bar when the values are amounts such as hours or counts. Scores such as error rates per language are not merged; the chart leaves them out and says how many it left out
+- Runs without a record, or whose kind (categorical or histogram) or value type (amount or score) differs from the first record, are excluded, and the chart shows how many. It also notes when records with different units are mixed
+- With the keyboard, Tab to the chart and use ↑ and ↓ (bars) or ← and → (histogram) to show values. Esc hides them
+
+### Configure a distribution chart
+
+On a chart from **Add chart**, or with **Configure chart** on an existing one, set **Panel type** to **Distribution**.
+
+| Item | Values |
+| --- | --- |
+| **Distribution key** | A distribution key logged by the Runs |
+| **Display** | **Bar chart** (each Run's record at its latest step) or **Trend** (one line per category) |
+| **Combine** | **Per run**, **Sum**, or **Mean** |
+| **Values** | **Value**, or **Share** (percent of the total of each Run or group) |
+| **Order** | **Largest first**, **Smallest first**, or **By label**. Histograms always keep the bin order |
+| **Categories** | 1 to 100 (20 by default): how many bars to show from the top of **Order** |
+| **Trend x axis** | **Step** or **Time** |
+
+- Sum adds each label and counts a Run without that label as 0. Mean divides by the number of Runs that logged the label
+- Sums and means of histograms use only the Runs whose bins match the first Run (the first Run of each group when grouped). Runs with other bins are excluded and counted
+- Score distributions cannot be summed or shown as shares. A share chart shows a score distribution as values
+- A trend is drawn for a single Run only. The categories with the largest values at the latest step get one line each, up to **Categories**; for amounts, the rest form one **Other** line. Histograms have no trend
+- **Grouping** in the Run list applies only to distribution charts whose **Combine** is **Sum** or **Mean**, with one summed or averaged bar per group
 
 ## Arrange chart panels
 

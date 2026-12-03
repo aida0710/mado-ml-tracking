@@ -144,7 +144,7 @@ Press **Show charts** to chart the metrics of the listed Runs. The `train.loss` 
 
 ![The train.loss of two Runs overlaid, and parallel coordinates](/images/en/guide-quickstart-chart.png)
 
-Click a Run name to open its details and switch between metrics, Artifacts, logs, and system metrics with the tabs. See [Metric charts](/en/tracking/charts) for chart controls and [Compare Runs](/en/tracking/compare) for comparisons.
+Click a Run name to open its details and switch between metrics, Artifacts, logs, and system metrics with the tabs. See [Metric and distribution charts](/en/tracking/charts) for chart controls and [Compare Runs](/en/tracking/compare) for comparisons.
 
 ## 7. Try registration through automatic evaluation
 

@@ -1,11 +1,12 @@
 import { createContext, useCallback, useContext, useState } from 'react';
 import type { ChartPanelLayout } from '@mmt/contracts';
 import { useLatestRef } from './useLatestRef';
-import { parseChartPanelLayout } from '../lib/chartPanelLayout';
+import { parseChartPanelLayout } from '../lib/chartPanelLayoutParsing';
 
 // 利用者が並べた図のパネル。Projectとページごとに、このブラウザに保存する。Viewerも図を並べる
 // ので、配置は利用者自身のもの。サーバーに届くのは保存ビューの中に入れたときだけ。
-const CHART_LAYOUT_STORAGE_PREFIX = 'mmt.chartPanels.v1';
+// v2はパネルに種類（kind）を持つ形。種類の無いv1の値は読まず、既定の配置から始める。
+const CHART_LAYOUT_STORAGE_PREFIX = 'mmt.chartPanels.v2';
 
 /** パネルの配置をそれぞれ持つページ。 */
 export type ChartLayoutPage = 'runDetail' | 'compare' | 'runList';

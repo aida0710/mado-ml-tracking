@@ -87,7 +87,7 @@ def run_sync(arguments: argparse.Namespace) -> int:
 def format_report(report: RunSyncReport) -> str:
     counts = (
         f"batches={report.batches} artifacts={report.uploaded_artifacts} "
-        f"present={report.present_artifacts} media={report.media}"
+        f"present={report.present_artifacts} media={report.media} distributions={report.distributions}"
     )
     if report.outcome == "pending":
         counts += f" status={'pending' if report.status_pending else 'none'}"

@@ -57,6 +57,18 @@ export const uniqueIdsSchema = z
   .array(uuidSchema)
   .max(1000)
   .refine((values) => new Set(values).size === values.length, 'IDs must be unique');
+/**
+ * 1〜maximum件の重複の無いUUID。小文字にそろえ、DBが返すIDと等しく比べられるようにする
+ * （uniqueIdsSchemaは書かれたままの大文字小文字で比べ、0件も通す）。
+ */
+export const uniqueLowercaseIdsSchema = (maximum: number) =>
+  z
+    .array(uuidSchema.transform((id) => id.toLowerCase()))
+    .min(1)
+    .max(maximum)
+    .refine((ids) => new Set(ids).size === ids.length, 'IDs must be unique');
+/** Runのstep（メトリクス・メディア・checkpoint・学習データのstage・分布）。0以上で、JavaScriptの数で正確に表せる整数。 */
+export const stepSchema = z.number().int().min(0).max(Number.MAX_SAFE_INTEGER);
 // ルールやコードバージョンは、互換性のあるモデル系列を明示的に100個まで指定できる。
 const MAX_MODEL_FAMILIES = 100;
 export const modelFamiliesSchema = z
@@ -170,7 +182,7 @@ export const runPatchSchema = z.strictObject({
 export const metricSchema = z.strictObject({
   name: nameSchema,
   value: z.number(),
-  step: z.number().int().min(0).max(Number.MAX_SAFE_INTEGER),
+  step: stepSchema,
   timestamp: z.iso.datetime({ offset: true }),
 });
 export const logSchema = z.strictObject({

@@ -7,6 +7,7 @@ export * from './artifactUploads.js';
 export * from './artifacts.js';
 export * from './audit.js';
 export * from './chartPanels.js';
+export * from './distributions.js';
 export * from './checkpoints.js';
 export * from './comments.js';
 export * from './computeTargetAccess.js';

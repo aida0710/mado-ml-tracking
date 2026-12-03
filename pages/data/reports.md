@@ -115,7 +115,7 @@ Projectの外の人に公開するリンクや、ほかのサイトへの埋め�
 
 ## 関連するページ
 
-- [メトリクスの図](/tracking/charts)
+- [メトリクスと分布の図](/tracking/charts)
 - [Runの比較と分析](/tracking/compare)
 - [メディアの記録](/tracking/media)
 - [Sweep](/tracking/sweeps)

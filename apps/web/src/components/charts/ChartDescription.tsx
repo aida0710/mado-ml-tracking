@@ -17,11 +17,14 @@ const SUMMARIZED_LINE_COUNT = 5;
 export function ChartDescription({
   lines,
   xAxis,
+  formatValue = formatNumber,
   summaryId,
   keyboardHintId,
 }: {
   lines: readonly ChartLine[];
   xAxis: ChartXAxis;
+  /** 値の書き方。割合の図は`%`を付ける。 */
+  formatValue?: (value: number) => string;
   summaryId: string;
   keyboardHintId: string;
 }) {
@@ -30,10 +33,10 @@ export function ChartDescription({
   const sentences = summaries.slice(0, SUMMARIZED_LINE_COUNT).map((summary) =>
     textTemplates.chartLineSummary({
       label: summary.label,
-      latest: formatNumber(summary.latest.value),
+      latest: formatValue(summary.latest.value),
       latestAt: formatXValue(xAxis, summary.latest.x),
-      min: formatNumber(summary.min),
-      max: formatNumber(summary.max),
+      min: formatValue(summary.min),
+      max: formatValue(summary.max),
     }),
   );
   if (summaries.length > SUMMARIZED_LINE_COUNT)

@@ -1,3 +1,4 @@
+import type { ChartTooltipPosition } from '../../lib/chartTooltipPosition';
 import { formatNumber } from '../../lib/format';
 import type { ChartValueAtX } from '../../lib/metricSeries';
 import { SeriesSwatch } from './SeriesSwatch';
@@ -13,12 +14,15 @@ export function ChartTooltip({
   rows,
   hiddenRowCount,
   position,
+  formatValue = formatNumber,
 }: {
   xText: string;
   rows: readonly ChartValueAtX[];
   hiddenRowCount: number;
-  /** 図の左上からのピクセル。`alignRight`なら箱をポインタの左に置く。 */
-  position: { left: number; top: number; alignRight: boolean };
+  /** 箱の位置（tooltipPositionAt）。 */
+  position: ChartTooltipPosition;
+  /** 値の書き方。割合の図は`%`を付ける。 */
+  formatValue?: (value: number) => string;
 }) {
   useLocale();
   return (
@@ -40,9 +44,9 @@ export function ChartTooltip({
                 <SeriesSwatch color={row.color} dashPattern={row.dashPattern} />
               </td>
               <td className="chart-tooltip-label">{row.label}</td>
-              <td className="mono">{formatNumber(row.value)}</td>
+              <td className="mono">{formatValue(row.value)}</td>
               {row.rawValue !== undefined && (
-                <td className="mono chart-tooltip-raw">{formatNumber(row.rawValue)}</td>
+                <td className="mono chart-tooltip-raw">{formatValue(row.rawValue)}</td>
               )}
             </tr>
           ))}

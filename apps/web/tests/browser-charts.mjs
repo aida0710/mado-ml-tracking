@@ -280,9 +280,9 @@ try {
   );
   const stored = await page.evaluate(
     (key) => JSON.parse(localStorage.getItem(key)),
-    `mmt.chartPanels.v1:${projectId}:runDetail`,
+    `mmt.chartPanels.v2:${projectId}:runDetail`,
   );
-  const storedPanel = stored.panels.find((item) => item.metricKeys.join() === 'train/loss');
+  const storedPanel = stored.panels.find((item) => item.kind === 'line' && item.metricKeys.join() === 'train/loss');
   assert.equal(storedPanel.smoothing.kind, 'ema');
   assert.equal(storedPanel.yScale, 'log');
   assert.equal(storedPanel.xAxis.kind, 'relative_time');
