@@ -65,6 +65,8 @@ import { DatasetVersionDeletionService } from './services/datasetVersionDeletion
 import { RunService } from './services/runService.js';
 import { RunSearchService } from './services/runSearchService.js';
 import { MetricSeriesService } from './services/metricSeriesService.js';
+import { DistributionReadService } from './services/distributionReadService.js';
+import { DistributionRecordService } from './services/distributionRecordService.js';
 import { RunAnalysisService } from './services/runAnalysisService.js';
 import { TaskService } from './services/taskService.js';
 import { WorkflowDefinitionService } from './services/workflowDefinitionService.js';
@@ -163,6 +165,7 @@ import { runSearchRoutes } from './routes/runSearchRoutes.js';
 import { RunComparisonService } from './services/runComparisonService.js';
 import { RunExportService } from './services/runExportService.js';
 import { metricSeriesRoutes } from './routes/metricSeriesRoutes.js';
+import { distributionRoutes } from './routes/distributionRoutes.js';
 import { runAnalysisRoutes } from './routes/runAnalysisRoutes.js';
 import { taskRoutes } from './routes/taskRoutes.js';
 import { repositoryRoutes } from './routes/repositoryRoutes.js';
@@ -282,6 +285,8 @@ export function createApplication(options: ApplicationOptions) {
   const runs = new RunService(database, runCompletion);
   const runSearch = new RunSearchService(database);
   const metricSeries = new MetricSeriesService(database, runSearch);
+  const distributionRecords = new DistributionRecordService(database);
+  const distributionReads = new DistributionReadService(database, runSearch);
   const runAnalysis = new RunAnalysisService(database, runSearch);
   const runComparison = new RunComparisonService(database, metricSeries);
   const runExport = new RunExportService(
@@ -432,7 +437,13 @@ export function createApplication(options: ApplicationOptions) {
   commentTargets.registerCommentTarget('report', reportCommentTarget);
   const comments = new CommentService(database, commentTargets);
   const reports = new ReportService(database, {
-    snapshots: new ReportSnapshotService(database, { runSearch, metricSeries, runAnalysis, runMedia }),
+    snapshots: new ReportSnapshotService(database, {
+      runSearch,
+      metricSeries,
+      distributionReads,
+      runAnalysis,
+      runMedia,
+    }),
     runMedia,
     snapshotMaxBytes: config.reportSnapshotMaxBytes,
   });
@@ -566,6 +577,10 @@ export function createApplication(options: ApplicationOptions) {
   app.route('/api/projects', runRoutes({ runs, lineage, runComparison, runExport }));
   app.route('/api/projects', runSearchRoutes(runSearch));
   app.route('/api/projects', metricSeriesRoutes(metricSeries));
+  app.route(
+    '/api/projects',
+    distributionRoutes({ records: distributionRecords, reads: distributionReads }),
+  );
   app.route('/api/projects', runAnalysisRoutes(runAnalysis));
   app.route('/api/projects', taskRoutes(tasks));
   app.route('/api/projects', preprocessingReportRoutes(preprocessingReports));
@@ -700,6 +715,8 @@ export function createApplication(options: ApplicationOptions) {
       runs,
       runSearch,
       metricSeries,
+      distributionRecords,
+      distributionReads,
       runAnalysis,
       tasks,
       workflowDefinitions,

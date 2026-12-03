@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { jsonObjectSchema, uuidSchema } from './validation.js';
+import { jsonObjectSchema, stepSchema, uuidSchema } from './validation.js';
 
 // stageは構成の記録で、データセットのmanifestや学習のログではない。
 const MAX_STAGE_METADATA_BYTES = 64 * 1024;
@@ -7,7 +7,7 @@ const MAX_STAGE_METADATA_BYTES = 64 * 1024;
 const MAX_STAGE_DATASETS = 1000;
 
 export const trainingDataStageCreateSchema = z.strictObject({
-  startStep: z.number().int().min(0).max(Number.MAX_SAFE_INTEGER),
+  startStep: stepSchema,
   inputDatasetVersionIds: z
     .array(uuidSchema.transform((id) => id.toLowerCase()))
     .min(1)

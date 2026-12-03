@@ -8,6 +8,7 @@ import { modelTrainingSourceCreateSchema } from '../../domain/modelTrainingSourc
 import { dataCatalogConnectionInputSchema } from '../../domain/dataCatalogConnectionValidation.js';
 import { versionStorageConnectionUpdateSchema } from '../../domain/versionStorageConnectionValidation.js';
 import { storageConnectionReassignmentSchema } from '../../domain/storageConnectionReassignmentValidation.js';
+import { DISTRIBUTION_ROUTES } from './distributionRouteCatalog.js';
 import { WORKFLOW_ROUTES } from './workflowRouteCatalog.js';
 import { RUN_EXPORT_TRUNCATED_HEADER } from '@mmt/contracts';
 import * as contract from '@mmt/contracts/schemas';
@@ -3482,4 +3483,5 @@ export const NATIVE_ROUTES: readonly NativeRoute[] = [
     responses: { 200: contract.itemsOf(contract.operationsAlertSchema) },
   },
   ...WORKFLOW_ROUTES,
+  ...DISTRIBUTION_ROUTES,
 ];

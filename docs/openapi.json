@@ -100,6 +100,10 @@
       "description": "Runのstepごとの音声・画像・動画・表"
     },
     {
+      "name": "distributions",
+      "description": "分布（カテゴリ・ヒストグラムの内訳）の記録と集計"
+    },
+    {
       "name": "saved-views",
       "description": "Run一覧の保存ビュー"
     },
@@ -41392,149 +41396,290 @@
                               "maxLength": 100
                             },
                             "panel": {
-                              "type": "object",
-                              "properties": {
-                                "id": {
-                                  "type": "string",
-                                  "minLength": 1,
-                                  "maxLength": 100
-                                },
-                                "title": {
-                                  "type": "string",
-                                  "maxLength": 200
-                                },
-                                "metricKeys": {
-                                  "minItems": 1,
-                                  "maxItems": 50,
-                                  "type": "array",
-                                  "items": {
-                                    "type": "string",
-                                    "minLength": 1,
-                                    "maxLength": 250
-                                  }
-                                },
-                                "xAxis": {
+                              "oneOf": [
+                                {
                                   "type": "object",
                                   "properties": {
+                                    "id": {
+                                      "type": "string",
+                                      "minLength": 1,
+                                      "maxLength": 100
+                                    },
+                                    "title": {
+                                      "type": "string",
+                                      "maxLength": 200
+                                    },
+                                    "layout": {
+                                      "type": "object",
+                                      "properties": {
+                                        "x": {
+                                          "type": "integer",
+                                          "minimum": 0,
+                                          "maximum": 11
+                                        },
+                                        "y": {
+                                          "type": "integer",
+                                          "minimum": 0,
+                                          "maximum": 10000
+                                        },
+                                        "w": {
+                                          "type": "integer",
+                                          "minimum": 1,
+                                          "maximum": 12
+                                        },
+                                        "h": {
+                                          "type": "integer",
+                                          "minimum": 1,
+                                          "maximum": 100
+                                        }
+                                      },
+                                      "required": [
+                                        "x",
+                                        "y",
+                                        "w",
+                                        "h"
+                                      ],
+                                      "additionalProperties": false
+                                    },
                                     "kind": {
                                       "type": "string",
+                                      "const": "line"
+                                    },
+                                    "metricKeys": {
+                                      "minItems": 1,
+                                      "maxItems": 50,
+                                      "type": "array",
+                                      "items": {
+                                        "type": "string",
+                                        "minLength": 1,
+                                        "maxLength": 250
+                                      }
+                                    },
+                                    "xAxis": {
+                                      "type": "object",
+                                      "properties": {
+                                        "kind": {
+                                          "type": "string",
+                                          "enum": [
+                                            "step",
+                                            "relative_time",
+                                            "wall_time",
+                                            "metric"
+                                          ]
+                                        },
+                                        "metricKey": {
+                                          "type": "string",
+                                          "minLength": 1,
+                                          "maxLength": 250
+                                        }
+                                      },
+                                      "required": [
+                                        "kind"
+                                      ],
+                                      "additionalProperties": false
+                                    },
+                                    "yScale": {
+                                      "type": "string",
                                       "enum": [
-                                        "step",
-                                        "relative_time",
-                                        "wall_time",
-                                        "metric"
+                                        "linear",
+                                        "log"
                                       ]
                                     },
-                                    "metricKey": {
+                                    "smoothing": {
+                                      "type": "object",
+                                      "properties": {
+                                        "kind": {
+                                          "type": "string",
+                                          "enum": [
+                                            "none",
+                                            "ema",
+                                            "gaussian",
+                                            "running_average"
+                                          ]
+                                        },
+                                        "weight": {
+                                          "type": "number",
+                                          "minimum": 0,
+                                          "maximum": 1
+                                        }
+                                      },
+                                      "required": [
+                                        "kind",
+                                        "weight"
+                                      ],
+                                      "additionalProperties": false
+                                    },
+                                    "showRange": {
+                                      "type": "boolean"
+                                    },
+                                    "groupBy": {
+                                      "type": "object",
+                                      "properties": {
+                                        "kind": {
+                                          "type": "string",
+                                          "enum": [
+                                            "tag",
+                                            "param",
+                                            "experiment"
+                                          ]
+                                        },
+                                        "key": {
+                                          "type": "string",
+                                          "minLength": 1,
+                                          "maxLength": 200
+                                        }
+                                      },
+                                      "required": [
+                                        "kind"
+                                      ],
+                                      "additionalProperties": false
+                                    }
+                                  },
+                                  "required": [
+                                    "id",
+                                    "layout",
+                                    "kind",
+                                    "metricKeys",
+                                    "xAxis",
+                                    "yScale",
+                                    "smoothing",
+                                    "showRange"
+                                  ],
+                                  "additionalProperties": false
+                                },
+                                {
+                                  "type": "object",
+                                  "properties": {
+                                    "id": {
+                                      "type": "string",
+                                      "minLength": 1,
+                                      "maxLength": 100
+                                    },
+                                    "title": {
+                                      "type": "string",
+                                      "maxLength": 200
+                                    },
+                                    "layout": {
+                                      "type": "object",
+                                      "properties": {
+                                        "x": {
+                                          "type": "integer",
+                                          "minimum": 0,
+                                          "maximum": 11
+                                        },
+                                        "y": {
+                                          "type": "integer",
+                                          "minimum": 0,
+                                          "maximum": 10000
+                                        },
+                                        "w": {
+                                          "type": "integer",
+                                          "minimum": 1,
+                                          "maximum": 12
+                                        },
+                                        "h": {
+                                          "type": "integer",
+                                          "minimum": 1,
+                                          "maximum": 100
+                                        }
+                                      },
+                                      "required": [
+                                        "x",
+                                        "y",
+                                        "w",
+                                        "h"
+                                      ],
+                                      "additionalProperties": false
+                                    },
+                                    "kind": {
+                                      "type": "string",
+                                      "const": "distribution"
+                                    },
+                                    "distributionKey": {
                                       "type": "string",
                                       "minLength": 1,
                                       "maxLength": 250
-                                    }
-                                  },
-                                  "required": [
-                                    "kind"
-                                  ],
-                                  "additionalProperties": false
-                                },
-                                "yScale": {
-                                  "type": "string",
-                                  "enum": [
-                                    "linear",
-                                    "log"
-                                  ]
-                                },
-                                "smoothing": {
-                                  "type": "object",
-                                  "properties": {
-                                    "kind": {
+                                    },
+                                    "display": {
+                                      "type": "string",
+                                      "enum": [
+                                        "bars",
+                                        "lines"
+                                      ]
+                                    },
+                                    "xAxis": {
+                                      "type": "string",
+                                      "enum": [
+                                        "step",
+                                        "wall_time"
+                                      ]
+                                    },
+                                    "combine": {
                                       "type": "string",
                                       "enum": [
                                         "none",
-                                        "ema",
-                                        "gaussian",
-                                        "running_average"
+                                        "sum",
+                                        "mean"
                                       ]
                                     },
-                                    "weight": {
-                                      "type": "number",
-                                      "minimum": 0,
-                                      "maximum": 1
-                                    }
-                                  },
-                                  "required": [
-                                    "kind",
-                                    "weight"
-                                  ],
-                                  "additionalProperties": false
-                                },
-                                "showRange": {
-                                  "type": "boolean"
-                                },
-                                "groupBy": {
-                                  "type": "object",
-                                  "properties": {
-                                    "kind": {
+                                    "valueMode": {
                                       "type": "string",
                                       "enum": [
-                                        "tag",
-                                        "param",
-                                        "experiment"
+                                        "value",
+                                        "share"
                                       ]
                                     },
-                                    "key": {
+                                    "sort": {
                                       "type": "string",
-                                      "minLength": 1,
-                                      "maxLength": 200
-                                    }
-                                  },
-                                  "required": [
-                                    "kind"
-                                  ],
-                                  "additionalProperties": false
-                                },
-                                "layout": {
-                                  "type": "object",
-                                  "properties": {
-                                    "x": {
-                                      "type": "integer",
-                                      "minimum": 0,
-                                      "maximum": 11
+                                      "enum": [
+                                        "value_desc",
+                                        "value_asc",
+                                        "label"
+                                      ]
                                     },
-                                    "y": {
-                                      "type": "integer",
-                                      "minimum": 0,
-                                      "maximum": 10000
-                                    },
-                                    "w": {
-                                      "type": "integer",
-                                      "minimum": 1,
-                                      "maximum": 12
-                                    },
-                                    "h": {
+                                    "maxCategories": {
                                       "type": "integer",
                                       "minimum": 1,
                                       "maximum": 100
+                                    },
+                                    "groupBy": {
+                                      "type": "object",
+                                      "properties": {
+                                        "kind": {
+                                          "type": "string",
+                                          "enum": [
+                                            "tag",
+                                            "param",
+                                            "experiment"
+                                          ]
+                                        },
+                                        "key": {
+                                          "type": "string",
+                                          "minLength": 1,
+                                          "maxLength": 200
+                                        }
+                                      },
+                                      "required": [
+                                        "kind"
+                                      ],
+                                      "additionalProperties": false
                                     }
                                   },
                                   "required": [
-                                    "x",
-                                    "y",
-                                    "w",
-                                    "h"
+                                    "id",
+                                    "layout",
+                                    "kind",
+                                    "distributionKey",
+                                    "display",
+                                    "xAxis",
+                                    "combine",
+                                    "valueMode",
+                                    "sort",
+                                    "maxCategories"
                                   ],
                                   "additionalProperties": false
                                 }
-                              },
-                              "required": [
-                                "id",
-                                "metricKeys",
-                                "xAxis",
-                                "yScale",
-                                "smoothing",
-                                "showRange",
-                                "layout"
-                              ],
-                              "additionalProperties": false
+                              ]
                             },
                             "runSet": {
                               "anyOf": [
@@ -42520,149 +42665,290 @@
                               "maxLength": 100
                             },
                             "panel": {
-                              "type": "object",
-                              "properties": {
-                                "id": {
-                                  "type": "string",
-                                  "minLength": 1,
-                                  "maxLength": 100
-                                },
-                                "title": {
-                                  "type": "string",
-                                  "maxLength": 200
-                                },
-                                "metricKeys": {
-                                  "minItems": 1,
-                                  "maxItems": 50,
-                                  "type": "array",
-                                  "items": {
-                                    "type": "string",
-                                    "minLength": 1,
-                                    "maxLength": 250
-                                  }
-                                },
-                                "xAxis": {
+                              "oneOf": [
+                                {
                                   "type": "object",
                                   "properties": {
+                                    "id": {
+                                      "type": "string",
+                                      "minLength": 1,
+                                      "maxLength": 100
+                                    },
+                                    "title": {
+                                      "type": "string",
+                                      "maxLength": 200
+                                    },
+                                    "layout": {
+                                      "type": "object",
+                                      "properties": {
+                                        "x": {
+                                          "type": "integer",
+                                          "minimum": 0,
+                                          "maximum": 11
+                                        },
+                                        "y": {
+                                          "type": "integer",
+                                          "minimum": 0,
+                                          "maximum": 10000
+                                        },
+                                        "w": {
+                                          "type": "integer",
+                                          "minimum": 1,
+                                          "maximum": 12
+                                        },
+                                        "h": {
+                                          "type": "integer",
+                                          "minimum": 1,
+                                          "maximum": 100
+                                        }
+                                      },
+                                      "required": [
+                                        "x",
+                                        "y",
+                                        "w",
+                                        "h"
+                                      ],
+                                      "additionalProperties": false
+                                    },
                                     "kind": {
                                       "type": "string",
+                                      "const": "line"
+                                    },
+                                    "metricKeys": {
+                                      "minItems": 1,
+                                      "maxItems": 50,
+                                      "type": "array",
+                                      "items": {
+                                        "type": "string",
+                                        "minLength": 1,
+                                        "maxLength": 250
+                                      }
+                                    },
+                                    "xAxis": {
+                                      "type": "object",
+                                      "properties": {
+                                        "kind": {
+                                          "type": "string",
+                                          "enum": [
+                                            "step",
+                                            "relative_time",
+                                            "wall_time",
+                                            "metric"
+                                          ]
+                                        },
+                                        "metricKey": {
+                                          "type": "string",
+                                          "minLength": 1,
+                                          "maxLength": 250
+                                        }
+                                      },
+                                      "required": [
+                                        "kind"
+                                      ],
+                                      "additionalProperties": false
+                                    },
+                                    "yScale": {
+                                      "type": "string",
                                       "enum": [
-                                        "step",
-                                        "relative_time",
-                                        "wall_time",
-                                        "metric"
+                                        "linear",
+                                        "log"
                                       ]
                                     },
-                                    "metricKey": {
+                                    "smoothing": {
+                                      "type": "object",
+                                      "properties": {
+                                        "kind": {
+                                          "type": "string",
+                                          "enum": [
+                                            "none",
+                                            "ema",
+                                            "gaussian",
+                                            "running_average"
+                                          ]
+                                        },
+                                        "weight": {
+                                          "type": "number",
+                                          "minimum": 0,
+                                          "maximum": 1
+                                        }
+                                      },
+                                      "required": [
+                                        "kind",
+                                        "weight"
+                                      ],
+                                      "additionalProperties": false
+                                    },
+                                    "showRange": {
+                                      "type": "boolean"
+                                    },
+                                    "groupBy": {
+                                      "type": "object",
+                                      "properties": {
+                                        "kind": {
+                                          "type": "string",
+                                          "enum": [
+                                            "tag",
+                                            "param",
+                                            "experiment"
+                                          ]
+                                        },
+                                        "key": {
+                                          "type": "string",
+                                          "minLength": 1,
+                                          "maxLength": 200
+                                        }
+                                      },
+                                      "required": [
+                                        "kind"
+                                      ],
+                                      "additionalProperties": false
+                                    }
+                                  },
+                                  "required": [
+                                    "id",
+                                    "layout",
+                                    "kind",
+                                    "metricKeys",
+                                    "xAxis",
+                                    "yScale",
+                                    "smoothing",
+                                    "showRange"
+                                  ],
+                                  "additionalProperties": false
+                                },
+                                {
+                                  "type": "object",
+                                  "properties": {
+                                    "id": {
+                                      "type": "string",
+                                      "minLength": 1,
+                                      "maxLength": 100
+                                    },
+                                    "title": {
+                                      "type": "string",
+                                      "maxLength": 200
+                                    },
+                                    "layout": {
+                                      "type": "object",
+                                      "properties": {
+                                        "x": {
+                                          "type": "integer",
+                                          "minimum": 0,
+                                          "maximum": 11
+                                        },
+                                        "y": {
+                                          "type": "integer",
+                                          "minimum": 0,
+                                          "maximum": 10000
+                                        },
+                                        "w": {
+                                          "type": "integer",
+                                          "minimum": 1,
+                                          "maximum": 12
+                                        },
+                                        "h": {
+                                          "type": "integer",
+                                          "minimum": 1,
+                                          "maximum": 100
+                                        }
+                                      },
+                                      "required": [
+                                        "x",
+                                        "y",
+                                        "w",
+                                        "h"
+                                      ],
+                                      "additionalProperties": false
+                                    },
+                                    "kind": {
+                                      "type": "string",
+                                      "const": "distribution"
+                                    },
+                                    "distributionKey": {
                                       "type": "string",
                                       "minLength": 1,
                                       "maxLength": 250
-                                    }
-                                  },
-                                  "required": [
-                                    "kind"
-                                  ],
-                                  "additionalProperties": false
-                                },
-                                "yScale": {
-                                  "type": "string",
-                                  "enum": [
-                                    "linear",
-                                    "log"
-                                  ]
-                                },
-                                "smoothing": {
-                                  "type": "object",
-                                  "properties": {
-                                    "kind": {
+                                    },
+                                    "display": {
+                                      "type": "string",
+                                      "enum": [
+                                        "bars",
+                                        "lines"
+                                      ]
+                                    },
+                                    "xAxis": {
+                                      "type": "string",
+                                      "enum": [
+                                        "step",
+                                        "wall_time"
+                                      ]
+                                    },
+                                    "combine": {
                                       "type": "string",
                                       "enum": [
                                         "none",
-                                        "ema",
-                                        "gaussian",
-                                        "running_average"
+                                        "sum",
+                                        "mean"
                                       ]
                                     },
-                                    "weight": {
-                                      "type": "number",
-                                      "minimum": 0,
-                                      "maximum": 1
-                                    }
-                                  },
-                                  "required": [
-                                    "kind",
-                                    "weight"
-                                  ],
-                                  "additionalProperties": false
-                                },
-                                "showRange": {
-                                  "type": "boolean"
-                                },
-                                "groupBy": {
-                                  "type": "object",
-                                  "properties": {
-                                    "kind": {
+                                    "valueMode": {
                                       "type": "string",
                                       "enum": [
-                                        "tag",
-                                        "param",
-                                        "experiment"
+                                        "value",
+                                        "share"
                                       ]
                                     },
-                                    "key": {
+                                    "sort": {
                                       "type": "string",
-                                      "minLength": 1,
-                                      "maxLength": 200
-                                    }
-                                  },
-                                  "required": [
-                                    "kind"
-                                  ],
-                                  "additionalProperties": false
-                                },
-                                "layout": {
-                                  "type": "object",
-                                  "properties": {
-                                    "x": {
-                                      "type": "integer",
-                                      "minimum": 0,
-                                      "maximum": 11
+                                      "enum": [
+                                        "value_desc",
+                                        "value_asc",
+                                        "label"
+                                      ]
                                     },
-                                    "y": {
-                                      "type": "integer",
-                                      "minimum": 0,
-                                      "maximum": 10000
-                                    },
-                                    "w": {
-                                      "type": "integer",
-                                      "minimum": 1,
-                                      "maximum": 12
-                                    },
-                                    "h": {
+                                    "maxCategories": {
                                       "type": "integer",
                                       "minimum": 1,
                                       "maximum": 100
+                                    },
+                                    "groupBy": {
+                                      "type": "object",
+                                      "properties": {
+                                        "kind": {
+                                          "type": "string",
+                                          "enum": [
+                                            "tag",
+                                            "param",
+                                            "experiment"
+                                          ]
+                                        },
+                                        "key": {
+                                          "type": "string",
+                                          "minLength": 1,
+                                          "maxLength": 200
+                                        }
+                                      },
+                                      "required": [
+                                        "kind"
+                                      ],
+                                      "additionalProperties": false
                                     }
                                   },
                                   "required": [
-                                    "x",
-                                    "y",
-                                    "w",
-                                    "h"
+                                    "id",
+                                    "layout",
+                                    "kind",
+                                    "distributionKey",
+                                    "display",
+                                    "xAxis",
+                                    "combine",
+                                    "valueMode",
+                                    "sort",
+                                    "maxCategories"
                                   ],
                                   "additionalProperties": false
                                 }
-                              },
-                              "required": [
-                                "id",
-                                "metricKeys",
-                                "xAxis",
-                                "yScale",
-                                "smoothing",
-                                "showRange",
-                                "layout"
-                              ],
-                              "additionalProperties": false
+                              ]
                             },
                             "runSet": {
                               "anyOf": [
@@ -55337,6 +55623,1699 @@
           }
         }
       }
+    },
+    "/api/projects/{p}/runs/{r}/distributions": {
+      "post": {
+        "operationId": "postProjectsByPRunsByRDistributions",
+        "tags": [
+          "distributions"
+        ],
+        "summary": "Runのstepごとの分布を記録（同じkeyとstepに同じ内容なら記録済みを返す）",
+        "security": [
+          {
+            "sessionCookie": []
+          },
+          {
+            "bearerToken": [
+              "runs:write"
+            ]
+          }
+        ],
+        "x-mmt-access": {
+          "kind": "project",
+          "role": "editor",
+          "scope": "runs:write"
+        },
+        "x-mmt-job-token": "write",
+        "parameters": [
+          {
+            "name": "p",
+            "in": "path",
+            "required": true,
+            "description": "Project ID",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "r",
+            "in": "path",
+            "required": true,
+            "description": "Run ID",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "items": {
+                    "minItems": 1,
+                    "maxItems": 100,
+                    "type": "array",
+                    "items": {
+                      "oneOf": [
+                        {
+                          "type": "object",
+                          "properties": {
+                            "key": {
+                              "type": "string"
+                            },
+                            "unit": {
+                              "type": [
+                                "string",
+                                "null"
+                              ]
+                            },
+                            "kind": {
+                              "type": "string",
+                              "const": "categorical"
+                            },
+                            "valueType": {
+                              "type": "string",
+                              "enum": [
+                                "amount",
+                                "score"
+                              ]
+                            },
+                            "categories": {
+                              "type": "array",
+                              "items": {
+                                "type": "object",
+                                "properties": {
+                                  "label": {
+                                    "type": "string"
+                                  },
+                                  "value": {
+                                    "type": "number"
+                                  }
+                                },
+                                "required": [
+                                  "label",
+                                  "value"
+                                ],
+                                "additionalProperties": false
+                              }
+                            },
+                            "step": {
+                              "type": "integer",
+                              "minimum": 0,
+                              "maximum": 9007199254740991
+                            },
+                            "timestamp": {
+                              "type": "string",
+                              "format": "date-time"
+                            }
+                          },
+                          "required": [
+                            "key",
+                            "kind",
+                            "categories",
+                            "step"
+                          ],
+                          "additionalProperties": false
+                        },
+                        {
+                          "type": "object",
+                          "properties": {
+                            "key": {
+                              "type": "string"
+                            },
+                            "unit": {
+                              "type": [
+                                "string",
+                                "null"
+                              ]
+                            },
+                            "kind": {
+                              "type": "string",
+                              "const": "histogram"
+                            },
+                            "edges": {
+                              "type": "array",
+                              "items": {
+                                "type": "number"
+                              }
+                            },
+                            "values": {
+                              "type": "array",
+                              "items": {
+                                "type": "number"
+                              }
+                            },
+                            "step": {
+                              "type": "integer",
+                              "minimum": 0,
+                              "maximum": 9007199254740991
+                            },
+                            "timestamp": {
+                              "type": "string",
+                              "format": "date-time"
+                            }
+                          },
+                          "required": [
+                            "key",
+                            "kind",
+                            "edges",
+                            "values",
+                            "step"
+                          ],
+                          "additionalProperties": false
+                        }
+                      ]
+                    }
+                  }
+                },
+                "required": [
+                  "items"
+                ],
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "作成した",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DistributionList"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "要求を読めない",
+            "x-mmt-error-codes": [
+              "invalid_json"
+            ],
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorBody"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "認証されていない",
+            "x-mmt-error-codes": [
+              "authentication_required",
+              "invalid_token",
+              "basic_auth_unsupported",
+              "identity_sync_required"
+            ],
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorBody"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "権限がない",
+            "x-mmt-error-codes": [
+              "password_change_required",
+              "invalid_origin",
+              "scope_required",
+              "project_forbidden",
+              "job_token_forbidden"
+            ],
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorBody"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "見つからない（他Projectのものを含む）",
+            "x-mmt-error-codes": [
+              "not_found",
+              "project_archived"
+            ],
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorBody"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "現在の状態と衝突する",
+            "x-mmt-error-codes": [
+              "distribution_conflict",
+              "run_finalized",
+              "already_exists"
+            ],
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorBody"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "大きすぎる",
+            "x-mmt-error-codes": [
+              "body_too_large"
+            ],
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorBody"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "入力が不正",
+            "x-mmt-error-codes": [
+              "distribution_invalid",
+              "distribution_duplicate_item",
+              "sync_timestamp_in_future",
+              "invalid_request",
+              "invalid_reference"
+            ],
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorBody"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "一時的に処理できない",
+            "x-mmt-error-codes": [
+              "oidc_unavailable",
+              "internal_error"
+            ],
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorBody"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/projects/{p}/runs/{r}/distributions/history": {
+      "get": {
+        "operationId": "getProjectsByPRunsByRDistributionsHistory",
+        "tags": [
+          "distributions"
+        ],
+        "summary": "1つのRunの1つのkeyの分布をstep順に（多ければ間引く）",
+        "security": [
+          {
+            "sessionCookie": []
+          },
+          {
+            "bearerToken": [
+              "read"
+            ]
+          }
+        ],
+        "x-mmt-access": {
+          "kind": "project",
+          "role": "viewer",
+          "scope": "read"
+        },
+        "x-mmt-job-token": "read",
+        "parameters": [
+          {
+            "name": "p",
+            "in": "path",
+            "required": true,
+            "description": "Project ID",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "r",
+            "in": "path",
+            "required": true,
+            "description": "Run ID",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "key",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 250
+            }
+          },
+          {
+            "name": "maxSteps",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "default": 200,
+              "type": "integer",
+              "minimum": 2,
+              "maximum": 1000
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DistributionHistory"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "認証されていない",
+            "x-mmt-error-codes": [
+              "authentication_required",
+              "invalid_token",
+              "basic_auth_unsupported",
+              "identity_sync_required"
+            ],
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorBody"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "権限がない",
+            "x-mmt-error-codes": [
+              "password_change_required",
+              "scope_required",
+              "project_forbidden"
+            ],
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorBody"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "見つからない（他Projectのものを含む）",
+            "x-mmt-error-codes": [
+              "not_found",
+              "project_archived"
+            ],
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorBody"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "入力が不正",
+            "x-mmt-error-codes": [
+              "invalid_request"
+            ],
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorBody"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "一時的に処理できない",
+            "x-mmt-error-codes": [
+              "oidc_unavailable",
+              "internal_error"
+            ],
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorBody"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/projects/{p}/datasets/{id}/versions/{v}/distributions": {
+      "post": {
+        "operationId": "postProjectsByPDatasetsByIdVersionsByVDistributions",
+        "tags": [
+          "distributions"
+        ],
+        "summary": "DatasetVersionにkeyごとの分布を記録（同じkeyに同じ内容なら記録済みを返す）",
+        "security": [
+          {
+            "sessionCookie": []
+          },
+          {
+            "bearerToken": [
+              "registry:write"
+            ]
+          }
+        ],
+        "x-mmt-access": {
+          "kind": "project",
+          "role": "editor",
+          "scope": "registry:write"
+        },
+        "x-mmt-job-token": "write",
+        "parameters": [
+          {
+            "name": "p",
+            "in": "path",
+            "required": true,
+            "description": "Project ID",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "description": "対象のID",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "v",
+            "in": "path",
+            "required": true,
+            "description": "バージョンまたは保存ビューのID",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "items": {
+                    "minItems": 1,
+                    "maxItems": 100,
+                    "type": "array",
+                    "items": {
+                      "oneOf": [
+                        {
+                          "type": "object",
+                          "properties": {
+                            "key": {
+                              "type": "string"
+                            },
+                            "unit": {
+                              "type": [
+                                "string",
+                                "null"
+                              ]
+                            },
+                            "kind": {
+                              "type": "string",
+                              "const": "categorical"
+                            },
+                            "valueType": {
+                              "type": "string",
+                              "enum": [
+                                "amount",
+                                "score"
+                              ]
+                            },
+                            "categories": {
+                              "type": "array",
+                              "items": {
+                                "type": "object",
+                                "properties": {
+                                  "label": {
+                                    "type": "string"
+                                  },
+                                  "value": {
+                                    "type": "number"
+                                  }
+                                },
+                                "required": [
+                                  "label",
+                                  "value"
+                                ],
+                                "additionalProperties": false
+                              }
+                            }
+                          },
+                          "required": [
+                            "key",
+                            "kind",
+                            "categories"
+                          ],
+                          "additionalProperties": false
+                        },
+                        {
+                          "type": "object",
+                          "properties": {
+                            "key": {
+                              "type": "string"
+                            },
+                            "unit": {
+                              "type": [
+                                "string",
+                                "null"
+                              ]
+                            },
+                            "kind": {
+                              "type": "string",
+                              "const": "histogram"
+                            },
+                            "edges": {
+                              "type": "array",
+                              "items": {
+                                "type": "number"
+                              }
+                            },
+                            "values": {
+                              "type": "array",
+                              "items": {
+                                "type": "number"
+                              }
+                            }
+                          },
+                          "required": [
+                            "key",
+                            "kind",
+                            "edges",
+                            "values"
+                          ],
+                          "additionalProperties": false
+                        }
+                      ]
+                    }
+                  }
+                },
+                "required": [
+                  "items"
+                ],
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "作成した",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DistributionList"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "要求を読めない",
+            "x-mmt-error-codes": [
+              "invalid_json"
+            ],
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorBody"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "認証されていない",
+            "x-mmt-error-codes": [
+              "authentication_required",
+              "invalid_token",
+              "basic_auth_unsupported",
+              "identity_sync_required"
+            ],
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorBody"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "権限がない",
+            "x-mmt-error-codes": [
+              "password_change_required",
+              "invalid_origin",
+              "scope_required",
+              "project_forbidden",
+              "job_token_forbidden"
+            ],
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorBody"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "見つからない（他Projectのものを含む）",
+            "x-mmt-error-codes": [
+              "not_found",
+              "project_archived"
+            ],
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorBody"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "現在の状態と衝突する",
+            "x-mmt-error-codes": [
+              "distribution_conflict",
+              "already_exists"
+            ],
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorBody"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "大きすぎる",
+            "x-mmt-error-codes": [
+              "body_too_large"
+            ],
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorBody"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "入力が不正",
+            "x-mmt-error-codes": [
+              "distribution_invalid",
+              "distribution_duplicate_item",
+              "invalid_request",
+              "invalid_reference"
+            ],
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorBody"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "一時的に処理できない",
+            "x-mmt-error-codes": [
+              "oidc_unavailable",
+              "internal_error"
+            ],
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorBody"
+                }
+              }
+            }
+          }
+        }
+      },
+      "get": {
+        "operationId": "getProjectsByPDatasetsByIdVersionsByVDistributions",
+        "tags": [
+          "distributions"
+        ],
+        "summary": "DatasetVersionの分布（key順）",
+        "security": [
+          {
+            "sessionCookie": []
+          },
+          {
+            "bearerToken": [
+              "read"
+            ]
+          }
+        ],
+        "x-mmt-access": {
+          "kind": "project",
+          "role": "viewer",
+          "scope": "read"
+        },
+        "x-mmt-job-token": "read",
+        "parameters": [
+          {
+            "name": "p",
+            "in": "path",
+            "required": true,
+            "description": "Project ID",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "description": "対象のID",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "v",
+            "in": "path",
+            "required": true,
+            "description": "バージョンまたは保存ビューのID",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DistributionList"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "認証されていない",
+            "x-mmt-error-codes": [
+              "authentication_required",
+              "invalid_token",
+              "basic_auth_unsupported",
+              "identity_sync_required"
+            ],
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorBody"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "権限がない",
+            "x-mmt-error-codes": [
+              "password_change_required",
+              "scope_required",
+              "project_forbidden"
+            ],
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorBody"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "見つからない（他Projectのものを含む）",
+            "x-mmt-error-codes": [
+              "not_found",
+              "project_archived"
+            ],
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorBody"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "入力が不正",
+            "x-mmt-error-codes": [
+              "invalid_request"
+            ],
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorBody"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "一時的に処理できない",
+            "x-mmt-error-codes": [
+              "oidc_unavailable",
+              "internal_error"
+            ],
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorBody"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/projects/{p}/datasets/{id}/versions/{v}/distributions/{distributionId}": {
+      "delete": {
+        "operationId": "deleteProjectsByPDatasetsByIdVersionsByVDistributionsByDistributionId",
+        "tags": [
+          "distributions"
+        ],
+        "summary": "DatasetVersionの分布を削除（監査ログに残す）",
+        "security": [
+          {
+            "sessionCookie": []
+          },
+          {
+            "bearerToken": [
+              "registry:write"
+            ]
+          }
+        ],
+        "x-mmt-access": {
+          "kind": "project",
+          "role": "editor",
+          "scope": "registry:write"
+        },
+        "x-mmt-job-token": "forbidden",
+        "parameters": [
+          {
+            "name": "p",
+            "in": "path",
+            "required": true,
+            "description": "Project ID",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "description": "対象のID",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "v",
+            "in": "path",
+            "required": true,
+            "description": "バージョンまたは保存ビューのID",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "distributionId",
+            "in": "path",
+            "required": true,
+            "description": "Distribution ID",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "本文なし"
+          },
+          "401": {
+            "description": "認証されていない",
+            "x-mmt-error-codes": [
+              "authentication_required",
+              "invalid_token",
+              "basic_auth_unsupported",
+              "identity_sync_required"
+            ],
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorBody"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "権限がない",
+            "x-mmt-error-codes": [
+              "password_change_required",
+              "invalid_origin",
+              "scope_required",
+              "project_forbidden",
+              "job_token_forbidden"
+            ],
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorBody"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "見つからない（他Projectのものを含む）",
+            "x-mmt-error-codes": [
+              "not_found",
+              "project_archived"
+            ],
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorBody"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "現在の状態と衝突する",
+            "x-mmt-error-codes": [
+              "already_exists"
+            ],
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorBody"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "入力が不正",
+            "x-mmt-error-codes": [
+              "invalid_request",
+              "invalid_reference"
+            ],
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorBody"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "一時的に処理できない",
+            "x-mmt-error-codes": [
+              "oidc_unavailable",
+              "internal_error"
+            ],
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorBody"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/projects/{p}/distributions/keys": {
+      "post": {
+        "operationId": "postProjectsByPDistributionsKeys",
+        "tags": [
+          "distributions"
+        ],
+        "summary": "対象（Run・DatasetVersion）の分布のkeyと種類",
+        "security": [
+          {
+            "sessionCookie": []
+          },
+          {
+            "bearerToken": [
+              "read"
+            ]
+          }
+        ],
+        "x-mmt-access": {
+          "kind": "project",
+          "role": "viewer",
+          "scope": "read"
+        },
+        "x-mmt-job-token": "read",
+        "parameters": [
+          {
+            "name": "p",
+            "in": "path",
+            "required": true,
+            "description": "Project ID",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "runIds": {
+                    "minItems": 1,
+                    "maxItems": 200,
+                    "type": "array",
+                    "items": {
+                      "type": "string",
+                      "format": "uuid"
+                    }
+                  },
+                  "search": {
+                    "type": "object",
+                    "properties": {
+                      "experimentIds": {
+                        "default": [],
+                        "maxItems": 100,
+                        "type": "array",
+                        "items": {
+                          "type": "string",
+                          "format": "uuid"
+                        }
+                      },
+                      "filter": {
+                        "default": "",
+                        "type": "string",
+                        "maxLength": 2000
+                      },
+                      "orderBy": {
+                        "default": [],
+                        "maxItems": 5,
+                        "type": "array",
+                        "items": {
+                          "type": "string",
+                          "maxLength": 500
+                        }
+                      },
+                      "kinds": {
+                        "default": [],
+                        "maxItems": 100,
+                        "type": "array",
+                        "items": {
+                          "type": "string",
+                          "enum": [
+                            "inference",
+                            "evaluation",
+                            "training",
+                            "finetuning",
+                            "processing"
+                          ]
+                        }
+                      },
+                      "statuses": {
+                        "default": [],
+                        "maxItems": 100,
+                        "type": "array",
+                        "items": {
+                          "type": "string",
+                          "enum": [
+                            "queued",
+                            "running",
+                            "finished",
+                            "failed",
+                            "canceled"
+                          ]
+                        }
+                      },
+                      "modelVersionIds": {
+                        "default": [],
+                        "maxItems": 100,
+                        "type": "array",
+                        "items": {
+                          "type": "string",
+                          "format": "uuid"
+                        }
+                      },
+                      "inputDatasetVersionIds": {
+                        "default": [],
+                        "maxItems": 100,
+                        "type": "array",
+                        "items": {
+                          "type": "string",
+                          "format": "uuid"
+                        }
+                      },
+                      "parentRunId": {
+                        "default": null,
+                        "anyOf": [
+                          {
+                            "type": "string",
+                            "format": "uuid"
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
+                      },
+                      "name": {
+                        "anyOf": [
+                          {
+                            "type": "string",
+                            "maxLength": 200
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
+                      }
+                    },
+                    "additionalProperties": false
+                  },
+                  "datasetVersionIds": {
+                    "minItems": 1,
+                    "maxItems": 200,
+                    "type": "array",
+                    "items": {
+                      "type": "string",
+                      "format": "uuid"
+                    }
+                  }
+                },
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DistributionKeyList"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "要求を読めない",
+            "x-mmt-error-codes": [
+              "invalid_json"
+            ],
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorBody"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "認証されていない",
+            "x-mmt-error-codes": [
+              "authentication_required",
+              "invalid_token",
+              "basic_auth_unsupported",
+              "identity_sync_required"
+            ],
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorBody"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "権限がない",
+            "x-mmt-error-codes": [
+              "password_change_required",
+              "invalid_origin",
+              "scope_required",
+              "project_forbidden"
+            ],
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorBody"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "見つからない（他Projectのものを含む）",
+            "x-mmt-error-codes": [
+              "not_found",
+              "project_archived"
+            ],
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorBody"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "現在の状態と衝突する",
+            "x-mmt-error-codes": [
+              "already_exists"
+            ],
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorBody"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "大きすぎる",
+            "x-mmt-error-codes": [
+              "body_too_large"
+            ],
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorBody"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "入力が不正",
+            "x-mmt-error-codes": [
+              "too_many_runs",
+              "invalid_request",
+              "invalid_reference"
+            ],
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorBody"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "一時的に処理できない",
+            "x-mmt-error-codes": [
+              "oidc_unavailable",
+              "internal_error"
+            ],
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorBody"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/projects/{p}/distributions/query": {
+      "post": {
+        "operationId": "postProjectsByPDistributionsQuery",
+        "tags": [
+          "distributions"
+        ],
+        "summary": "1つのkeyの分布を対象ごとに、または合計・平均で",
+        "security": [
+          {
+            "sessionCookie": []
+          },
+          {
+            "bearerToken": [
+              "read"
+            ]
+          }
+        ],
+        "x-mmt-access": {
+          "kind": "project",
+          "role": "viewer",
+          "scope": "read"
+        },
+        "x-mmt-job-token": "read",
+        "parameters": [
+          {
+            "name": "p",
+            "in": "path",
+            "required": true,
+            "description": "Project ID",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "runIds": {
+                    "minItems": 1,
+                    "maxItems": 200,
+                    "type": "array",
+                    "items": {
+                      "type": "string",
+                      "format": "uuid"
+                    }
+                  },
+                  "search": {
+                    "type": "object",
+                    "properties": {
+                      "experimentIds": {
+                        "default": [],
+                        "maxItems": 100,
+                        "type": "array",
+                        "items": {
+                          "type": "string",
+                          "format": "uuid"
+                        }
+                      },
+                      "filter": {
+                        "default": "",
+                        "type": "string",
+                        "maxLength": 2000
+                      },
+                      "orderBy": {
+                        "default": [],
+                        "maxItems": 5,
+                        "type": "array",
+                        "items": {
+                          "type": "string",
+                          "maxLength": 500
+                        }
+                      },
+                      "kinds": {
+                        "default": [],
+                        "maxItems": 100,
+                        "type": "array",
+                        "items": {
+                          "type": "string",
+                          "enum": [
+                            "inference",
+                            "evaluation",
+                            "training",
+                            "finetuning",
+                            "processing"
+                          ]
+                        }
+                      },
+                      "statuses": {
+                        "default": [],
+                        "maxItems": 100,
+                        "type": "array",
+                        "items": {
+                          "type": "string",
+                          "enum": [
+                            "queued",
+                            "running",
+                            "finished",
+                            "failed",
+                            "canceled"
+                          ]
+                        }
+                      },
+                      "modelVersionIds": {
+                        "default": [],
+                        "maxItems": 100,
+                        "type": "array",
+                        "items": {
+                          "type": "string",
+                          "format": "uuid"
+                        }
+                      },
+                      "inputDatasetVersionIds": {
+                        "default": [],
+                        "maxItems": 100,
+                        "type": "array",
+                        "items": {
+                          "type": "string",
+                          "format": "uuid"
+                        }
+                      },
+                      "parentRunId": {
+                        "default": null,
+                        "anyOf": [
+                          {
+                            "type": "string",
+                            "format": "uuid"
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
+                      },
+                      "name": {
+                        "anyOf": [
+                          {
+                            "type": "string",
+                            "maxLength": 200
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
+                      }
+                    },
+                    "additionalProperties": false
+                  },
+                  "datasetVersionIds": {
+                    "minItems": 1,
+                    "maxItems": 200,
+                    "type": "array",
+                    "items": {
+                      "type": "string",
+                      "format": "uuid"
+                    }
+                  },
+                  "key": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 250
+                  },
+                  "step": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 9007199254740991
+                  },
+                  "combine": {
+                    "type": "string",
+                    "enum": [
+                      "none",
+                      "sum",
+                      "mean"
+                    ]
+                  },
+                  "groupBy": {
+                    "type": "object",
+                    "properties": {
+                      "kind": {
+                        "type": "string",
+                        "enum": [
+                          "tag",
+                          "param",
+                          "experiment"
+                        ]
+                      },
+                      "key": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 200
+                      }
+                    },
+                    "required": [
+                      "kind"
+                    ],
+                    "additionalProperties": false
+                  }
+                },
+                "required": [
+                  "key",
+                  "combine"
+                ],
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DistributionQueryResult"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "要求を読めない",
+            "x-mmt-error-codes": [
+              "invalid_json"
+            ],
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorBody"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "認証されていない",
+            "x-mmt-error-codes": [
+              "authentication_required",
+              "invalid_token",
+              "basic_auth_unsupported",
+              "identity_sync_required"
+            ],
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorBody"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "権限がない",
+            "x-mmt-error-codes": [
+              "password_change_required",
+              "invalid_origin",
+              "scope_required",
+              "project_forbidden"
+            ],
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorBody"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "見つからない（他Projectのものを含む）",
+            "x-mmt-error-codes": [
+              "not_found",
+              "project_archived"
+            ],
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorBody"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "現在の状態と衝突する",
+            "x-mmt-error-codes": [
+              "already_exists"
+            ],
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorBody"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "大きすぎる",
+            "x-mmt-error-codes": [
+              "body_too_large"
+            ],
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorBody"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "入力が不正",
+            "x-mmt-error-codes": [
+              "too_many_runs",
+              "too_many_groups",
+              "distribution_not_additive",
+              "invalid_request",
+              "invalid_reference"
+            ],
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorBody"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "一時的に処理できない",
+            "x-mmt-error-codes": [
+              "oidc_unavailable",
+              "internal_error"
+            ],
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorBody"
+                }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {
@@ -55677,6 +57656,10 @@
               "too_many_groups",
               "too_many_points",
               "series_query_timeout",
+              "distribution_invalid",
+              "distribution_conflict",
+              "distribution_duplicate_item",
+              "distribution_not_additive",
               "target_metric_required",
               "artifact_content_not_found",
               "artifact_hash_mismatch",
@@ -57208,74 +59191,14 @@
         "additionalProperties": false
       },
       "ChartPanelConfig": {
-        "type": "object",
-        "properties": {
-          "id": {
-            "type": "string"
+        "oneOf": [
+          {
+            "$ref": "#/components/schemas/LineChartPanelConfig"
           },
-          "title": {
-            "type": "string"
-          },
-          "metricKeys": {
-            "type": "array",
-            "items": {
-              "type": "string"
-            }
-          },
-          "xAxis": {
-            "$ref": "#/components/schemas/ChartXAxis"
-          },
-          "yScale": {
-            "type": "string",
-            "enum": [
-              "linear",
-              "log"
-            ]
-          },
-          "smoothing": {
-            "$ref": "#/components/schemas/ChartSmoothing"
-          },
-          "showRange": {
-            "type": "boolean"
-          },
-          "groupBy": {
-            "$ref": "#/components/schemas/RunGroupBy"
-          },
-          "layout": {
-            "type": "object",
-            "properties": {
-              "x": {
-                "type": "number"
-              },
-              "y": {
-                "type": "number"
-              },
-              "w": {
-                "type": "number"
-              },
-              "h": {
-                "type": "number"
-              }
-            },
-            "required": [
-              "x",
-              "y",
-              "w",
-              "h"
-            ],
-            "additionalProperties": false
+          {
+            "$ref": "#/components/schemas/DistributionChartPanelConfig"
           }
-        },
-        "required": [
-          "id",
-          "metricKeys",
-          "xAxis",
-          "yScale",
-          "smoothing",
-          "showRange",
-          "layout"
-        ],
-        "additionalProperties": false
+        ]
       },
       "ChartPanelLayout": {
         "type": "object",
@@ -57624,6 +59547,90 @@
           "version"
         ],
         "additionalProperties": false
+      },
+      "CombinedDistributionContent": {
+        "oneOf": [
+          {
+            "type": "object",
+            "properties": {
+              "kind": {
+                "type": "string",
+                "const": "categorical"
+              },
+              "valueType": {
+                "type": "string",
+                "enum": [
+                  "amount",
+                  "score"
+                ]
+              },
+              "categories": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "label": {
+                      "type": "string"
+                    },
+                    "value": {
+                      "type": "number"
+                    },
+                    "sourceCount": {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
+                    }
+                  },
+                  "required": [
+                    "label",
+                    "value",
+                    "sourceCount"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            },
+            "required": [
+              "kind",
+              "valueType",
+              "categories"
+            ],
+            "additionalProperties": false
+          },
+          {
+            "type": "object",
+            "properties": {
+              "kind": {
+                "type": "string",
+                "const": "histogram"
+              },
+              "edges": {
+                "type": "array",
+                "items": {
+                  "type": "number"
+                }
+              },
+              "values": {
+                "type": "array",
+                "items": {
+                  "type": "number"
+                }
+              },
+              "sourceCount": {
+                "type": "integer",
+                "minimum": -9007199254740991,
+                "maximum": 9007199254740991
+              }
+            },
+            "required": [
+              "kind",
+              "edges",
+              "values",
+              "sourceCount"
+            ],
+            "additionalProperties": false
+          }
+        ]
       },
       "Comment": {
         "type": "object",
@@ -58968,6 +60975,664 @@
           "truncated"
         ],
         "additionalProperties": false
+      },
+      "Distribution": {
+        "oneOf": [
+          {
+            "type": "object",
+            "properties": {
+              "kind": {
+                "type": "string",
+                "const": "categorical"
+              },
+              "valueType": {
+                "type": "string",
+                "enum": [
+                  "amount",
+                  "score"
+                ]
+              },
+              "categories": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "label": {
+                      "type": "string"
+                    },
+                    "value": {
+                      "type": "number"
+                    }
+                  },
+                  "required": [
+                    "label",
+                    "value"
+                  ],
+                  "additionalProperties": false
+                }
+              },
+              "id": {
+                "type": "string",
+                "format": "uuid"
+              },
+              "projectId": {
+                "type": "string",
+                "format": "uuid"
+              },
+              "key": {
+                "type": "string"
+              },
+              "unit": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "source": {
+                "$ref": "#/components/schemas/DistributionSource"
+              },
+              "timestamp": {
+                "type": "string",
+                "format": "date-time"
+              },
+              "createdAt": {
+                "type": "string",
+                "format": "date-time"
+              }
+            },
+            "required": [
+              "kind",
+              "valueType",
+              "categories",
+              "id",
+              "projectId",
+              "key",
+              "unit",
+              "source",
+              "timestamp",
+              "createdAt"
+            ],
+            "additionalProperties": false
+          },
+          {
+            "type": "object",
+            "properties": {
+              "kind": {
+                "type": "string",
+                "const": "histogram"
+              },
+              "edges": {
+                "type": "array",
+                "items": {
+                  "type": "number"
+                }
+              },
+              "values": {
+                "type": "array",
+                "items": {
+                  "type": "number"
+                }
+              },
+              "id": {
+                "type": "string",
+                "format": "uuid"
+              },
+              "projectId": {
+                "type": "string",
+                "format": "uuid"
+              },
+              "key": {
+                "type": "string"
+              },
+              "unit": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "source": {
+                "$ref": "#/components/schemas/DistributionSource"
+              },
+              "timestamp": {
+                "type": "string",
+                "format": "date-time"
+              },
+              "createdAt": {
+                "type": "string",
+                "format": "date-time"
+              }
+            },
+            "required": [
+              "kind",
+              "edges",
+              "values",
+              "id",
+              "projectId",
+              "key",
+              "unit",
+              "source",
+              "timestamp",
+              "createdAt"
+            ],
+            "additionalProperties": false
+          }
+        ]
+      },
+      "DistributionChartPanelConfig": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "kind": {
+            "type": "string",
+            "const": "distribution"
+          },
+          "title": {
+            "type": "string"
+          },
+          "distributionKey": {
+            "type": "string"
+          },
+          "display": {
+            "type": "string",
+            "enum": [
+              "bars",
+              "lines"
+            ]
+          },
+          "xAxis": {
+            "type": "string",
+            "enum": [
+              "step",
+              "wall_time"
+            ]
+          },
+          "combine": {
+            "type": "string",
+            "enum": [
+              "none",
+              "sum",
+              "mean"
+            ]
+          },
+          "valueMode": {
+            "type": "string",
+            "enum": [
+              "value",
+              "share"
+            ]
+          },
+          "sort": {
+            "type": "string",
+            "enum": [
+              "value_desc",
+              "value_asc",
+              "label"
+            ]
+          },
+          "maxCategories": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
+          },
+          "groupBy": {
+            "$ref": "#/components/schemas/RunGroupBy"
+          },
+          "layout": {
+            "type": "object",
+            "properties": {
+              "x": {
+                "type": "number"
+              },
+              "y": {
+                "type": "number"
+              },
+              "w": {
+                "type": "number"
+              },
+              "h": {
+                "type": "number"
+              }
+            },
+            "required": [
+              "x",
+              "y",
+              "w",
+              "h"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "required": [
+          "id",
+          "kind",
+          "distributionKey",
+          "display",
+          "xAxis",
+          "combine",
+          "valueMode",
+          "sort",
+          "maxCategories",
+          "layout"
+        ],
+        "additionalProperties": false
+      },
+      "DistributionContent": {
+        "oneOf": [
+          {
+            "type": "object",
+            "properties": {
+              "kind": {
+                "type": "string",
+                "const": "categorical"
+              },
+              "valueType": {
+                "type": "string",
+                "enum": [
+                  "amount",
+                  "score"
+                ]
+              },
+              "categories": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "label": {
+                      "type": "string"
+                    },
+                    "value": {
+                      "type": "number"
+                    }
+                  },
+                  "required": [
+                    "label",
+                    "value"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            },
+            "required": [
+              "kind",
+              "valueType",
+              "categories"
+            ],
+            "additionalProperties": false
+          },
+          {
+            "type": "object",
+            "properties": {
+              "kind": {
+                "type": "string",
+                "const": "histogram"
+              },
+              "edges": {
+                "type": "array",
+                "items": {
+                  "type": "number"
+                }
+              },
+              "values": {
+                "type": "array",
+                "items": {
+                  "type": "number"
+                }
+              }
+            },
+            "required": [
+              "kind",
+              "edges",
+              "values"
+            ],
+            "additionalProperties": false
+          }
+        ]
+      },
+      "DistributionHistory": {
+        "type": "object",
+        "properties": {
+          "key": {
+            "type": "string"
+          },
+          "kind": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "categorical",
+                  "histogram"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "unit": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "points": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "step": {
+                  "type": "integer",
+                  "minimum": -9007199254740991,
+                  "maximum": 9007199254740991
+                },
+                "timestamp": {
+                  "type": "string",
+                  "format": "date-time"
+                },
+                "content": {
+                  "$ref": "#/components/schemas/DistributionContent"
+                }
+              },
+              "required": [
+                "step",
+                "timestamp",
+                "content"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "sampled": {
+            "type": "boolean"
+          },
+          "totalSteps": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
+          }
+        },
+        "required": [
+          "key",
+          "kind",
+          "unit",
+          "points",
+          "sampled",
+          "totalSteps"
+        ],
+        "additionalProperties": false
+      },
+      "DistributionKeyList": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/DistributionKeySummary"
+            }
+          }
+        },
+        "required": [
+          "items"
+        ],
+        "additionalProperties": false
+      },
+      "DistributionKeySummary": {
+        "type": "object",
+        "properties": {
+          "key": {
+            "type": "string"
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "categorical",
+              "histogram"
+            ]
+          },
+          "unit": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "valueType": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "amount",
+                  "score"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "sourceCount": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
+          },
+          "maxStep": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "minimum": -9007199254740991,
+                "maximum": 9007199254740991
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "key",
+          "kind",
+          "unit",
+          "valueType",
+          "sourceCount",
+          "maxStep"
+        ],
+        "additionalProperties": false
+      },
+      "DistributionList": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Distribution"
+            }
+          }
+        },
+        "required": [
+          "items"
+        ],
+        "additionalProperties": false
+      },
+      "DistributionQueryResult": {
+        "type": "object",
+        "properties": {
+          "key": {
+            "type": "string"
+          },
+          "kind": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "categorical",
+                  "histogram"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "unit": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "unitsDiffer": {
+            "type": "boolean"
+          },
+          "sources": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "sourceId": {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                "step": {
+                  "anyOf": [
+                    {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "timestamp": {
+                  "type": "string",
+                  "format": "date-time"
+                },
+                "content": {
+                  "$ref": "#/components/schemas/DistributionContent"
+                }
+              },
+              "required": [
+                "sourceId",
+                "step",
+                "timestamp",
+                "content"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "groups": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "groupKey": {
+                  "type": "string"
+                },
+                "label": {
+                  "type": "string"
+                },
+                "sourceIds": {
+                  "type": "array",
+                  "items": {
+                    "type": "string",
+                    "format": "uuid"
+                  }
+                },
+                "content": {
+                  "$ref": "#/components/schemas/CombinedDistributionContent"
+                }
+              },
+              "required": [
+                "groupKey",
+                "label",
+                "sourceIds",
+                "content"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "excluded": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "sourceId": {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                "reason": {
+                  "type": "string",
+                  "enum": [
+                    "missing",
+                    "kind_mismatch",
+                    "value_type_mismatch",
+                    "edges_mismatch"
+                  ]
+                }
+              },
+              "required": [
+                "sourceId",
+                "reason"
+              ],
+              "additionalProperties": false
+            }
+          }
+        },
+        "required": [
+          "key",
+          "kind",
+          "unit",
+          "unitsDiffer",
+          "sources",
+          "groups",
+          "excluded"
+        ],
+        "additionalProperties": false
+      },
+      "DistributionSource": {
+        "oneOf": [
+          {
+            "type": "object",
+            "properties": {
+              "kind": {
+                "type": "string",
+                "const": "run"
+              },
+              "runId": {
+                "type": "string",
+                "format": "uuid"
+              },
+              "step": {
+                "type": "integer",
+                "minimum": -9007199254740991,
+                "maximum": 9007199254740991
+              }
+            },
+            "required": [
+              "kind",
+              "runId",
+              "step"
+            ],
+            "additionalProperties": false
+          },
+          {
+            "type": "object",
+            "properties": {
+              "kind": {
+                "type": "string",
+                "const": "dataset_version"
+              },
+              "datasetVersionId": {
+                "type": "string",
+                "format": "uuid"
+              }
+            },
+            "required": [
+              "kind",
+              "datasetVersionId"
+            ],
+            "additionalProperties": false
+          }
+        ]
       },
       "EvaluationComparison": {
         "type": "object",
@@ -61347,6 +64012,81 @@
         },
         "required": [
           "items"
+        ],
+        "additionalProperties": false
+      },
+      "LineChartPanelConfig": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "kind": {
+            "type": "string",
+            "const": "line"
+          },
+          "title": {
+            "type": "string"
+          },
+          "metricKeys": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "xAxis": {
+            "$ref": "#/components/schemas/ChartXAxis"
+          },
+          "yScale": {
+            "type": "string",
+            "enum": [
+              "linear",
+              "log"
+            ]
+          },
+          "smoothing": {
+            "$ref": "#/components/schemas/ChartSmoothing"
+          },
+          "showRange": {
+            "type": "boolean"
+          },
+          "groupBy": {
+            "$ref": "#/components/schemas/RunGroupBy"
+          },
+          "layout": {
+            "type": "object",
+            "properties": {
+              "x": {
+                "type": "number"
+              },
+              "y": {
+                "type": "number"
+              },
+              "w": {
+                "type": "number"
+              },
+              "h": {
+                "type": "number"
+              }
+            },
+            "required": [
+              "x",
+              "y",
+              "w",
+              "h"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "required": [
+          "id",
+          "kind",
+          "metricKeys",
+          "xAxis",
+          "yScale",
+          "smoothing",
+          "showRange",
+          "layout"
         ],
         "additionalProperties": false
       },
@@ -64745,6 +67485,12 @@
                     "items": {
                       "$ref": "#/components/schemas/MetricGroup"
                     }
+                  },
+                  "distribution": {
+                    "$ref": "#/components/schemas/DistributionQueryResult"
+                  },
+                  "distributionHistory": {
+                    "$ref": "#/components/schemas/DistributionHistory"
                   }
                 },
                 "required": [

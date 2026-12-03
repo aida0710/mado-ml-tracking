@@ -33,19 +33,20 @@ export async function countDatasetVersionReferences(
   ))!;
 }
 
-/** バージョンとそのファイル一覧を消す。何も参照していないことは呼び出し側が確かめ済み。 */
-export async function deleteDatasetVersionWithFiles(
+/**
+ * バージョンと、そのファイル一覧・分布を消す。分布はバージョンの中身の説明なので一緒に消える。
+ * 何も参照していないことは呼び出し側が確かめ済み。
+ */
+export async function deleteDatasetVersionWithFilesAndDistributions(
   connection: Connection,
   version: { projectId: string; id: string },
 ): Promise<void> {
-  await connection.query('DELETE FROM dataset_version_files WHERE project_id=$1 AND dataset_version_id=$2', [
-    version.projectId,
-    version.id,
-  ]);
-  await connection.query(
-    'DELETE FROM dataset_version_reference_files WHERE project_id=$1 AND dataset_version_id=$2',
-    [version.projectId, version.id],
-  );
+  for (const table of ['dataset_version_files', 'dataset_version_reference_files', 'distributions'])
+    // 表の名前はこの関数の定数で、リクエストの入力ではない。
+    await connection.query(`DELETE FROM ${table} WHERE project_id=$1 AND dataset_version_id=$2`, [
+      version.projectId,
+      version.id,
+    ]);
   await connection.query('DELETE FROM dataset_versions WHERE project_id=$1 AND id=$2', [
     version.projectId,
     version.id,

@@ -95,3 +95,16 @@ export async function findArtifactUploadRunId(
   );
   return found?.runId ?? null;
 }
+
+/** 登録したときの生成元Run。後から追記した来歴（lineage_relation_additions）は含めない。 */
+export async function findDatasetVersionSourceRunId(
+  connection: Connection,
+  version: { projectId: string; datasetId: string; id: string },
+): Promise<string | null> {
+  const found = await first<{ sourceRunId: string | null }>(
+    connection,
+    'SELECT source_run_id FROM dataset_versions WHERE id=$1 AND dataset_id=$2 AND project_id=$3',
+    [version.id, version.datasetId, version.projectId],
+  );
+  return found?.sourceRunId ?? null;
+}

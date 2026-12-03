@@ -1,4 +1,9 @@
-import { SAVED_VIEW_MAX_COLUMNS, SAVED_VIEW_STATE_MAX_BYTES } from '@mmt/contracts';
+import {
+  DISTRIBUTION_PANEL_DEFAULT_MAX_CATEGORIES,
+  DISTRIBUTION_PANEL_MAX_CATEGORIES,
+  SAVED_VIEW_MAX_COLUMNS,
+  SAVED_VIEW_STATE_MAX_BYTES,
+} from '@mmt/contracts';
 import { describe, expect, it } from 'vitest';
 import { DomainError } from './errors.js';
 import { savedViewCreateSchema, validateSavedViewState } from './savedViewValidation.js';
@@ -6,6 +11,7 @@ import { savedViewCreateSchema, validateSavedViewState } from './savedViewValida
 function panel(overrides: Record<string, unknown> = {}) {
   return {
     id: 'loss',
+    kind: 'line',
     metricKeys: ['loss'],
     xAxis: { kind: 'step' },
     yScale: 'linear',
@@ -96,6 +102,58 @@ describe('保存ビューの状態の検証', () => {
       rejectionCode(layout([panel({ xAxis: { kind: 'metric', metricKey: 'epoch' } })])),
     ).toBeUndefined();
     expect(rejectionCode(layout([panel({ unknownField: true })]))).toBe('invalid_request');
+  });
+
+  it('分布のパネルは、keyと本数の上限、groupByは合計・平均のときだけを受け付ける', () => {
+    const distributionPanel = (overrides: Record<string, unknown> = {}) => ({
+      id: 'language-hours',
+      kind: 'distribution',
+      distributionKey: 'language_hours',
+      display: 'bars',
+      xAxis: 'step',
+      combine: 'sum',
+      valueMode: 'share',
+      sort: 'value_desc',
+      maxCategories: DISTRIBUTION_PANEL_DEFAULT_MAX_CATEGORIES,
+      groupBy: { kind: 'tag', key: 'dataset' },
+      layout: { x: 6, y: 0, w: 6, h: 4 },
+      ...overrides,
+    });
+    const layout = (panels: unknown[]) => state({ chartPanels: { version: 1, columns: 12, panels } });
+    expect(validateSavedViewState(layout([panel(), distributionPanel()])).chartPanels.panels).toEqual([
+      panel(),
+      distributionPanel(),
+    ]);
+    expect(rejectionCode(layout([distributionPanel({ distributionKey: 'k'.repeat(250) })]))).toBeUndefined();
+    expect(rejectionCode(layout([distributionPanel({ maxCategories: 1 })]))).toBeUndefined();
+    expect(
+      rejectionCode(layout([distributionPanel({ maxCategories: DISTRIBUTION_PANEL_MAX_CATEGORIES })])),
+    ).toBeUndefined();
+    for (const invalid of [
+      { distributionKey: '' },
+      { distributionKey: 'k'.repeat(251) },
+      // 記録のkeyと同じく、制御文字・NUL・対になっていないサロゲートを含むkeyは拒む。
+      { distributionKey: 'line\nbreak' },
+      { distributionKey: 'a\u0000' },
+      { distributionKey: 'k\ud800' },
+      { maxCategories: 0 },
+      { maxCategories: DISTRIBUTION_PANEL_MAX_CATEGORIES + 1 },
+      { maxCategories: 1.5 },
+      { combine: 'none' },
+      { display: 'pie' },
+      { metricKeys: ['loss'] },
+    ])
+      expect(rejectionCode(layout([distributionPanel(invalid)])), JSON.stringify(invalid)).toBe(
+        'invalid_request',
+      );
+    expect(rejectionCode(layout([distributionPanel({ combine: 'none', groupBy: undefined })]))).toBeUndefined();
+  });
+
+  it('kindの無いパネル（081より前の形）は受け付けない', () => {
+    const { kind: _kind, ...withoutKind } = panel();
+    expect(
+      rejectionCode(state({ chartPanels: { version: 1, columns: 12, panels: [withoutKind] } })),
+    ).toBe('invalid_request');
   });
 
   it('64KiBを超える状態は拒否する', () => {

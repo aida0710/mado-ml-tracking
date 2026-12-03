@@ -2,11 +2,13 @@ import type { MiddlewareHandler } from 'hono';
 import type { JobTokenBinding } from '../auth/principal.js';
 import type { Database } from '../db/database.js';
 import { DomainError } from '../domain/errors.js';
+import { uuidSchema } from '../domain/validation.js';
 import { decodeArtifactLocation } from '../mlflow/artifacts/artifactPath.js';
 import { decodeMultipartDirectory } from '../mlflow/artifacts/multipartProtocol.js';
 import type { ArtifactLocation } from '../mlflow/artifacts/artifactTypes.js';
 import {
   findArtifactUploadRunId,
+  findDatasetVersionSourceRunId,
   findLoggedModelSourceRunId,
 } from '../repositories/jobTokenRepository.js';
 import type { ApiContext, ApiEnvironment } from './request.js';
@@ -72,6 +74,20 @@ const ownArtifactUpload = async (request: JobTokenRequest) =>
     }),
     request.job.runId,
   );
+// 前処理のJobは、自分のRunを生成元に登録したDatasetVersionにだけ、その統計（分布）を付けられる。
+// ガードは経路の検証より前に動くので、UUIDでないIDはDBへ渡す前に断る。
+const ownDatasetVersionInPath = async (request: JobTokenRequest) => {
+  const { d: datasetId, v: versionId } = request.params;
+  if (!uuidSchema.safeParse(datasetId).success || !uuidSchema.safeParse(versionId).success) return false;
+  return sameId(
+    await findDatasetVersionSourceRunId(request.database, {
+      projectId: request.projectId,
+      datasetId: datasetId!,
+      id: versionId!,
+    }),
+    request.job.runId,
+  );
+};
 const ownArtifactLocation = (decode: (encodedPath: string) => ArtifactLocation) => async (
   request: JobTokenRequest,
 ) => {
@@ -137,6 +153,7 @@ export const JOB_TOKEN_WRITE_RULES: readonly JobTokenRule[] = [
   { methods: ['POST'], route: `${NATIVE}/runs/:r/checkpoints`, allows: ownRunInPath },
   { methods: ['POST'], route: `${NATIVE}/runs/:r/training-data-stages`, allows: ownRunInPath },
   { methods: ['POST'], route: `${NATIVE}/runs/:r/media`, allows: ownRunInPath },
+  { methods: ['POST'], route: `${NATIVE}/runs/:r/distributions`, allows: ownRunInPath },
   { methods: ['POST'], route: `${NATIVE}/artifact-uploads`, allows: ownRunInBody('runId') },
   {
     methods: ['PUT'],
@@ -160,6 +177,11 @@ export const JOB_TOKEN_WRITE_RULES: readonly JobTokenRule[] = [
     methods: ['POST'],
     route: `${NATIVE}/datasets/:d/versions`,
     allows: ownRunInBody('sourceRunId'),
+  },
+  {
+    methods: ['POST'],
+    route: `${NATIVE}/datasets/:d/versions/:v/distributions`,
+    allows: ownDatasetVersionInPath,
   },
   ...MLFLOW_RUN_WRITES.map((action) => ({
     methods: ['POST'],
@@ -213,6 +235,9 @@ export const JOB_TOKEN_READ_RULES: readonly JobTokenRule[] = [
   { methods: ['GET', 'HEAD'], route: '/api/mlflow/projects/:p/*', allows: allowWithinProject },
   { methods: ['POST'], route: `${NATIVE}/runs/search`, allows: allowWithinProject },
   { methods: ['POST'], route: `${NATIVE}/media/compare`, allows: allowWithinProject },
+  // SDKはstepを省いた記録の既定のstepを、そのRunのkeyの最大のstepから決める。
+  { methods: ['POST'], route: `${NATIVE}/distributions/keys`, allows: allowWithinProject },
+  { methods: ['POST'], route: `${NATIVE}/distributions/query`, allows: allowWithinProject },
   { methods: ['POST'], route: `${MLFLOW}/runs/search`, allows: allowWithinProject },
   { methods: ['POST'], route: `${MLFLOW}/experiments/search`, allows: allowWithinProject },
   { methods: ['POST'], route: `${MLFLOW}/logged-models/search`, allows: allowWithinProject },

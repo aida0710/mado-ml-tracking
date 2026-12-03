@@ -19,6 +19,7 @@ const MEDIA = '66666666-6666-4666-8666-666666666666';
 
 const panel = {
   id: 'loss',
+  kind: 'line',
   metricKeys: ['loss'],
   xAxis: { kind: 'step' },
   yScale: 'linear',
@@ -55,6 +56,24 @@ describe('レポートのブロックの検証', () => {
   it('各種類のブロックを受け付ける', () => {
     acceptedBlock({ type: 'markdown', id: 'intro', text: '# 結果' });
     acceptedBlock({ type: 'chart', id: 'c', panel, runSet: { runIds: [RUN_A] }, mode: 'live' });
+    acceptedBlock({
+      type: 'chart',
+      id: 'd',
+      panel: {
+        id: 'language-hours',
+        kind: 'distribution',
+        distributionKey: 'language_hours',
+        display: 'lines',
+        xAxis: 'wall_time',
+        combine: 'none',
+        valueMode: 'value',
+        sort: 'label',
+        maxCategories: 20,
+        layout: { x: 0, y: 0, w: 12, h: 4 },
+      },
+      runSet: { runIds: [RUN_A] },
+      mode: 'snapshot',
+    });
     acceptedBlock({
       type: 'parallel_coordinates',
       id: 'p',

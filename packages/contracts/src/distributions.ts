@@ -99,6 +99,8 @@ export interface DistributionKeySummary {
   kind: DistributionKind;
   /** 最新の記録の単位。 */
   unit: string | null;
+  /** カテゴリなら最新の記録の値の意味。ヒストグラムはnull。画面は合計や割合を選べるかをこれで決める。 */
+  valueType: DistributionValueType | null;
   /** そのkeyとkindを持つRun・DatasetVersionの数。 */
   sourceCount: number;
   /** Runのときは対象の中での最大のstep。DatasetVersionはnull。SDKが次のstepを決めるのに使う。 */

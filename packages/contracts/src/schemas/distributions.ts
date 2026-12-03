@@ -69,6 +69,7 @@ export const distributionKeySummarySchema = namedContractSchema(
     key: z.string(),
     kind: distributionKindSchema,
     unit: z.string().nullable(),
+    valueType: distributionValueTypeSchema.nullable(),
     sourceCount: z.number().int(),
     maxStep: z.number().int().nullable(),
   }),

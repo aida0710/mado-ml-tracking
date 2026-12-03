@@ -1,6 +1,5 @@
 import {
   MAX_GROUPED_RUNS,
-  MAX_SERIES_GROUPS,
   type MetricGroup,
   type MetricGroupsResponse,
   type MetricSeries,
@@ -15,7 +14,6 @@ import {
   type MetricGroupsQuery,
   type MetricSeriesQuery,
 } from '../domain/metricSeries/metricSeriesValidation.js';
-import { groupRuns } from '../domain/metricSeries/runGrouping.js';
 import {
   assembleSeriesPoints,
   planSeriesBuckets,
@@ -27,12 +25,12 @@ import {
   isSeriesQueryTimeout,
   readGroupBuckets,
   readKeyExtents,
-  readRunGroupValues,
   readSeriesBuckets,
   readSeriesExtents,
   type MetricPointSelection,
 } from '../repositories/metricSeriesRepository.js';
 import { requireProject } from './accessService.js';
+import { assignRunGroups } from './runGroupAssignment.js';
 import type { RunSearchService } from './runSearchService.js';
 
 const seriesKey = (runId: string, name: string) => `${runId}\u0000${name}`;
@@ -124,21 +122,11 @@ export class MetricSeriesService {
       }));
     if (!runIds.length) return { groups: [] };
     return this.inSeriesSnapshot(async (connection) => {
-      const values = await readRunGroupValues(connection, {
+      const assignments = await assignRunGroups(connection, {
         projectId,
         runIds,
         groupBy: query.groupBy,
       });
-      requireAllRuns(runIds, values.map((value) => value.runId));
-      const valuesByRun = new Map(values.map((value) => [value.runId, value]));
-      const assignments = groupRuns(runIds.map((runId) => valuesByRun.get(runId)!));
-      if (assignments.length > MAX_SERIES_GROUPS)
-        throw new DomainError({
-          status: 422,
-          code: 'too_many_groups',
-          message: `more than ${MAX_SERIES_GROUPS} groups`,
-          details: { limit: MAX_SERIES_GROUPS },
-        });
       if (assignments.length * query.keys.length * query.maxPoints > MAX_RESPONSE_POINTS)
         throw new DomainError({
           status: 422,

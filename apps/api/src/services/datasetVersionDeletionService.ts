@@ -6,7 +6,7 @@ import type { RequestMetadata } from '../http/requestMetadata.js';
 import { writeAuditEvent } from '../repositories/auditRepository.js';
 import {
   countDatasetVersionReferences,
-  deleteDatasetVersionWithFiles,
+  deleteDatasetVersionWithFilesAndDistributions,
 } from '../repositories/datasetVersionDeletionRepository.js';
 import { requireProject } from './accessService.js';
 import {
@@ -64,7 +64,7 @@ export class DatasetVersionDeletionService {
         assertDatasetVersionUnused(
           await countDatasetVersionReferences(connection, { projectId, id: versionId }),
         );
-        await deleteDatasetVersionWithFiles(connection, { projectId, id: versionId });
+        await deleteDatasetVersionWithFilesAndDistributions(connection, { projectId, id: versionId });
         // 監査ログはすべてのイベントをずっと残し、URIには署名つきのクエリが付くことがあるので、
         // イベントにはURIを入れずにバージョンを書く。
         await writeAuditEvent(connection, {

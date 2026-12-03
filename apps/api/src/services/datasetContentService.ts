@@ -14,7 +14,7 @@ import type {
   DatasetVersionContentInput,
 } from '../domain/datasetContentValidation.js';
 import { DomainError, notFound } from '../domain/errors.js';
-import { findRun } from '../repositories/registryRepository.js';
+import { assertDatasetVersionInDataset, findRun } from '../repositories/registryRepository.js';
 import { requireProject } from './accessService.js';
 import {
   artifactTreeFromGroups,
@@ -142,7 +142,7 @@ export class DatasetContentService {
     request: DatasetVersionLocation & { query: DatasetFileListQuery },
   ): Promise<DatasetVersionFilePage> {
     await this.requireReadAccess(principal, request.projectId);
-    await this.requireVersion(request);
+    await assertDatasetVersionInDataset(this.database, { ...request, lock: false });
     const { query } = request;
     const prefix = directoryPrefix(query.prefix);
     const after = query.cursor ? decodeFileCursor(query.cursor) : null;
@@ -196,7 +196,7 @@ export class DatasetContentService {
     request: DatasetVersionLocation & { prefix: string },
   ): Promise<ArtifactTree> {
     await this.requireReadAccess(principal, request.projectId);
-    await this.requireVersion(request);
+    await assertDatasetVersionInDataset(this.database, { ...request, lock: false });
     const prefix = directoryPrefix(request.prefix);
     const groups = await rows<ArtifactTreeGroup>(
       this.database,
@@ -228,15 +228,6 @@ export class DatasetContentService {
     );
     if (!artifact) notFound('artifact');
     return artifact;
-  }
-
-  private async requireVersion(location: DatasetVersionLocation): Promise<void> {
-    const version = await first(
-      this.database,
-      'SELECT 1 FROM dataset_versions WHERE id=$1 AND dataset_id=$2 AND project_id=$3',
-      [location.versionId, location.datasetId, location.projectId],
-    );
-    if (!version) notFound('dataset version');
   }
 
   private async requireReadAccess(principal: Principal, projectId: string): Promise<void> {
