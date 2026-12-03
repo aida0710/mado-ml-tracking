@@ -34,6 +34,10 @@ export const datasetsText = localized({
   datasetTotalSize: '合計サイズ',
   datasetFilesReferenceOnly: 'このバージョンはURIで登録した参照で、ファイル一覧を持ちません。',
   datasetFileSelect: 'ファイルを選ぶとプレビューを表示します。',
+  datasetReferenceFilesHint: 'ほかの場所に置いたファイルの一覧です。プレビューはありません。',
+  datasetReferenceFilePath: 'バージョンの中のパス',
+  datasetReferenceFileLocation: '置き場所',
+  datasetReferenceFilesLoadMore: 'さらに読み込む',
   datasetVersionUriPlaceholder: 's3://bucket/path/ や https://example.com/data.tar、file:///data/corpus',
   datasetVersionUriHint:
     'データの置き場所です。s3://（バケットとキー、またはフォルダ）、https://（1つのファイル）、file://（実行先のコンピュータ上のパス）を使えます。',
@@ -100,6 +104,7 @@ export const datasetsTextTemplates = localized({
       ? `閉じても、保存済みの${stored}件はこのダイアログの「途中のフォルダのアップロード」に残り、あとで続きを送れます。`
       : ''),
   datasetContentArtifacts: (count: number, size: string) => `Artifact ${count}件 · ${size}`,
+  datasetContentReferenceFiles: (count: number, size: string) => `参照（URI） · ${count}件 · ${size}`,
   datasetArchiveMessage: (name: string) =>
     `「${name}」をアーカイブします。新しいRun・Task・自動実行ルール・フックの入力には選べなくなります。今あるバージョンとRunはそのまま残り、あとで解除できます。`,
   datasetUnarchiveMessage: (name: string) =>

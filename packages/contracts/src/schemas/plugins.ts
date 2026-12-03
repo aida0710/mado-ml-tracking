@@ -70,6 +70,8 @@ export const lineageGraphSchema = namedContractSchema(
         label: z.string(),
         status: z.string().optional(),
         sourceRunId: z.string().optional(),
+        projectId: z.string().optional(),
+        projectName: z.string().optional(),
       }),
     ),
     edges: z.array(

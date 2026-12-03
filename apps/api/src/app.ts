@@ -135,6 +135,9 @@ import { AutomationPendingSweeper } from './services/automationPendingSweeper.js
 import { RunNoteService } from './services/runNoteService.js';
 import { RunResumeService } from './services/runResumeService.js';
 import { RunSyncService } from './services/runSyncService.js';
+import { OpenLineageService } from './services/openLineageService.js';
+import { DatasetFileNameService } from './services/datasetFileNameService.js';
+import { ProjectDatasetShareService } from './services/projectDatasetShareService.js';
 import { CheckpointService } from './services/checkpointService.js';
 import { MediaTableService } from './services/mediaTableService.js';
 import { RunMediaService } from './services/runMediaService.js';
@@ -197,6 +200,8 @@ import { AliasProtectionService } from './services/aliasProtectionService.js';
 import { runNoteRoutes } from './routes/runNoteRoutes.js';
 import { runResumeRoutes } from './routes/runResumeRoutes.js';
 import { runSyncRoutes } from './routes/runSyncRoutes.js';
+import { openLineageRoutes } from './routes/openLineageRoutes.js';
+import { projectDatasetShareRoutes } from './routes/projectDatasetShareRoutes.js';
 import { checkpointRoutes } from './routes/checkpointRoutes.js';
 import { runMediaRoutes } from './routes/runMediaRoutes.js';
 import { commentRoutes } from './routes/commentRoutes.js';
@@ -246,6 +251,8 @@ export interface ApplicationOptions {
 const ARTIFACT_UPLOAD_PART_PATH = /\/artifact-uploads\/[^/]+\/parts\/[^/]+$/;
 const SYNC_BATCH_PATH = /^\/api\/projects\/[^/]+\/sync\/runs\/[^/]+\/batches$/;
 const DATASET_VERSION_CREATE_PATH = /^\/api\/projects\/[^/]+\/datasets\/[^/]+\/versions$/;
+// OpenLineageのイベントは出力のバージョンのファイルの一覧を持てるので、バージョンの作成と同じ上限にする。
+const OPENLINEAGE_LINEAGE_PATH = /^\/api\/projects\/[^/]+\/openlineage\/api\/v1\/lineage$/;
 
 export function createApplication(options: ApplicationOptions) {
   const { config, database } = options;
@@ -416,6 +423,11 @@ export function createApplication(options: ApplicationOptions) {
   const runNotes = new RunNoteService(database);
   const runResumes = new RunResumeService(database, runCompletion);
   const runSync = new RunSyncService(database, { runs, runCompletion });
+  const openLineage = new OpenLineageService(database, {
+    runs,
+    runCompletion,
+    dataCatalog: dataCatalogConnection,
+  });
   const commentTargets = createCommentTargetRegistry();
   commentTargets.registerCommentTarget('report', reportCommentTarget);
   const comments = new CommentService(database, commentTargets);
@@ -484,11 +496,13 @@ export function createApplication(options: ApplicationOptions) {
       (context.req.path.endsWith('/artifacts') || ARTIFACT_UPLOAD_PART_PATH.test(context.req.path));
     if (!isNativeArtifactUpload && !isMlflowArtifactUpload(context.req)) {
       const isSyncBatch = context.req.method === 'POST' && SYNC_BATCH_PATH.test(context.req.path);
-      const isDatasetVersionCreate =
-        context.req.method === 'POST' && DATASET_VERSION_CREATE_PATH.test(context.req.path);
+      const carriesDatasetFiles =
+        context.req.method === 'POST' &&
+        (DATASET_VERSION_CREATE_PATH.test(context.req.path) ||
+          OPENLINEAGE_LINEAGE_PATH.test(context.req.path));
       const maxSize = isSyncBatch
         ? SYNC_BATCH_MAX_BYTES
-        : isDatasetVersionCreate
+        : carriesDatasetFiles
           ? MAX_DATASET_VERSION_BODY_BYTES
           : MAX_JSON_BODY_BYTES;
       return bodyLimit({
@@ -593,6 +607,14 @@ export function createApplication(options: ApplicationOptions) {
   app.route('/api/projects', runNoteRoutes(runNotes));
   app.route('/api/projects', runResumeRoutes(runResumes));
   app.route('/api/projects', runSyncRoutes(runSync));
+  app.route('/api/projects', openLineageRoutes(openLineage));
+  app.route(
+    '/api/projects',
+    projectDatasetShareRoutes(
+      new ProjectDatasetShareService(database),
+      new DatasetFileNameService(database),
+    ),
+  );
   app.route('/api/projects', checkpointRoutes(checkpoints));
   app.route('/api/projects', runMediaRoutes(runMedia));
   app.route('/api/projects', commentRoutes(comments));

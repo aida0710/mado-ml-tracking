@@ -17,6 +17,7 @@ describe('プロジェクト設定の目次', () => {
       'settings-connection',
       'settings-members',
       'settings-groups',
+      'settings-dataset-shares',
       'settings-tokens',
     ]);
   });

@@ -28,6 +28,12 @@ export const PROJECT_PURGE_STEPS: readonly ProjectPurgeStep[] = [
   { table: 'plugin_outbox', rowsOfProject: byParent('plugin_id', 'plugin_connections') },
   { table: 'report_block_snapshots', rowsOfProject: byParent('report_id', 'reports') },
   { table: 'report_revisions', rowsOfProject: byParent('report_id', 'reports') },
+  // 共有先のProjectが、このProjectのバージョンを親にした記録も消す（親が無くなるので）。
+  {
+    table: 'dataset_version_parent_additions',
+    rowsOfProject: 'project_id=$1 OR parent_project_id=$1',
+  },
+  { table: 'project_dataset_shares', rowsOfProject: 'project_id=$1 OR shared_with_project_id=$1' },
   // artifact_upload_partsはartifact_uploadsと一緒に消える（ON DELETE CASCADE）。
   ...[
     'comments',
@@ -81,12 +87,12 @@ export const PROJECT_PURGE_STEPS: readonly ProjectPurgeStep[] = [
     'run_output_registrations',
     'run_resume_events',
     'run_sync_batches',
-    'dataset_version_parent_additions',
     'lineage_relation_additions',
     'model_version_training_sources',
     'training_data_stages',
     'run_checkpoints',
     'dataset_version_files',
+    'dataset_version_reference_files',
     'runs',
     'experiment_tasks',
     'model_versions',

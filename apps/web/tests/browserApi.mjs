@@ -590,6 +590,9 @@ mado_storage_capacity_collection_failures{connection_id="ui-c1",bucket="unmeasur
         return list([{ user, role: project.role, directRole: project.role, groups: [] }]);
       return reply({ user, role: body.role, directRole: body.role, groups: [] });
     }
+    // ProjectDatasetShares: モックのProjectはほかのProjectとデータセットを共有していない。
+    if (resource === 'dataset-shares' && !key && method === 'GET')
+      return reply({ sharedWith: [], sharedFrom: [] });
     if (resource === 'lineage')
       return reply({
         nodes: [

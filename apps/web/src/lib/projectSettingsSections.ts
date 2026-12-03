@@ -1,4 +1,5 @@
 import { text } from '../i18n/catalog';
+import { datasetSharesText } from '../i18n/datasetShares';
 import { pluginsText } from '../i18n/plugins';
 
 /** Projectの設定ページの各部分の要素id。ページとその目次の両方が読む。 */
@@ -9,6 +10,7 @@ export const PROJECT_SETTINGS_SECTION_IDS = {
   connection: 'settings-connection',
   members: 'settings-members',
   groups: 'settings-groups',
+  datasetShares: 'settings-dataset-shares',
   serviceAccounts: 'settings-service-accounts',
   tokens: 'settings-tokens',
   notifications: 'settings-notifications',
@@ -33,6 +35,7 @@ const getSections = (): (ProjectSettingsSection & { isAdminOnly: boolean })[] =>
   { id: ids.connection, label: text.recordingConnection, isAdminOnly: false },
   { id: ids.members, label: text.members, isAdminOnly: false },
   { id: ids.groups, label: text.groupBindings, isAdminOnly: false },
+  { id: ids.datasetShares, label: datasetSharesText.datasetShares, isAdminOnly: false },
   { id: ids.serviceAccounts, label: text.serviceAccounts, isAdminOnly: true },
   { id: ids.tokens, label: text.personalTokens, isAdminOnly: false },
   { id: ids.notifications, label: text.notifications, isAdminOnly: true },

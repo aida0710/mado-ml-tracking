@@ -25,7 +25,7 @@ export function isDatasetFilePath(path: string): boolean {
   );
 }
 
-const datasetFilePathSchema = z
+export const datasetFilePathSchema = z
   .string()
   .refine(isDatasetFilePath, 'A relative file path without `.`/`..` segments is required');
 

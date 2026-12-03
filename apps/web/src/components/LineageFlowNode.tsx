@@ -6,6 +6,7 @@ import { shortenLineageLabel } from '../lib/lineageNodeLabel';
 import { isJobStatus, JOB_STATUS_BADGE_CLASS } from '../lib/statusBadge';
 import { useLocale } from '../i18n/useLocale';
 import { lineageNodeKindLabels, text } from '../i18n/catalog';
+import { lineageText } from '../i18n/lineage';
 
 // 以前のグラフの読みやすいラベルの長さに合わせ、長い名前でも見分けに効く末尾を残す。
 const NODE_LABEL_MAX_LENGTH = 28;
@@ -22,6 +23,11 @@ export function LineageFlowNode({ data, selected }: NodeProps<FlowNode>) {
       <Handle type="target" position={Position.Left} isConnectable={false} aria-hidden="true" />
       <div className="lineage-node-card__head">
         <span className="lineage-node-card__kind">{lineageNodeKindLabels[node.kind]}</span>
+        {node.projectName && (
+          <span className="status-badge status-neutral" title={lineageText.lineageOtherProject}>
+            {node.projectName}
+          </span>
+        )}
         {status && node.status && (
           <span
             className={`status-badge ${isJobStatus(node.status) ? JOB_STATUS_BADGE_CLASS[node.status] : 'status-neutral'}`}

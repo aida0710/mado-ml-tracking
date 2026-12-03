@@ -54,6 +54,7 @@ const TAGS: { name: string; description: string }[] = [
   { name: 'saved-views', description: 'Run一覧の保存ビュー' },
   { name: 'reports', description: '共有レポートとバージョンの履歴' },
   { name: 'sync', description: 'オフライン記録の後送り' },
+  { name: 'openlineage', description: 'OpenLineageのRunEventの受け口' },
   { name: 'checkpoints', description: '学習の途中再開のcheckpoint' },
   { name: 'sweeps', description: 'ハイパーパラメータ探索' },
   { name: 'audit', description: '監査ログ' },
@@ -103,6 +104,10 @@ const PATH_PARAMETERS: Record<string, { description: string; schema: JsonSchema 
   v: { description: 'バージョンまたは保存ビューのID', schema: { type: 'string', format: 'uuid' } },
   id: { description: '対象のID', schema: { type: 'string', format: 'uuid' } },
   userId: { description: 'User ID', schema: { type: 'string', format: 'uuid' } },
+  sharedWithProjectId: {
+    description: 'データセットの共有先のProjectのID',
+    schema: { type: 'string', format: 'uuid' },
+  },
   channelId: { description: '通知先ID', schema: { type: 'string', format: 'uuid' } },
   ruleId: { description: '通知rule ID', schema: { type: 'string', format: 'uuid' } },
   targetId: { description: 'ComputeTarget ID', schema: { type: 'string', format: 'uuid' } },

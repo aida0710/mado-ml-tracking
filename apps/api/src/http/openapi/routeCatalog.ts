@@ -1,6 +1,8 @@
 import { z } from 'zod';
 import { datasetVersionParentCreateSchema } from '../../domain/datasetVersionParentValidation.js';
 import { lineageRelationCreateSchema } from '../../domain/lineageRelationValidation.js';
+import { openLineageRunEventSchema } from '../../domain/openLineageEvent.js';
+import { datasetFileNameLookupSchema } from '../../domain/projectDatasetShareValidation.js';
 import { trainingDataStageCreateSchema } from '../../domain/trainingDataStageValidation.js';
 import { modelTrainingSourceCreateSchema } from '../../domain/modelTrainingSourceValidation.js';
 import { dataCatalogConnectionInputSchema } from '../../domain/dataCatalogConnectionValidation.js';
@@ -1151,6 +1153,15 @@ export const NATIVE_ROUTES: readonly NativeRoute[] = [
     access: PROJECT_VIEWER,
     query: datasetFileListQuerySchema,
     responses: { 200: contract.datasetVersionFilePageSchema },
+  },
+  {
+    method: 'get',
+    path: '/api/projects/:p/datasets/:id/versions/:v/reference-files',
+    tag: 'registry',
+    summary: '参照のDatasetVersionが持つファイルの一覧（置き場所つき）',
+    access: PROJECT_VIEWER,
+    query: datasetFileListQuerySchema,
+    responses: { 200: contract.datasetReferenceFilePageSchema },
   },
   {
     method: 'get',
@@ -2893,6 +2904,82 @@ export const NATIVE_ROUTES: readonly NativeRoute[] = [
     access: ARTIFACTS_WRITE,
     body: artifactPresenceCheckSchema,
     responses: { 200: contract.artifactPresenceSchema },
+  },
+
+  // OpenLineage（ほかの処理の来歴）
+  {
+    method: 'post',
+    path: '/api/projects/:p/openlineage/api/v1/lineage',
+    tag: 'openlineage',
+    summary: 'OpenLineageのRunEventを受け取り、Run・データセットのバージョン・来歴に当てる（runIdで冪等）',
+    access: RUNS_WRITE,
+    body: openLineageRunEventSchema,
+    responses: {
+      200: contract.openLineageIngestResultSchema,
+      201: contract.openLineageIngestResultSchema,
+    },
+    errors: [
+      ...routeError(403, 'scope_required'),
+      ...routeError(
+        409,
+        'openlineage_run_conflict',
+        'openlineage_run_ended',
+        'openlineage_status_conflict',
+        'openlineage_dataset_version_conflict',
+        'openlineage_parameter_conflict',
+      ),
+      ...routeError(
+        422,
+        'openlineage_event_time_in_future',
+        'openlineage_ended_before_start',
+        'openlineage_input_version_required',
+        'openlineage_input_not_found',
+        'openlineage_output_version_required',
+        'dataset_digest_invalid',
+        'dataset_digest_mismatch',
+        'dataset_file_path_duplicate',
+        'dataset_too_many_files',
+        'data_catalog_storage_connection_unknown',
+        'data_catalog_storage_connection_not_applicable',
+      ),
+    ],
+  },
+
+  // Projectの間のデータセットの共有
+  {
+    method: 'get',
+    path: '/api/projects/:p/dataset-shares',
+    tag: 'registry',
+    summary: 'このProjectのデータセットの共有先と、このProjectへの共有元',
+    access: PROJECT_VIEWER,
+    responses: { 200: contract.projectDatasetSharesSchema },
+  },
+  {
+    method: 'put',
+    path: '/api/projects/:p/dataset-shares/:sharedWithProjectId',
+    tag: 'registry',
+    summary: 'データセットを別のProjectへ共有（共有先はファイルの名前で探し、親にできる）',
+    access: PROJECT_ADMIN,
+    responses: { 200: contract.projectDatasetSharesSchema },
+    errors: [...routeError(404, 'not_found'), ...routeError(422, 'dataset_share_self', 'dataset_share_cycle')],
+  },
+  {
+    method: 'delete',
+    path: '/api/projects/:p/dataset-shares/:sharedWithProjectId',
+    tag: 'registry',
+    summary: 'データセットの共有をやめる（親にした記録は残る）',
+    access: PROJECT_ADMIN,
+    responses: { 204: null },
+    errors: routeError(404, 'not_found'),
+  },
+  {
+    method: 'post',
+    path: '/api/projects/:p/dataset-versions/files-by-name',
+    tag: 'registry',
+    summary: 'ファイルの名前から、そのファイルを持つ参照のバージョンを探す（共有元のProjectも）',
+    access: PROJECT_VIEWER,
+    body: datasetFileNameLookupSchema,
+    responses: { 200: contract.datasetFileNameMatchesSchema },
   },
 
   // checkpoints

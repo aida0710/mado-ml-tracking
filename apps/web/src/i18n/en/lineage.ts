@@ -21,6 +21,7 @@ export const lineageText = {
   lineageShowWhole: 'Show full graph',
   lineageOpenModel: 'Lineage for this model',
   lineageFocusMissing: 'The specified item is not in Lineage. Showing the full graph.',
+  lineageOtherProject: 'A version in another project that shares its datasets with this one',
 } as const;
 
 export const lineageTextTemplates = {

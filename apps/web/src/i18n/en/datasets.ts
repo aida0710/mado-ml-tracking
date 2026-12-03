@@ -31,6 +31,10 @@ export const datasetsText = {
   datasetTotalSize: 'Total size',
   datasetFilesReferenceOnly: 'This version is registered as a URI reference and has no file manifest.',
   datasetFileSelect: 'Select a file to preview it.',
+  datasetReferenceFilesHint: 'Files stored elsewhere. There is no preview.',
+  datasetReferenceFilePath: 'Path in the version',
+  datasetReferenceFileLocation: 'Location',
+  datasetReferenceFilesLoadMore: 'Load more',
   datasetVersionUriPlaceholder: 's3://bucket/path/, https://example.com/data.tar, or file:///data/corpus',
   datasetVersionUriHint:
     'Where the data is stored. Use s3:// (a bucket and key, or a folder), https:// (a single file), or file:// (a path on the computer that runs the job).',
@@ -110,6 +114,8 @@ export const datasetsTextTemplates = {
     );
   },
   datasetContentArtifacts: (count: number, size: string) => `${formatEnglishCount(count, 'artifact')} · ${size}`,
+  datasetContentReferenceFiles: (count: number, size: string) =>
+    `Reference (URI) · ${formatEnglishCount(count, 'file')} · ${size}`,
   datasetArchiveMessage: (name: string) =>
     `Archive “${name}”? It can no longer be selected as an input for new runs, tasks, automation rules, or hooks. Existing versions and runs remain, and you can unarchive it later.`,
   datasetUnarchiveMessage: (name: string) =>

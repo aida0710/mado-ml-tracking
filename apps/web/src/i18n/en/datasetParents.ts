@@ -13,3 +13,7 @@ export const datasetParentsText = {
   addParentsHint:
     'Add verified sources while keeping this version and existing training references. Recorded parents and evidence cannot be replaced.',
 } as const;
+
+export const datasetParentsTextTemplates = {
+  otherProject: (projectName: string) => `(Project: ${projectName})`,
+};

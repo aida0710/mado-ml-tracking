@@ -18,6 +18,9 @@ import { FormDialog } from '../components/FormDialog';
 import { ConfirmDialog } from '../components/ConfirmDialog';
 import { DatasetVersionDialog, type DatasetVersionSource } from '../dialogs/DatasetVersionDialog';
 import { DatasetFiles } from '../components/DatasetFiles';
+import { DatasetReferenceFiles } from '../components/DatasetReferenceFiles';
+import { useDatasetVersionParents } from '../hooks/useDatasetVersionParents';
+import { DatasetParentAdditionLink } from '../components/DatasetParentAdditionLink';
 import { DatasetActionsMenu } from '../components/DatasetActionsMenu';
 import { DatasetVersionParentsPanel } from '../components/DatasetVersionParentsPanel';
 import { DatasetVersionUsage } from '../components/DatasetVersionUsage';
@@ -196,7 +199,12 @@ export function DatasetsPage() {
                                       version.fileCount ?? 0,
                                       formatBytes(version.totalSize ?? 0),
                                     )
-                                  : text.datasetContentReference,
+                                  : version.fileCount !== null
+                                    ? textTemplates.datasetContentReferenceFiles(
+                                        version.fileCount,
+                                        formatBytes(version.totalSize ?? 0),
+                                      )
+                                    : text.datasetContentReference,
                             },
                             {
                               key: 'uri',
@@ -272,6 +280,11 @@ export function DatasetsPage() {
                           <h3>{text.datasetFiles}</h3>
                           {registry.selectedVersion.contentKind === 'artifacts' ? (
                             <DatasetFiles
+                              key={registry.selectedVersion.id}
+                              version={registry.selectedVersion}
+                            />
+                          ) : registry.selectedVersion.fileCount !== null ? (
+                            <DatasetReferenceFiles
                               key={registry.selectedVersion.id}
                               version={registry.selectedVersion}
                             />
@@ -416,9 +429,22 @@ function ParentVersionLinks({
     loadedVersions,
     datasets,
   });
+  // 共有元のProjectのバージョンを親にしたものは、親の追記履歴だけがそのProjectを知っている。
+  const history = useDatasetVersionParents({
+    projectId: version.projectId,
+    datasetId: version.datasetId,
+    versionId: version.id,
+  });
+  const otherProjectAdditions = new Map(
+    (history.value?.items ?? [])
+      .filter((addition) => addition.parentProjectId !== version.projectId)
+      .map((addition) => [addition.parentDatasetVersionId, addition]),
+  );
   return (
     <>
       {version.parentDatasetVersionIds.map((id) => {
+        const otherProjectAddition = otherProjectAdditions.get(id);
+        if (otherProjectAddition) return <DatasetParentAdditionLink key={id} addition={otherProjectAddition} />;
         const parent = parents.get(id);
         return (
           <Link
