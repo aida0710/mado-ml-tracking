@@ -835,6 +835,7 @@ def seed_notes(api: Api, seed: Seed, researcher: Api) -> None:
 def chart_panel(panel_id: str, *, title: str, metric_keys: list[str], y: int = 0) -> dict[str, Any]:
     return {
         "id": panel_id,
+        "kind": "line",
         "title": title,
         "metricKeys": metric_keys,
         "xAxis": {"kind": "step"},

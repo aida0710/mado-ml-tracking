@@ -115,7 +115,7 @@ Reports cannot be deleted. Use **Archive** for reports you no longer need. Archi
 
 ## Related pages
 
-- [Metric charts](/en/tracking/charts)
+- [Metric and distribution charts](/en/tracking/charts)
 - [Compare and analyze Runs](/en/tracking/compare)
 - [Media logging](/en/tracking/media)
 - [Sweeps](/en/tracking/sweeps)

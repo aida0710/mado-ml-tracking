@@ -17,6 +17,7 @@ The contents of a version are either files saved in mado ML Tracking as Artifact
 - You want to keep inference outputs as a version that the next evaluation can use as input.
 - You want to trace in Lineage which data a model version was trained on.
 - You want to send training data to a GPU machine that cannot reach the API directly.
+- You want to compare the language breakdown or segment length distribution of versions side by side.
 
 ## Kinds of versions
 
@@ -129,6 +130,36 @@ See [Tasks and code versions](/en/models/tasks) for `result.json`. To pass infer
 ## See which Runs used a version
 
 Selecting a version shows **Runs using this version as input** under its details; a Run's name opens that Run. **View in Lineage** opens [Lineage](/en/models/registry) with only two steps before and after the version (parent versions, the Runs that used it, the models those Runs made). **Show full graph** returns to the whole graph.
+
+## Distributions of a version {#distributions}
+
+A version can carry one distribution per key that describes its contents, such as hours per language or a histogram of segment lengths. Selecting a version shows a bar chart for each key in the **Distributions** section of its details.
+
+- Select up to seven other versions of the same dataset in **Compare with versions** to show them side by side. You can switch between each version and their sum, and between values and shares. Score distributions, such as error rates per language, are not summed
+- If a version has no distributions but has a source Run, the latest distributions of that Run are shown as **Distributions of the source run**, so you do not need to attach the same breakdown to the version again
+- To fix a distribution that was computed wrongly, delete it with **Delete distribution** and attach it again. Deletions are recorded in the audit log
+
+Attach distributions with the Python SDK or the API. Attaching and deleting need the editor role or higher in the Project and the `registry:write` scope on an API token. Versions of archived datasets also accept distributions.
+
+```python
+from mado_tracking import Client, count_histogram
+
+with Client() as client:
+    client.log_dataset_version_distribution(
+        "<Project ID>", "<Dataset ID>", "<Version ID>",
+        key="language_hours", values={"ja": 120.5, "en": 310.0}, unit="hours",
+    )
+    lengths = count_histogram(segment_seconds, edges=[1, 2, 5, 10, 20, 30])
+    client.log_dataset_version_histogram(
+        "<Project ID>", "<Dataset ID>", "<Version ID>",
+        key="segment_seconds", edges=lengths.edges, values=lengths.values, unit="seconds",
+    )
+```
+
+- The rules for values (0 or more, amounts and scores in `value_type`, histogram bins) are the same as for Runs ([Log distributions](/en/tracking/sdk#distributions))
+- Sending the same content again for a key does not add a record. Different content returns a 409 error; delete the distribution with `delete_dataset_version_distribution` first, then attach it again
+- `dataset_version_distributions` lists the attached distributions
+- The API is `POST /api/projects/<Project ID>/datasets/<Dataset ID>/versions/<Version ID>/distributions`
 
 ## Use a version as a Run input
 

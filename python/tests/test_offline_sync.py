@@ -7,6 +7,7 @@ from uuid import uuid4
 
 import httpx
 import pytest
+from fake_distributions import DistributionStore
 
 from mado_tracking import Client, http
 from mado_tracking.cli import main as cli_main
@@ -21,16 +22,21 @@ TOKEN = "sync-test-secret"
 
 
 class FakeSyncApi:
-    """メモリ上の/sync、/artifact-uploads、/runs/:r/media。契約の冪等性の規則に従う。"""
+    """メモリ上の/sync、/artifact-uploads、/runs/:r/media、/runs/:r/distributions。契約の冪等性の
+    規則に従う。autoモードのRunがAPIに届いている間に使う、Runの作成・再開・状態・メトリクスと
+    /distributions/keysも受ける。"""
 
     def __init__(self):
         self.runs: dict[str, dict] = {}
         self.batches: dict[tuple[str, str], dict] = {}
         self.metrics: list[dict] = []
+        # runId -> メトリクスのkeyごとの最大のstep（POST /runs/:r/resumeのlastSteps）。
+        self.last_metric_steps: dict[str, dict[str, int]] = {}
         self.logs: list[dict] = []
         self.artifacts: dict[str, dict] = {}
         self.uploads: dict[str, dict] = {}
         self.media: dict[str, dict] = {}
+        self.distributions = DistributionStore(PROJECT_ID)
         self.requests: list[tuple[str, str]] = []
         self.batch_sequences: list[int] = []
         self.disconnect_on_sequence: int | None = None
@@ -62,6 +68,8 @@ class FakeSyncApi:
             for item in items:
                 self.media.setdefault(item["id"], item)
             return httpx.Response(201, json={"items": [self.media[item["id"]] for item in items]})
+        if segments[0] == "runs" and segments[2:] == ["distributions"] and request.method == "POST":
+            return self.distributions.create_for_run(segments[1], json.loads(body))
         if segments[0] == "runs" and segments[2:] == ["artifacts"]:
             prefix = request.url.params["prefix"]
             items = [
@@ -70,7 +78,42 @@ class FakeSyncApi:
                 if item["path"].startswith(prefix)
             ]
             return httpx.Response(200, json={"items": items, "nextCursor": None})
-        raise AssertionError(f"Unexpected request {request.method} {request.url.path}")
+        return self.online(request.method, segments, body)
+
+    def online(self, method: str, segments: list[str], body: bytes) -> httpx.Response:
+        payload = json.loads(body or b"{}")
+        if method == "POST" and segments == ["runs"]:
+            run_id = str(uuid4())
+            self.runs[run_id] = {"id": run_id, "status": "queued", "params": {}, "tags": {}, **payload}
+            return httpx.Response(201, json=self.runs[run_id])
+        if method == "POST" and segments == ["distributions", "keys"]:
+            return self.distributions.keys_for_runs(payload)
+        if method == "POST" and segments[0] == "runs" and segments[2:] == ["resume"]:
+            return self.resume(segments[1])
+        if method == "POST" and segments[0] == "runs" and segments[2:] == ["metrics"]:
+            self.record_metrics(segments[1], payload["metrics"])
+            return httpx.Response(200, json={})
+        if method == "PATCH" and segments[0] == "runs" and len(segments) == 2:
+            self.runs[segments[1]].update(payload)
+            return httpx.Response(200, json=self.runs[segments[1]])
+        raise AssertionError(f"Unexpected request {method} {'/'.join(segments)}")
+
+    def resume(self, run_id: str) -> httpx.Response:
+        if run_id not in self.runs:
+            return httpx.Response(404, json={"error": "not found", "code": "not_found"})
+        run = self.runs[run_id]
+        resumed = run["status"] != "running"
+        run["status"] = "running"
+        return httpx.Response(
+            200,
+            json={"run": run, "resumed": resumed, "lastSteps": self.last_metric_steps.get(run_id, {})},
+        )
+
+    def record_metrics(self, run_id: str, points: list[dict]) -> None:
+        self.metrics.extend(points)
+        last_steps = self.last_metric_steps.setdefault(run_id, {})
+        for point in points:
+            last_steps[point["name"]] = max(point["step"], last_steps.get(point["name"], -1))
 
     def sync(self, method: str, run_id: str, rest: list[str], body: bytes) -> httpx.Response:
         payload = json.loads(body)
@@ -102,7 +145,7 @@ class FakeSyncApi:
         if key in self.batches:
             return httpx.Response(200, json={**self.batches[key], "applied": False, "duplicate": True})
         run = self.runs[run_id]
-        self.metrics.extend(payload.get("metrics", []))
+        self.record_metrics(run_id, payload.get("metrics", []))
         self.logs.extend(payload.get("logs", []))
         run["params"].update(payload.get("params", {}))
         run["tags"].update(payload.get("tags", {}))
@@ -325,33 +368,9 @@ def test_a_run_without_an_end_is_synced_but_not_marked_completed(tmp_path):
     assert not SyncState.load(directory).completed
 
 
-def test_auto_mode_switches_to_the_spool_when_the_api_becomes_unreachable(tmp_path, monkeypatch, capsys):
+def test_auto_mode_switches_to_the_spool_when_the_api_becomes_unreachable(capsys):
     api = FakeSyncApi()
-    online_runs: dict[str, dict] = {}
-    original_handle = api.handle
-
-    def handle(request: httpx.Request) -> httpx.Response:
-        path = request.url.path.removeprefix(f"/api/projects/{PROJECT_ID}/")
-        if api.unreachable or path.startswith(("sync/", "artifact-uploads", "artifacts/")):
-            return original_handle(request)
-        body = json.loads(request.read() or b"{}")
-        api.requests.append((request.method, path))
-        if path == "runs":
-            run_id = str(uuid4())
-            online_runs[run_id] = {"id": run_id, "status": "queued", **body}
-            # 本物のAPIと同じく、偽のsync APIもそのRunを知っている。
-            api.runs[run_id] = {"id": run_id, "status": "queued", "params": {}, "tags": {}, **body}
-            return httpx.Response(201, json=online_runs[run_id])
-        run_id = path.split("/")[1]
-        if path.endswith("/metrics"):
-            api.metrics.extend(body["metrics"])
-            return httpx.Response(200, json={})
-        online_runs[run_id].update(body)
-        api.runs[run_id].update(status=body.get("status", api.runs[run_id]["status"]))
-        return httpx.Response(200, json=online_runs[run_id])
-
-    client = Client(api_url="http://mmt.test", api_token=TOKEN, transport=httpx.MockTransport(handle))
-    run = client.start_run(project_id=PROJECT_ID, experiment_id=EXPERIMENT_ID, name="auto", mode="auto")
+    run = api.client().start_run(project_id=PROJECT_ID, experiment_id=EXPERIMENT_ID, name="auto", mode="auto")
     run.log_metrics({"loss": 1.0}, step=0)
     assert run.offline_directory is None
 

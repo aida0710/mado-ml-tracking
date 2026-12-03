@@ -196,7 +196,7 @@ def validate_media_key(key: str) -> None:
 
 def validate_step(step: int) -> int:
     if isinstance(step, bool) or not isinstance(step, int) or step < 0:
-        raise ConfigurationError("A media step must be a non-negative integer")
+        raise ConfigurationError("A step must be a non-negative integer")
     return step
 
 

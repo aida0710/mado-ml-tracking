@@ -1,11 +1,11 @@
 """spoolにあるオフラインのRunをAPIへ送る（`mado-tracking sync`）。
 
 Runごとの順番は、``PUT /sync/runs/:id`` → バッチをsequence順に → ``/artifacts/check``が
-presentと報告しないArtifactを、再開できるアップロードセッションで → メディア → 最後に終了状態。
-終了状態を最後にするのは、終了状態のハンドラ（出力の登録、自動実行）がすべてのArtifactを
-見られるようにするため。sync-state.jsonは各段階のあとに保存する。失敗するとそのRunは止まり、
-次のsyncがそこから続ける。APIもRunのID、batchId、Artifactのsha256、メディアのidで重複を
-除くので、sync-stateを失っても送り直しが増えるだけで済む。
+presentと報告しないArtifactを、再開できるアップロードセッションで → メディア → 分布 → 最後に
+終了状態。終了状態を最後にするのは、終了状態のハンドラ（出力の登録、自動実行）がすべての
+Artifactと記録を見られるようにするため。sync-state.jsonは各段階のあとに保存する。失敗すると
+そのRunは止まり、次のsyncがそこから続ける。APIもRunのID、batchId、Artifactのsha256、メディアの
+id、分布の(key, step)と内容で重複を除くので、sync-stateを失っても送り直しが増えるだけで済む。
 """
 
 from __future__ import annotations
@@ -17,6 +17,7 @@ from typing import TYPE_CHECKING, Any, Literal
 
 from ..api_paths import path_id
 from ..artifact_uploads import UploadStateStore, UploadTarget, upload_file_sync
+from ..distribution_inputs import DISTRIBUTION_MAX_ITEMS_PER_REQUEST
 from ..errors import ApiError
 from .spool import (
     UPLOAD_SESSION_DIRECTORY,
@@ -30,6 +31,7 @@ from .spool import (
     load_run_record,
     read_artifacts,
     read_batch_body,
+    read_distributions,
     read_media,
     read_status,
     remove_run_directory,
@@ -57,6 +59,7 @@ class RunSyncReport:
     uploaded_artifacts: int = 0
     present_artifacts: int = 0
     media: int = 0
+    distributions: int = 0
     status_pending: bool = False
     warnings: list[str] = field(default_factory=list)
 
@@ -106,6 +109,7 @@ def describe_pending(run_directory: Path) -> RunSyncReport:
             if str(artifact.line_number) not in state.artifact_ids
         ),
         media=sum(1 for media in read_media(run_directory) if media["id"] not in state.sent_media_ids),
+        distributions=len(read_distributions(run_directory)) - state.sent_distribution_lines,
         status_pending=read_status(run_directory) is not None and not state.status_sent,
     )
 
@@ -149,6 +153,7 @@ class _RunSync:
         self._send_batches()
         artifact_ids = self._send_artifacts()
         self._send_media(artifact_ids)
+        self._send_distributions()
         if self._send_status():
             self.state.completed = True
             self._save()
@@ -256,6 +261,19 @@ class _RunSync:
             self.state.sent_media_ids.append(media["id"])
             self._save()
             self.report.media += 1
+
+    def _send_distributions(self) -> None:
+        pending = read_distributions(self.directory)[self.state.sent_distribution_lines :]
+        # spoolは(key, step)ごとに1行だけ書くので、1回の要求に同じ(key, step)は入らない。
+        for start in range(0, len(pending), DISTRIBUTION_MAX_ITEMS_PER_REQUEST):
+            items = pending[start : start + DISTRIBUTION_MAX_ITEMS_PER_REQUEST]
+            # 同じ(key, step)に同じ内容なら記録済みの行が返るので、応答が失われても再試行できる。
+            self.client.request(
+                "POST", f"{self.run_path}/distributions", json={"items": items}, retryable=True
+            )
+            self.state.sent_distribution_lines += len(items)
+            self._save()
+            self.report.distributions += len(items)
 
     def _artifact_id(self, path: str, artifact_ids: dict[str, str | None]) -> str:
         if path not in artifact_ids:

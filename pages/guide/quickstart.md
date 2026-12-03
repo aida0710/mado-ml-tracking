@@ -144,7 +144,7 @@ with mlflow.start_run(run_name="lr-5e-5"):
 
 ![2つのRunのtrain.lossを重ねた図と平行座標](/images/guide-quickstart-chart.png)
 
-Run名を押すとRunの詳細が開き、メトリクス、Artifact、ログ、system metricsをタブで切り替えて確認できます。図の操作は[メトリクスの図](/tracking/charts)、比較は[Runの比較](/tracking/compare)を参照してください。
+Run名を押すとRunの詳細が開き、メトリクス、Artifact、ログ、system metricsをタブで切り替えて確認できます。図の操作は[メトリクスと分布の図](/tracking/charts)、比較は[Runの比較](/tracking/compare)を参照してください。
 
 ## 7. モデルの登録から自動評価までを試す
 

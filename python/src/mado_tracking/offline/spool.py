@@ -10,6 +10,7 @@
   写しは``artifact-files/<sha256>``に置き、``localPath``はrunのディレクトリからの相対パス。
   そのため、ディレクトリごと別のマシンへ運んでそこでsyncできる。
 - ``media.jsonl``: メディアごとの``{id, key, step, kind, artifactPath, caption, metadata}``。
+- ``distributions.jsonl``: 分布ごとの``POST /runs/:r/distributions``の項目（RunDistributionInput）。
 - ``status.json``: 終了状態。終了状態のハンドラがすべてのArtifactを見られるよう、最後に送る。
 - ``sync-state.json``: 既にAPIへ届いたもの（syncとautoモードが書く）。
 """
@@ -49,6 +50,7 @@ BATCH_DIRECTORY = "batches"
 ARTIFACT_FILE_DIRECTORY = "artifact-files"
 ARTIFACTS_FILE = "artifacts.jsonl"
 MEDIA_FILE = "media.jsonl"
+DISTRIBUTIONS_FILE = "distributions.jsonl"
 STATUS_FILE = "status.json"
 SYNC_STATE_FILE = "sync-state.json"
 WRITER_LOCK_FILE = "writer.lock"
@@ -146,6 +148,8 @@ class SyncState:
     # artifacts.jsonlの行番号 -> Artifactのid。"present"の項目は既にAPIにあったもの。
     artifact_ids: dict[str, str | None] = field(default_factory=dict)
     sent_media_ids: list[str] = field(default_factory=list)
+    # distributions.jsonlは書き足すだけなので、先頭から送り終えた行の数で進み具合が分かる。
+    sent_distribution_lines: int = 0
     status_sent: bool = False
     completed: bool = False
 
@@ -156,6 +160,7 @@ class SyncState:
             "sentBatchIds": self.sent_batch_ids,
             "artifactIds": self.artifact_ids,
             "sentMediaIds": self.sent_media_ids,
+            "sentDistributionLines": self.sent_distribution_lines,
             "statusSent": self.status_sent,
             "completed": self.completed,
         }
@@ -173,6 +178,7 @@ class SyncState:
             sent_batch_ids=list(content.get("sentBatchIds") or []),
             artifact_ids=dict(content.get("artifactIds") or {}),
             sent_media_ids=list(content.get("sentMediaIds") or []),
+            sent_distribution_lines=int(content.get("sentDistributionLines") or 0),
             status_sent=bool(content.get("statusSent")),
             completed=bool(content.get("completed")),
         )
@@ -256,6 +262,8 @@ class RunSpool:
         self._batch_records = 0
         self._batch_bytes = 0
         self._unsynced_lines = 0
+        # (key, step) -> spoolに書いた分布。最初に分布を書くときにdistributions.jsonlから読む。
+        self._distributions: dict[tuple[str, int], dict[str, Any]] | None = None
         self._next_sequence = 1 + max((batch.sequence for batch in list_batches(run_directory)), default=0)
         lock_descriptor = os.open(run_directory / WRITER_LOCK_FILE, os.O_RDWR | os.O_CREAT, FILE_MODE)
         try:
@@ -354,6 +362,28 @@ class RunSpool:
         with self._lock:
             _append_durable_line(self.directory / MEDIA_FILE, entry)
         return entry
+
+    def add_distribution(self, item: Mapping[str, Any]) -> dict[str, Any]:
+        """分布（RunDistributionInput）を1件書く。APIと同じく、同じ(key, step)に同じ内容なら
+        書いたものを返して増やさず、違う内容なら断る。断らずに書くと、syncが409で先へ進めなくなる。
+        """
+        identity = (str(item["key"]), int(item["step"]))
+        with self._lock:
+            if self._distributions is None:
+                self._distributions = {
+                    (entry["key"], entry["step"]): entry for entry in read_distributions(self.directory)
+                }
+            if recorded := self._distributions.get(identity):
+                if _distribution_content(recorded) != _distribution_content(item):
+                    raise SpoolError(
+                        f"Distribution {identity[0]!r} at step {identity[1]} was already recorded with "
+                        "different content"
+                    )
+                return dict(recorded)
+            entry = dict(item)
+            _append_durable_line(self.directory / DISTRIBUTIONS_FILE, entry)
+            self._distributions[identity] = entry
+        return dict(entry)
 
     def close(self) -> None:
         with self._lock:
@@ -520,6 +550,15 @@ def read_artifacts(run_directory: Path) -> list[SpoolArtifact]:
 
 def read_media(run_directory: Path) -> list[dict[str, Any]]:
     return [entry for _line_number, entry in _read_jsonl(run_directory / MEDIA_FILE)]
+
+
+def read_distributions(run_directory: Path) -> list[dict[str, Any]]:
+    return [entry for _line_number, entry in _read_jsonl(run_directory / DISTRIBUTIONS_FILE)]
+
+
+def _distribution_content(item: Mapping[str, Any]) -> dict[str, Any]:
+    """APIが同じ記録かを比べる部分。記録した時刻は比べない。"""
+    return {name: value for name, value in item.items() if name != "timestamp"}
 
 
 def read_status(run_directory: Path) -> SpoolStatus | None:

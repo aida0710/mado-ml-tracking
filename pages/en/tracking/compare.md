@@ -38,7 +38,7 @@ Columns are Runs and rows are items: status, model version, evaluation dataset v
 - Metrics are each Run's latest value
 - **Download CSV** saves the same table (items as rows, Runs as columns) as UTF-8 CSV with a BOM. With a baseline, a difference row follows each metric row
 
-**Add chart** adds charts, which work as described in [Metric Charts](/en/tracking/charts).
+**Add chart** adds charts, which work as described in [Metric and Distribution Charts](/en/tracking/charts).
 
 Python gets the same comparison:
 

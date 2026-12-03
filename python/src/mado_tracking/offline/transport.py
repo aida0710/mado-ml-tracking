@@ -77,6 +77,13 @@ class RunTransport(Protocol):
     def log_media(self, source: Path, media: RunMediaItem) -> dict[str, Any]:
         """sourceをArtifactのmedia.artifact_pathとして保存し、Runのメディアとして登録する。"""
 
+    def log_distributions(self, items: list[dict[str, Any]]) -> list[dict[str, Any]]:
+        """分布（RunDistributionInput）を記録し、記録したものを要求の順に返す。``timestamp``の無い
+        項目は、APIでは受け取った時刻、spoolでは書いた時刻で記録する。"""
+
+    def recorded_distribution_steps(self) -> dict[str, int]:
+        """APIにあるこのRunの分布の、keyごとの最大のstep。APIを見ないspoolは空を返す。"""
+
     def close(self) -> None: ...
 
 
@@ -202,6 +209,28 @@ class HttpRunTransport:
         )
         return dict(created["items"][0])
 
+    def log_distributions(self, items: list[dict[str, Any]]) -> list[dict[str, Any]]:
+        # 同じ(key, step)に同じ内容を送り直すと記録済みの行が返るので、再試行できる。
+        created = self.client.request(
+            "POST", f"{self.run_path}/distributions", json={"items": items}, retryable=True
+        )
+        return [dict(item) for item in created["items"]]
+
+    def recorded_distribution_steps(self) -> dict[str, int]:
+        # 読むだけの集計なので、応答が失われても再試行できる。
+        listing = self.client.request(
+            "POST",
+            self.client.project_path(self.project_id, "distributions/keys"),
+            json={"runIds": [self.run_id]},
+            retryable=True,
+        )
+        steps: dict[str, int] = {}
+        # 同じkeyでも種類ごとに1行あり、stepはkeyで1つの並びなので、種類をまたいだ最大を取る。
+        for summary in listing["items"]:
+            if summary["maxStep"] is not None:
+                steps[summary["key"]] = max(summary["maxStep"], steps.get(summary["key"], -1))
+        return steps
+
     def close(self) -> None:
         pass
 
@@ -254,6 +283,14 @@ class SpoolRunTransport:
             metadata=media.metadata,
             media_id=media.id,
         )
+
+    def log_distributions(self, items: list[dict[str, Any]]) -> list[dict[str, Any]]:
+        # 時刻を省いた項目は、オンラインならAPIが受け取った時刻になる。syncまで間が空くので、
+        # spoolでは書いた時刻を入れる。時刻は冪等の判定に入らないので、送り直しても同じ記録になる。
+        return [self.spool.add_distribution({"timestamp": utc_timestamp(), **item}) for item in items]
+
+    def recorded_distribution_steps(self) -> dict[str, int]:
+        return {}
 
     def close(self) -> None:
         self.spool.close()
@@ -312,6 +349,13 @@ class AutoRunTransport:
         # spoolに書くときはファイルを保存し直す。アップロードが成功していても、syncにはspoolの
         # ファイルが要る。
         return self._send(lambda transport: transport.log_media(source, media))
+
+    def log_distributions(self, items: list[dict[str, Any]]) -> list[dict[str, Any]]:
+        return self._send(lambda transport: transport.log_distributions(items))
+
+    def recorded_distribution_steps(self) -> dict[str, int]:
+        # APIに届かなければ、書き込みと同じくspoolに切り替える。そのあとは手元の記録だけで数える。
+        return self._send(lambda transport: transport.recorded_distribution_steps())
 
     def close(self) -> None:
         if self._offline is not None:

@@ -1,6 +1,6 @@
 ---
 title: Python SDKで記録する
-description: mado-trackingのインストール、start_run、log_metrics、システムメトリクス、Runの再開、オフライン記録とsync。
+description: mado-trackingのインストール、start_run、log_metrics、分布、システムメトリクス、Runの再開、オフライン記録とsync。
 ---
 
 # Python SDKで記録する
@@ -15,6 +15,7 @@ description: mado-trackingのインストール、start_run、log_metrics、シ�
 
 - 学習のたびに、lossとGPU使用率を同じ画面で確かめたい
 - 途中で止めた学習を、同じRunに続きのstepから記録したい
+- 前処理で残った時間を、言語ごとの内訳として記録したい
 - 社内ネットワークに直接つながらないコンピュータで学習し、結果を後から送りたい
 
 ## インストールする {#install}
@@ -90,6 +91,61 @@ with mado_tracking.start_run(name="lr-0.05", parameters={"learning_rate": 0.05, 
 
 Workerで動くJobの中では、`start_run`は新しいRunを作らず、Jobに割り当てられたRunに記録します。
 
+## 分布を記録する {#distributions}
+
+言語ごとの時間やクラスごとの件数のような内訳は、`log_distribution`で1つのkeyにまとめて記録します。区間の長さやトークン長のような区間ごとの値は、`log_histogram`で記録します。記録した分布はRunの図に棒グラフと推移で表示します（[分布の図](/tracking/charts#distributions)）。
+
+```python
+import mado_tracking
+from mado_tracking import count_histogram
+
+with mado_tracking.start_run(name="preprocess", kind="processing") as run:
+    for step, chunk in enumerate(chunks):
+        kept_seconds, lengths = process(chunk)   # 言語ごとの秒数と、残した区間の長さ
+        run.log_metrics({"kept_hours": sum(kept_seconds.values()) / 3600}, step=step)
+        run.log_distribution(
+            "kept_hours_by_language",
+            {language: seconds / 3600 for language, seconds in kept_seconds.items()},
+            unit="hours",
+        )
+        histogram = count_histogram(lengths, edges=[1, 2, 5, 10, 20, 30])
+        run.log_histogram("segment_seconds", edges=histogram.edges, values=histogram.values, unit="seconds")
+    run.log_distribution("eval/error_rate_by_language", {"ja": 0.08, "en": 0.05}, value_type="score")
+```
+
+- `log_distribution(key, values, step=None, unit=None, value_type="amount", timestamp=None)`の`values`は、ラベルと値のdictです。ラベルは文字列で、dictの順に並びます。`unit`は軸に添える単位です
+- `value_type`は、時間や件数のような量なら`"amount"`（既定）、言語ごとの誤り率のような評価値なら`"score"`にします。図は評価値の分布を合計や割合にしません
+- `log_histogram(key, edges=, values=, step=None, unit=None, timestamp=None)`の区間は`edges[i]`以上`edges[i+1]`未満で、最後の区間だけ上端を含みます。`edges`は`values`より1つ多くします。numpyの配列も渡せます
+- `count_histogram(samples, bins=None, edges=None, weights=None)`は、標本を区間ごとに数えます。numpyが無くても動き、区間の決め方と数え方は`numpy.histogram`と同じです。標本が空のときは`bins`では範囲を決められないので、`edges`を渡します。記録ごとの棒を同じ横軸で比べるときは、固定の`edges`を渡します
+- 値は有限で0以上です。負の値やNaN、上限（カテゴリと区間は1,000個、keyは250文字、ラベルは200文字、単位は32文字）を超えるものは、送る前にエラーになります
+- 同じkeyとstepに同じ内容を送り直しても、記録は増えません。違う内容を送ると409エラーになります
+- `timestamp`を省くと、APIが受け取った時刻で記録します（ローカルに記録するときは、記録した時刻）。渡すときは`2026-01-02T03:04:05Z`や`2026-01-02T12:04:05+09:00`のように、秒と時差まで書きます
+
+`step`を省くと、次の2つのうち大きい方のstepで記録します。
+
+- このRunで`log_metrics`したメトリクスの最大のstep（`run.current_step`）
+- このRunでそのkeyに最後に記録したstepの次（初めてのkeyは0）
+
+学習ではメトリクスのstepにそろい、メトリクスを記録しないまま同じkeyを続けて記録しても409エラーになりません。SDKはAPIにある記録のstepを、最初にstepを省いたときに1回だけ読みます。`mode="auto"`で再開したRunでは、再開の直後に読みます。オフラインでは手元の記録だけで数えます。
+
+### MLflowで記録している学習に分布を足す {#mlflow-distributions}
+
+MLflowのrun_idはmado ML TrackingのRunのIDと同じなので、そのIDでRunを開いて分布を記録できます。SDKの接続先とtoken（`MMT_API_URL`・`MMT_API_TOKEN`）も設定します。MLflowで記録したメトリクスはSDKの`current_step`に入らないため、MLflowと同じstepを`step=`で渡します。省くと0、1、2…と数えます。
+
+```python
+import mlflow
+from mado_tracking import Client
+
+client = Client()
+with mlflow.start_run():
+    run = client.get_run("<Project ID>", mlflow.active_run().info.run_id)
+    for step in range(total_steps):
+        loss, class_counts = train_one_step()   # class_countsはクラス名と件数のdict
+        mlflow.log_metric("train.loss", loss, step=step)
+        if step % 100 == 0:
+            run.log_distribution("train/class_counts", class_counts, step=step, unit="count")
+```
+
 ## システムメトリクスを記録する {#system-metrics}
 
 ![System metricsタブ。CPU、メモリ、ディスクの図が並ぶ](/images/tracking-system-metrics.png)
@@ -162,7 +218,7 @@ mado-tracking sync /path/to/offline   # 指定したフォルダのRunを送る
 mado-tracking sync --project-id PROJECT_ID --prune   # 指定したProjectの分だけ送り、送り終えた記録を消す
 ```
 
-- 途中で失敗しても、もう一度実行すれば続きから送ります。同じ記録を2回送っても、Runやmetricsは増えません
+- 途中で失敗しても、もう一度実行すれば続きから送ります。同じ記録を2回送っても、Run、metrics、分布は増えません
 - 記録中のRunは飛ばします。終了していないRunは送りますが、実行中のまま残します
 - 送れなかったRunがあると、終了コードは1になります
 
@@ -171,5 +227,7 @@ mado-tracking sync --project-id PROJECT_ID --prune   # 指定したProjectの分
 ## 関連する機能
 
 - stepごとの音声・画像・表: [メディアの記録と聴き比べ](/tracking/media)
+- 分布の棒グラフと推移: [分布の図](/tracking/charts#distributions)
+- データセットのバージョンの分布: [データセット](/data/datasets#distributions)
 - Sweepの試行で条件を読む`trial_parameters`: [Sweep](/tracking/sweeps)
 - コマンドの一覧: [CLI](/reference/cli)

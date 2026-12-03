@@ -14,6 +14,7 @@ from .execution_runtime import (
     SifRuntime,
 )
 from .execution_snapshot import ExecutionMode
+from .histograms import Histogram, count_histogram
 from .media import Audio, Image, Table, Video, artifact_reference
 from .offline.transport import RunMode, resolve_mode
 from .run import Run
@@ -30,6 +31,7 @@ __all__ = [
     "ExecutionMode",
     "ExecutionRuntime",
     "ExecutionRuntimeKind",
+    "Histogram",
     "Image",
     "PythonRuntime",
     "ResumeMode",
@@ -40,6 +42,7 @@ __all__ = [
     "Table",
     "Video",
     "artifact_reference",
+    "count_histogram",
     "download_upstream_artifacts",
     "list_child_jobs",
     "list_upstream_artifacts",

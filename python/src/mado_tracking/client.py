@@ -25,6 +25,12 @@ from .api_paths import path_id
 from .artifact_downloads import download_resumable_sync
 from .code_version import build_code_version_payload
 from .dataset_upload import upload_dataset_directory
+from .dataset_version_distributions import (
+    dataset_version_distributions,
+    delete_dataset_version_distribution,
+    log_dataset_version_distribution,
+    log_dataset_version_histogram,
+)
 from .dataset_version_parents import add_dataset_version_parents, dataset_version_parents
 from .errors import ApiError, ConfigurationError
 from .execution_runtime import ExecutionRuntime
@@ -368,6 +374,7 @@ class Client(ExperimentTasksClient):
                 "A worker-managed Run cannot be resumed; retry its Job from a checkpoint "
                 "and continue with run.resume_checkpoint()"
             )
+        recorded_distribution_steps: dict[str, int] | None = None
         try:
             # 実行中のRunを再開しても何も変わらないので、応答が失われたら再試行できる。
             result = self.request(
@@ -400,12 +407,20 @@ class Client(ExperimentTasksClient):
         else:
             entity = result["run"]
             last_steps = {str(key): int(step) for key, step in result.get("lastSteps", {}).items()}
+            if run_mode == "auto":
+                # autoはAPIに届かなくなるとspoolへ切り替わり、そのあとはAPIにある分布のstepを読めない。
+                # 読めないままstepを省くと、APIの記録と同じ(key, step)をspoolに書き、syncが409で
+                # 進めなくなる。APIに届いたばかりの今読み、届かなければ再開と同じく失敗にする。
+                recorded_distribution_steps = HttpRunTransport(
+                    self, project_id, run_id
+                ).recorded_distribution_steps()
         return Run(
             self,
             project_id,
             entity,
             transport=self._run_transport(project_id, entity, run_mode),
             last_steps=last_steps,
+            recorded_distribution_steps=recorded_distribution_steps,
         )
 
     def _create_run_with_id(
@@ -457,6 +472,10 @@ class Client(ExperimentTasksClient):
     associate_model_training_source = associate_model_training_source
     add_dataset_version_parents = add_dataset_version_parents
     dataset_version_parents = dataset_version_parents
+    log_dataset_version_distribution = log_dataset_version_distribution
+    log_dataset_version_histogram = log_dataset_version_histogram
+    dataset_version_distributions = dataset_version_distributions
+    delete_dataset_version_distribution = delete_dataset_version_distribution
 
     def register_model(
         self,
