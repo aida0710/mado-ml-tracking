@@ -2,6 +2,7 @@ import { useEffect, useEffectEvent, useId, type KeyboardEvent } from 'react';
 import type { Artifact } from '@mmt/contracts';
 import { Upload } from 'lucide-react';
 import { useArtifactChoices } from '../hooks/useArtifactChoices';
+import { arrangeArtifactChoices, type ArtifactChoicePreference } from '../lib/artifactChoiceOrder';
 import { formatBytes, formatDate } from '../lib/format';
 import { isEnterOutsideComposition } from '../lib/imeComposition';
 import { ErrorNotice } from './Feedback';
@@ -26,7 +27,8 @@ function ArtifactSummary({ artifact }: { artifact: Artifact }) {
  * 一覧から検索する、idか`artifact://<id>`を貼り付ける（見つかった時点で選ぶ）、ファイルを
  * アップロードする、のいずれかで選ぶ。選んだArtifactは、UserPickerと同じく、検索欄の代わりに
  * ［選び直す］とともに表示する。`input`は検索欄の文字で、フォームが持ち、検索が途中のままかを
- * 見分けるのに使う。
+ * 見分けるのに使う。`preference`を渡すと、検索の結果と一覧でそれに当たるもの（モデルの重みなど）を
+ * 先に並べる。
  *
  * この欄はフォームの中にあるので、アップロードは頼むだけにする（`onRequestUpload`）。
  * ArtifactUploadDialogはフォームのダイアログが自分の横に描く。ここで描くと、アップロードの
@@ -43,6 +45,7 @@ export function ArtifactPickerField({
   selected,
   onSelect,
   onRequestUpload,
+  preference,
 }: {
   label: string;
   hint: string;
@@ -53,6 +56,7 @@ export function ArtifactPickerField({
   selected: Artifact | null;
   onSelect: (artifact: Artifact | null) => void;
   onRequestUpload: () => void;
+  preference?: ArtifactChoicePreference;
 }) {
   useLocale();
   const inputId = useId();
@@ -60,6 +64,11 @@ export function ArtifactPickerField({
   const resultsId = useId();
   const choices = useArtifactChoices({ projectId, runId, input });
   const referenced = choices.referenceId ? choices.artifacts[0] : undefined;
+  // 貼り付けたidは1つのArtifactを指すので、並べ替えも絞り込みもしない。
+  const shownArtifacts =
+    preference && !choices.referenceId
+      ? arrangeArtifactChoices(choices.artifacts, preference, choices.hasSearch)
+      : choices.artifacts;
   // 貼り付けたidは1つのArtifactを指すので、もう一度クリックさせずに選ぶ。Artifactごとに1回だけ。
   const selectReferenced = useEffectEvent(() => {
     if (referenced && !selected) onSelect(referenced);
@@ -77,7 +86,7 @@ export function ArtifactPickerField({
     if (!isEnterOutsideComposition(event)) return;
     // ダイアログのフォームの中では、EnterでArtifactを選ぶ前に送信してしまう。
     event.preventDefault();
-    const onlyMatch = choices.artifacts.length === 1 ? choices.artifacts[0] : undefined;
+    const onlyMatch = shownArtifacts.length === 1 ? shownArtifacts[0] : undefined;
     if (onlyMatch) onSelect(onlyMatch);
   };
   if (selected)
@@ -95,11 +104,14 @@ export function ArtifactPickerField({
         )}
       </div>
     );
+  const hiddenUntilSearch = preference?.onlyPreferredUntilSearch;
   const emptyMessage = choices.hasSearch
     ? text.artifactPickerEmptySearch
-    : runId
-      ? text.artifactPickerEmptyRun
-      : text.artifactPickerEmpty;
+    : hiddenUntilSearch && choices.artifacts.length
+      ? hiddenUntilSearch.emptyMessage
+      : runId
+        ? text.artifactPickerEmptyRun
+        : text.artifactPickerEmpty;
   return (
     <div className="field">
       <label htmlFor={inputId}>{label}</label>
@@ -124,12 +136,12 @@ export function ArtifactPickerField({
           <p className="muted">{text.loading}</p>
         ) : choices.referenceMissing ? (
           <p className="muted">{text.artifactPickerNotFound}</p>
-        ) : !choices.error && !choices.artifacts.length ? (
+        ) : !choices.error && !shownArtifacts.length ? (
           <p className="muted">{emptyMessage}</p>
         ) : (
-          choices.artifacts.length > 0 && (
+          shownArtifacts.length > 0 && (
             <ul className="picker-results">
-              {choices.artifacts.map((artifact) => (
+              {shownArtifacts.map((artifact) => (
                 <li key={artifact.id}>
                   <button type="button" onClick={() => onSelect(artifact)}>
                     <ArtifactSummary artifact={artifact} />

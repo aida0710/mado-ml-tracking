@@ -11,6 +11,8 @@ import { MissingCodeNotice } from '../components/MissingCodeNotice';
 import { ArtifactUploadDialog } from './ArtifactUploadDialog';
 import { StorageConnectionField } from '../components/StorageConnectionField';
 import { parseArtifactReference } from '../lib/artifactReference';
+import type { ArtifactChoicePreference } from '../lib/artifactChoiceOrder';
+import { isLikelyModelWeights } from '../lib/modelWeightArtifacts';
 import { acceptsStorageConnection } from '../lib/dataCatalogStorage';
 import { buildCatalogOptions, withEmptyOption } from '../lib/catalogOptions';
 import { explainMissingCodeCandidates } from '../lib/codeCandidateReason';
@@ -61,6 +63,13 @@ export function ModelVersionDialog({
       ? explainMissingCodeCandidates({ codeVersions: catalog.codeVersions, families: [model.family] })
       : null;
   const pastedWeightsUri = parseArtifactReference(draft.weightsUri);
+  // 重みらしいファイルを先に出す。生成元Runを選ぶまでは、Projectのデータ（音声など）を並べない。
+  const weightsPreference: ArtifactChoicePreference = {
+    isPreferred: isLikelyModelWeights,
+    onlyPreferredUntilSearch: draft.sourceRunId
+      ? undefined
+      : { emptyMessage: text.weightsArtifactNoneLikely },
+  };
   const title = `${model.name} · ${text.newVersion}`;
   return (
     <>
@@ -133,6 +142,7 @@ export function ModelVersionDialog({
               selected={draft.weightsArtifact}
               onSelect={(weightsArtifact) => form.change({ weightsArtifact })}
               onRequestUpload={form.openWeightsUpload}
+              preference={weightsPreference}
             />
             <LabeledField label={text.weightsUri} hint={text.weightsUriHint}>
               {(id, hintId) => (

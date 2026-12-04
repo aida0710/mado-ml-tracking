@@ -225,7 +225,7 @@ try {
     );
     await runSelect.selectOption(choices.trainingRun.id);
     const weights = dialog.getByRole('searchbox', { name: '重みのArtifact' });
-    await dialog.getByText('生成元RunのArtifactを表示しています', { exact: false }).waitFor();
+    await dialog.getByText('生成元RunのArtifactを、重みらしいファイル', { exact: false }).waitFor();
     const runWeightsButton = dialog.getByRole('button', { name: /checkpoints\/model\.safetensors/ });
     await runWeightsButton.waitFor();
     // 候補には選んだRunのファイルだけが出て、Runの無いアップロードは出ない。

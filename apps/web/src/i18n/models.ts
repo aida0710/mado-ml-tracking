@@ -60,9 +60,12 @@ export const modelsText = localized({
   versionAutoNumberHint: '空欄なら自動で番号を付けます。',
   sourceRunHint:
     '学習・ファインチューニングのRunだけを選べます。選ぶと、そのRunのArtifactから重みを選べます。',
-  weightsArtifactHintRun: '生成元RunのArtifactを表示しています。保存パスで絞り込めます。',
+  weightsArtifactHintRun:
+    '生成元RunのArtifactを、重みらしいファイル（.ptや.safetensorsなど）から順に表示しています。保存パスで絞り込めます。',
   weightsArtifactHintProject:
-    'プロジェクトのArtifactを新しい順に表示しています。保存パスで検索するか、IDや artifact://… を貼り付けます。',
+    'プロジェクトの重みらしいファイル（.ptや.safetensorsなど）を新しい順に表示しています。ほかのファイルは保存パスで検索するか、IDや artifact://… を貼り付けます。',
+  weightsArtifactNoneLikely:
+    '重みらしいArtifactはありません。生成元Runを選ぶか、保存パスで検索してください。',
   weightsArtifactUnchosen:
     '［重みのArtifact］は一覧から選んでください。検索しただけでは選ばれません（使わないときは欄を空にします）。',
   weightsUriHint:
