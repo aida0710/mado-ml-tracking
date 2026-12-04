@@ -1,12 +1,12 @@
 export const launchersText = {
   launchers: 'Launchers',
   launchersDescription:
-    'A launcher is a resident program that signs in to automatic submission sites over SSH and submits jobs. Issue one token per launcher and place it on the launcher host. The launcher reads the computers it serves, their keys, and job shells from this application.',
+    'A launcher is a resident program that signs in to automatic submission computers over SSH and submits jobs. Issue one token per launcher and place it on the launcher host. The launcher reads the computers it serves, their keys, and job shells from this application.',
   launcherSetupGuide: 'How to set up a launcher (documentation)',
   newLauncher: 'Register launcher',
   noLaunchers: 'No launchers registered yet.',
   launchersEmptyNextStep:
-    'Prepare a host that can sign in to the sites over SSH, then start the launcher with the token and launcher.toml issued by “Register launcher”.',
+    'Prepare a host that can sign in to the automatic submission computers over SSH, then start the launcher with the token and launcher.toml issued by “Register launcher”.',
   launcherActive: 'Enabled',
   launcherRevoked: 'Revoked',
   launcherLastSeen: 'Last response',
