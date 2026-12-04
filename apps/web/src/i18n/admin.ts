@@ -20,6 +20,7 @@ export const adminText = localized({
   adminAuditDescription:
     'すべてのProjectと、Projectに属さない記録（ログイン、ユーザーの管理、保存先、通知先など）を新しい順に表示します。',
   newLocalUser: 'ローカルユーザーを作成',
+  userFilters: 'ユーザーの絞り込み',
   userSearch: 'ユーザーを検索',
   adminUserSearchPlaceholder: '名前・ユーザー名・メールアドレス',
   userStatusAll: 'すべての状態',

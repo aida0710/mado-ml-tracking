@@ -4,6 +4,7 @@ import { localized } from './localized';
 export const projectsText = localized({
   projectSwitcherPlaceholder: 'プロジェクトを選択',
   projectSwitcherFilter: 'プロジェクトを絞り込み',
+  projectFilters: 'プロジェクトの絞り込み',
   projectSwitcherNotMember: '参加していない',
   projectSwitcherNotMemberHint:
     'メンバーではありません。Publicか、全体管理者なので開けます。',

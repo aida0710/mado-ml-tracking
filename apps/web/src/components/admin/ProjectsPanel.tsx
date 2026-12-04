@@ -54,7 +54,7 @@ export function ProjectsPanel() {
         }
       />
       <p className="muted">{text.adminProjectsDescription}</p>
-      <ListFilterBar label={text.projectSwitcherFilter}>
+      <ListFilterBar label={text.projectFilters}>
         <ListFilterSearch label={text.projectSwitcherFilter} value={query} onChange={setQuery} />
         <ListFilterCheckbox
           label={text.projectIncludeArchived}

@@ -81,6 +81,7 @@ export const hooksText = {
   hookAllHooks: 'All hooks',
   hookShowExecutions: 'View execution history',
   hookViewFilter: 'Hook to display',
+  hookFilters: 'Hook filters',
   hookNameError: 'Enter a hook name.',
   hookTriggerError: 'Select a trigger.',
   hookTargetError: "Select an enabled computer supporting the selected code version's runtime.",

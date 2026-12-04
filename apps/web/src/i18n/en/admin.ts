@@ -16,6 +16,7 @@ export const adminText = {
   adminAuditDescription:
     'Shows records from all projects and records outside projects (sign-in, user management, storage, notification channels, etc.), newest first.',
   newLocalUser: 'Create local user',
+  userFilters: 'User filters',
   userSearch: 'Search users',
   adminUserSearchPlaceholder: 'Name, username, or email address',
   userStatusAll: 'All statuses',

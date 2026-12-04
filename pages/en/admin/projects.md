@@ -96,7 +96,7 @@ With an API token, even a global administrator needs a role in the Project ([Per
 
 Archiving removes a Project you no longer use from the lists. The data stays, and a global administrator can restore it later.
 
-1. At the bottom of **Project settings**, click **Archive** under **Archive project**; the contents at the top of the page link there. Global administrators can also use **Archive** on the row in **Administration** → **Projects**.
+1. At the bottom of **Project settings**, click **Archive** under **Archive project**; the contents beside the page (above it on narrower screens) link there. Global administrators can also use **Archive** on the row in **Administration** → **Projects**.
 2. Click **Archive** in the confirmation dialog. The dialog lists what stops: the number of API tokens limited to the Project, and Sweeps, hooks, automation, and automatic promotion.
 
 An archived Project disappears from the Project switcher and nobody can open it. Runs, models, Artifacts, and other data remain. Archiving from **Project settings** leads to the Project list, which says the Project was archived (no other Project opens by itself).

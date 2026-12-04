@@ -3,6 +3,7 @@ import { formatEnglishCount } from '../formatEnglishCount';
 export const projectsText = {
   projectSwitcherPlaceholder: 'Select project',
   projectSwitcherFilter: 'Filter projects',
+  projectFilters: 'Project filters',
   projectSwitcherNotMember: 'Not a member',
   projectSwitcherNotMemberHint:
     'You are not a member. You can open this project because it is public or you are a global administrator.',

@@ -129,7 +129,7 @@ export function HooksPage() {
           </>
         ) : (
           <>
-            <ListFilterBar label={text.hookViewFilter}>
+            <ListFilterBar label={text.hookFilters}>
               <ListFilterSelect
                 label={text.hookViewFilter}
                 value={selectedHookId}

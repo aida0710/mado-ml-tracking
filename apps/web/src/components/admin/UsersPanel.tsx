@@ -117,7 +117,7 @@ export function UsersPanel() {
           </>
         }
       />
-      <ListFilterBar label={text.userSearch}>
+      <ListFilterBar label={text.userFilters}>
         <ListFilterSearch
           label={text.userSearch}
           placeholder={text.adminUserSearchPlaceholder}

@@ -1,6 +1,6 @@
 # API契約
 
-本体はTypeScript/Hono＋PostgreSQL、React/Vite、Python worker/SDK。mado S3 Data Catalogへの接続は本体に標準搭載し、全体で1つ持つ（初期は未接続）。JSONはcamelCase。成功時はentityを直接返す。一覧は`{items: T[]}`。エラーは`{error:string,code:string,...}`で適切な4xx/5xx（消したMLflow互換APIの410を除く）。`error`はログやcurlで読む英語の文、`code`は理由の名前（contractsの`API_ERROR_CODES`、mado S3 Data Catalogと同じ意味の理由は同じ名前）。文に入る値は`error`・`code`の横の項目にも置く（`scope`・`fields`・`parameter`・`limit`など）。画面は`code`と横の項目から日本語の文を作り、辞書に無い`code`は`error`をそのまま出す。IDはUUID、日時はISO UTC。バージョンとRunの参照は不変。外部のサンプルを自動で本番へseedしない。
+本体はTypeScript/Hono＋PostgreSQL、React/Vite、Python worker/SDK。mado S3 Data Catalogへの接続は本体に標準搭載し、全体で1つ持つ（初期は未接続）。JSONはcamelCase。成功時はentityを直接返す。一覧は`{items: T[]}`。エラーは`{error:string,code:string,...}`で適切な4xx/5xx（消したMLflow互換APIの410を除く）。`error`はログやcurlで読む英語の文、`code`は理由の名前（contractsの`API_ERROR_CODES`、mado S3 Data Catalogと同じ意味の理由は同じ名前）。文に入る値は`error`・`code`の横の項目にも置く（`scope`・`fields`・`parameter`・`limit`など）。画面はどちらの言語でも`error`をそのまま出し、APIの文が無い画面の側の失敗（通信の失敗など）だけを表示言語の文にする（`apps/web/src/lib/errorMessage.ts`）。IDはUUID、日時はISO UTC。バージョンとRunの参照は不変。外部のサンプルを自動で本番へseedしない。
 
 ## Web/SDK
 

@@ -81,6 +81,7 @@ export const hooksText = localized({
   hookAllHooks: 'すべてのフック',
   hookShowExecutions: '実行履歴を見る',
   hookViewFilter: '表示するフック',
+  hookFilters: 'フックの絞り込み',
   hookNameError: 'フックの名前を入力してください。',
   hookTriggerError: 'きっかけを選択してください。',
   hookTargetError: '選択したコードバージョンのRuntimeに対応する有効な実行先を選択してください。',
