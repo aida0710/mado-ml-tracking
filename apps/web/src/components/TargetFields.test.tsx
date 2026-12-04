@@ -109,4 +109,15 @@ describe('コンピュータの追加・編集の項目', () => {
     const html = renderFields({ values: targetFormValues(owned), target: owned, ...administrator });
     expect(html).toContain('name="target-visibility"');
   });
+
+  it('対応Runtimeは、Ctrlを押しながら選ぶリストではなくチェックボックスで選ぶ', () => {
+    const site = renderFields({ values: targetFormValues(ownedSiteDetails), target: ownedSiteDetails, ...researcher });
+    const ssh = renderFields({ values: newTargetFormValues(administrator), ...administrator });
+    for (const html of [site, ssh]) {
+      expect(html).not.toContain('multiple=""');
+      expect(html).toMatch(/<legend>対応Runtime[^<]*<span class="required" aria-hidden="true"> \*<\/span><\/legend>/);
+    }
+    expect(site).toMatch(/<input type="checkbox"[^>]*value="apptainer"/);
+    expect(ssh).toMatch(/<input type="checkbox" checked=""[^>]*value="python"/);
+  });
 });

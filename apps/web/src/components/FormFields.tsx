@@ -75,21 +75,12 @@ export function FormFields({
                   placeholder={field.placeholder}
                   onChange={(event) => change(event.target.value)}
                 />
-              ) : field.type === 'select' || field.type === 'multiselect' ? (
+              ) : field.type === 'select' ? (
                 <select
                   id={id}
-                  multiple={field.type === 'multiselect'}
-                  value={
-                    field.type === 'multiselect' ? getSelectedValues(values, field.name) : value
-                  }
+                  value={value}
                   required={field.required}
-                  onChange={(event) =>
-                    change(
-                      field.type === 'multiselect'
-                        ? Array.from(event.target.selectedOptions, (option) => option.value)
-                        : event.target.value,
-                    )
-                  }
+                  onChange={(event) => change(event.target.value)}
                 >
                   {field.options?.map((option) => (
                     <option key={option.value} value={option.value}>

@@ -35,8 +35,7 @@ export interface FormField {
     | 'number'
     | 'textarea'
     | 'select'
-    | 'multiselect'
-    /** 複数の値をチェックボックスで選ぶ（Ctrlクリック不要）。長い一覧には絞り込み欄を付ける。 */
+    /** 複数の値をチェックボックスで選ぶ。長い一覧には絞り込みの欄を付ける。 */
     | 'checkboxes'
     | 'datetime-local'
     | 'checkbox';
