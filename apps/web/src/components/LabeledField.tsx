@@ -8,18 +8,21 @@ import { RequiredMark } from './RequiredMark';
 export function LabeledField({
   label,
   required = false,
+  invalid = false,
   hint,
   children,
 }: {
   label: string;
   required?: boolean;
+  /** 入力が受け付けられないとき。欄の枠を赤くする（.field.invalid）。理由の文は呼び出し側が出す。 */
+  invalid?: boolean;
   hint?: string;
   children: (id: string, hintId: string | undefined) => ReactNode;
 }) {
   const id = useId();
   const hintId = useId();
   return (
-    <div className="field">
+    <div className={invalid ? 'field invalid' : 'field'}>
       <label htmlFor={id}>
         {label}
         {required && <RequiredMark />}

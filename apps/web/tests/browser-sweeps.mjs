@@ -224,7 +224,7 @@ try {
   await page.getByRole('button', { name: 'Sweepを作成' }).click();
   const dialog = page.getByRole('dialog');
   await dialog.getByText(`Taskの改訂番号 ${task.revision}`).waitFor();
-  await dialog.getByLabel('名前', { exact: true }).fill('lr-grid');
+  await dialog.getByRole('textbox', { name: '名前', exact: true }).fill('lr-grid');
   await dialog.getByLabel('目的メトリクス').fill('val_loss');
 
   await dialog.getByRole('button', { name: 'W&B形式のJSON' }).click();

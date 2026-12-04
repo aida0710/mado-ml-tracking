@@ -32,6 +32,7 @@ export const sweepsText = {
   sweepObjective: 'Objective',
   sweepObjectiveMetric: 'Objective metric',
   sweepObjectiveMetricHint: "Suggestions come from metrics recorded in the task's past runs.",
+  sweepObjectiveMetricPlaceholder: 'Choose a suggestion or type',
   sweepGoal: 'Direction',
   sweepAggregation: 'Trial value aggregation',
   sweepMaxTrials: 'Maximum trials',
@@ -106,7 +107,7 @@ export const sweepsTextTemplates = {
     `The grid has ${formatEnglishCount(combinations, 'combination')}, so the sweep ends before reaching the maximum of ${formatEnglishCount(maxTrials, 'trial')}.`,
   sweepGridFewerThanMaxTrials: (combinations: number) =>
     `The grid has ${formatEnglishCount(combinations, 'combination')}. The sweep ends after ${formatEnglishCount(combinations, 'trial')}.`,
-  sweepTargetTaskDefault: (targetName: string) => `Task default (${targetName})`,
+  sweepTargetTaskDefault: (targetName: string) => `Task default · ${targetName}`,
   sweepTaskGpusMissing: (gpuIds: string) =>
     `Without a GPU selection, trials use the task's GPUs (${gpuIds}), which this computer does not have. Select the GPUs to use.`,
   sweepGridCombinations: (count: number) => `Grid combinations: ${count}`,

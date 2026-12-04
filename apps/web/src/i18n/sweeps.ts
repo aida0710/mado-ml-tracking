@@ -33,6 +33,7 @@ export const sweepsText = localized({
   sweepObjective: '目的',
   sweepObjectiveMetric: '目的メトリクス',
   sweepObjectiveMetricHint: '候補はTaskの過去のRunで記録されたメトリクスです。',
+  sweepObjectiveMetricPlaceholder: '候補から選択または入力',
   sweepGoal: '方向',
   sweepAggregation: '試行の値の決め方',
   sweepMaxTrials: '最大試行数',
@@ -107,7 +108,7 @@ export const sweepsTextTemplates = localized({
     `gridの組み合わせが${combinations}通りなので、最大試行数${maxTrials}に届く前に終わります。`,
   sweepGridFewerThanMaxTrials: (combinations: number) =>
     `gridの組み合わせは${combinations}通りです。試行は${combinations}回で終わります。`,
-  sweepTargetTaskDefault: (targetName: string) => `Taskの既定（${targetName}）`,
+  sweepTargetTaskDefault: (targetName: string) => `Taskの既定 · ${targetName}`,
   sweepTaskGpusMissing: (gpuIds: string) =>
     `GPUを選ばないとTaskのGPU（${gpuIds}）を使いますが、このコンピュータにはありません。使うGPUを選んでください。`,
   sweepGridCombinations: (count: number) => `gridの組み合わせ: ${count}通り`,
