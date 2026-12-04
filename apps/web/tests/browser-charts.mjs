@@ -153,7 +153,8 @@ await context.route(
       route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(payload) });
     if (url.pathname.endsWith('/metrics/series') && request.method() === 'POST') {
       const body = request.postDataJSON();
-      seriesRequests.push(body);
+      // RunのMetricsのタブの先頭の表は、最後のstepを読むために系列を1点に間引いて頼む。図の要求だけを数える。
+      if (body.maxPoints !== 1) seriesRequests.push(body);
       return reply({
         series: body.runIds.flatMap((runId) =>
           body.keys.map((key) =>

@@ -108,6 +108,16 @@ th.alias-version-change {
 .details-grid > .run-downstream {
   grid-column: 1 / -1;
 }
+/* RunのMetricsのタブの先頭の、最後の値の表（components/RunLatestMetrics.tsx）。開閉の行は節の
+   見出しと同じ太さにし、下の図の操作の帯と詰まらないよう離す。 */
+.run-latest-metrics {
+  display: grid;
+  gap: 8px;
+  margin-bottom: 16px;
+}
+.run-latest-metrics summary {
+  font-weight: 600;
+}
 .chart-selector {
   display: flex;
   align-items: center;

@@ -45,6 +45,10 @@ export const runsText = localized({
   chartGroupingAppliesToAll: 'すべての図で、グループごとの平均と範囲を描きます。',
   systemMetricsEmpty:
     'システムメトリクスはまだありません。SDKの start_run(..., system_metrics=True) で、CPU・GPU・メモリの使用量を記録します。',
+  // Metricsのタブの先頭の、メトリクスごとの最後の値の表。
+  latestMetrics: '最後の値',
+  latestMetricKey: 'メトリクス',
+  latestMetricValue: '値',
   resumeTimeline: '実行区間',
   resumeSegmentRunning: '実行中',
   resumeSegmentStart: '開始',
@@ -127,5 +131,7 @@ export const runsTextTemplates = localized({
   chartSelectedRuns: (count: number) => `選択した ${count} 件`,
   systemMetricPanelTitle: (category: string, unit: string, gpuIndex: number | null) =>
     gpuIndex === null ? `${category}（${unit}）` : `${category} ${gpuIndex}（${unit}）`,
+  latestMetricCount: (count: number) => `最後の値（${count}件）`,
+  latestSystemMetricCount: (count: number) => `システムメトリクスの最後の値（${count}件）`,
   resumeSegmentLabel: (index: number) => (index === 0 ? '最初の実行' : `再開 ${index}`),
 }, english.runsTextTemplates);

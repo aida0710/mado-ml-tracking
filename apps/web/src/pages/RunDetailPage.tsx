@@ -28,6 +28,7 @@ import { TrainingDataStagesPanel } from '../components/TrainingDataStagesPanel';
 import { trainingText } from '../i18n/training';
 import { RunCheckpointList } from '../components/RunCheckpointList';
 import { RunDetails } from '../components/RunDetails';
+import { RunLatestMetrics } from '../components/RunLatestMetrics';
 import { FormDialog } from '../components/FormDialog';
 import { ArtifactUploadDialog } from '../dialogs/ArtifactUploadDialog';
 import { LaunchDialog } from '../dialogs/LaunchDialog';
@@ -197,7 +198,10 @@ export function RunDetailPage() {
               className="detail-content"
             >
               {tab === 'metrics' && (
-                <RunMetricCharts run={item} resumeEvents={resumeEvents.value} />
+                <>
+                  <RunLatestMetrics run={item} />
+                  <RunMetricCharts run={item} resumeEvents={resumeEvents.value} />
+                </>
               )}
               {tab === 'systemMetrics' && <RunSystemMetricCharts key={item.id} run={item} />}
               {tab === 'media' && <RunMediaPanel projectId={project.id} runId={runId} />}

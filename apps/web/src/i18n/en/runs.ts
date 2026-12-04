@@ -41,6 +41,9 @@ export const runsText = {
   chartGroupingAppliesToAll: "All charts show each group's average and range.",
   systemMetricsEmpty:
     'No system metrics yet. Record CPU, GPU, and memory usage with start_run(..., system_metrics=True) in the SDK.',
+  latestMetrics: 'Latest values',
+  latestMetricKey: 'Metric',
+  latestMetricValue: 'Value',
   resumeTimeline: 'Execution segments',
   resumeSegmentRunning: 'Running',
   resumeSegmentStart: 'Start',
@@ -122,5 +125,7 @@ export const runsTextTemplates = {
   chartSelectedRuns: (count: number) => `${count} selected`,
   systemMetricPanelTitle: (category: string, unit: string, gpuIndex: number | null) =>
     gpuIndex === null ? `${category} (${unit})` : `${category} ${gpuIndex} (${unit})`,
+  latestMetricCount: (count: number) => `Latest values (${count})`,
+  latestSystemMetricCount: (count: number) => `Latest system metric values (${count})`,
   resumeSegmentLabel: (index: number) => (index === 0 ? 'First execution' : `Resume ${index}`),
 };
