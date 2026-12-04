@@ -3,10 +3,8 @@ import type { TrainingContinuation } from '../types/trainingContinuation';
 import type { FormValues } from '../types/form';
 import type { CreateRun } from '../api/inputs';
 import { initialLaunchValues } from './launchFormValues';
+import { isReservedRunTagKey } from './reservedRunTags';
 import { trainingTextTemplates } from '../i18n/training';
-
-// これらのタグはサーバーが管理する自動実行を表す。独立した新しいRunに引き継いではいけない。
-const SERVER_RUN_TAG_PREFIXES = ['automation.', 'mmt.'];
 
 export function canContinueTraining(run: Pick<Run, 'kind' | 'codeVersionId'>): boolean {
   return isTrainingRunKind(run.kind) && Boolean(run.codeVersionId);
@@ -23,10 +21,9 @@ export function checkpointTrainingValues(continuation: TrainingContinuation): Fo
   const environment = { ...continuation.run.environment };
   delete environment.resume;
   delete environment.runtime;
+  // サーバーが付けたタグは自動実行やSweepの試行を表すので、独立した新しいRunには引き継がない。
   const tags = Object.fromEntries(
-    Object.entries(continuation.run.tags).filter(
-      ([key]) => !SERVER_RUN_TAG_PREFIXES.some((prefix) => key.startsWith(prefix)),
-    ),
+    Object.entries(continuation.run.tags).filter(([key]) => !isReservedRunTagKey(key)),
   );
   return {
     ...initialLaunchValues(continuation.run),
