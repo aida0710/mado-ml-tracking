@@ -129,6 +129,11 @@ Artifactのテキストのプレビュー（`components/preview/CodeView.tsx`）
 - 再読込に備え、localStorageに`{uploadId, projectId, runId, path, name, size, lastModified}`を残します（`lib/uploadResumeStore.ts`。保存できない環境でも送信はできます）。同じファイルを同じ保存パスで選び直すと続きから送ります。localStorageに無いサーバー側の`open` sessionは、受信済みpartのSHA-256が選んだファイルと一致したときだけ使います。
 - 送信中はダイアログを閉じられず、ページを離れるときは`beforeunload`で警告します。ダイアログはRunの取得が失敗しても消えないよう、`Resource`の外に置きます。
 
+## データセットのバージョンの表示
+
+- バージョン名の`run-<RunのID>`（SDKの例がRunの出力に付ける名前）は、`lib/datasetVersionLabel.ts`の`displayDatasetVersionName`でそのRunの名前（「Run「〈名前〉」」）に置き換えて表示し、保存した名前は変えません。Runの名前が分からなければIDを先頭の8桁に縮めます。選択欄の名前（`qualifiedDatasetVersionLabel`、`buildCatalogOptions`）は実行の候補のRun、Datasetsの画面とバージョンへのリンクは`hooks/useDatasetVersionRunNames.ts`（`api/runsByIds.ts`でRunの検索をまとめて引く）、Lineageは図にあるRunの項目（`lib/lineageRunNamedVersions.ts`）から名前を取ります。
+- Datasetsの画面は、バージョンの表（`components/DatasetVersionTable.tsx`。URIとdigestは`lib/datasetVersionShortText.ts`で縮め、全体はtitle属性）と、その下の詳細（`components/DatasetVersionDetail.tsx`。見出しはバージョン名、削除、URIとdigestの全体と［コピー］）に分けています。表は約6行で止めて中をスクロールさせ、選んだバージョンの詳細が表のすぐ下に見えるようにします。
+
 ## Lineageの表示
 
 `LineageGraph`は全体画面とモデルバージョンの詳細で共用します。`@xyflow/react`と`@dagrejs/dagre`はData Catalogと同じ構成です。APIの`LineageGraph`から全種類の項目・関係を`lib/lineageGraphModel.ts`で変換し、`lib/lineageLayout.ts`で左から右へ配置します。複数の関係は別の辺として残し、列を飛ばす辺もDagreの通り道を`LineageFlowEdge`で描きます。

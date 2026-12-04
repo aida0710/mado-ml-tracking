@@ -1,33 +1,24 @@
-import { useState, type ReactNode } from 'react';
+import { useState } from 'react';
 import type { Dataset, DatasetVersion } from '@mmt/contracts';
-import { Link } from 'react-router-dom';
 import { Plus, RefreshCw } from 'lucide-react';
 import { dataCatalogStorageApi } from '../api/dataCatalogStorage';
 import { registryApi } from '../api/registry';
 import { useProject } from '../hooks/useProject';
 import { useRegistry } from '../hooks/useRegistry';
-import { useRun } from '../hooks/useRun';
-import { useDatasetVersionsById } from '../hooks/useDatasetVersionsById';
+import { useDatasetVersionRunNames } from '../hooks/useDatasetVersionRunNames';
 import { PageHeader } from '../components/PageHeader';
 import { ResponsiveTable } from '../components/ResponsiveTable';
 import { RegistryLayout } from '../components/RegistryLayout';
 import { Empty, ErrorNotice, Resource } from '../components/Feedback';
-import { DetailsList, JsonDetails } from '../components/JsonDetails';
 import { FormDialog } from '../components/FormDialog';
 import { ConfirmDialog } from '../components/ConfirmDialog';
 import { DatasetVersionDialog, type DatasetVersionSource } from '../dialogs/DatasetVersionDialog';
-import { DatasetFiles } from '../components/DatasetFiles';
-import { DatasetReferenceFiles } from '../components/DatasetReferenceFiles';
-import { useDatasetVersionParents } from '../hooks/useDatasetVersionParents';
-import { DatasetParentAdditionLink } from '../components/DatasetParentAdditionLink';
 import { DatasetActionsMenu } from '../components/DatasetActionsMenu';
-import { DatasetVersionParentsPanel } from '../components/DatasetVersionParentsPanel';
-import { DatasetVersionUsage } from '../components/DatasetVersionUsage';
-import { DatasetVersionDistributions } from '../components/distributions/DatasetVersionDistributions';
-import { datasetVersionLabel } from '../lib/datasetVersionLabel';
-import { formatBytes, shortRunId } from '../lib/format';
+import { DatasetVersionDetail } from '../components/DatasetVersionDetail';
+import { DatasetVersionName } from '../components/DatasetVersionName';
+import { DatasetVersionTable } from '../components/DatasetVersionTable';
+import { displayDatasetVersionName } from '../lib/datasetVersionLabel';
 import { getFieldValue } from '../lib/formValues';
-import { StorageUri } from '../components/StorageUri';
 import { StorageConnectionDialog } from '../dialogs/StorageConnectionDialog';
 import { useDataCatalogReference } from '../hooks/useDataCatalogReference';
 import { useLocale } from '../i18n/useLocale';
@@ -52,6 +43,10 @@ export function DatasetsPage() {
     parentId: (version) => version.datasetId,
   });
   const { reference: dataCatalog } = useDataCatalogReference(project.id);
+  const runNames = useDatasetVersionRunNames(project.id, [
+    ...(registry.list.value ?? []).flatMap((dataset) => dataset.latestVersion ?? []),
+    ...(registry.versions.value ?? []).map((version) => version.version),
+  ]);
   return (
     <section className="page datasets-page">
       <PageHeader
@@ -111,8 +106,9 @@ export function DatasetsPage() {
                       key: 'version',
                       header: text.latestVersion,
                       priority: 'primary',
-                      render: (item) => item.latestVersion ?? '—',
-                      className: 'mono break-word',
+                      render: (item) =>
+                        item.latestVersion ? <DatasetVersionName name={item.latestVersion} runNames={runNames} /> : '—',
+                      className: 'break-word',
                     },
                   ]}
                 />
@@ -171,143 +167,26 @@ export function DatasetsPage() {
                         </p>
                       )}
                       {versions.length > 0 && (
-                        <ResponsiveTable
-                          rows={versions}
-                          rowKey={(version) => version.id}
-                          selectedKey={registry.selectedVersion?.id}
-                          columns={[
-                            {
-                              key: 'version',
-                              header: text.version,
-                              priority: 'primary',
-                              render: (version) => (
-                                <button
-                                  className="link-button mono"
-                                  onClick={() => registry.selectVersion(version.id)}
-                                >
-                                  {version.version}
-                                </button>
-                              ),
-                            },
-                            {
-                              key: 'content',
-                              header: text.datasetContentKind,
-                              priority: 'primary',
-                              render: (version) =>
-                                version.contentKind === 'artifacts'
-                                  ? textTemplates.datasetContentArtifacts(
-                                      version.fileCount ?? 0,
-                                      formatBytes(version.totalSize ?? 0),
-                                    )
-                                  : version.fileCount !== null
-                                    ? textTemplates.datasetContentReferenceFiles(
-                                        version.fileCount,
-                                        formatBytes(version.totalSize ?? 0),
-                                      )
-                                    : text.datasetContentReference,
-                            },
-                            {
-                              key: 'uri',
-                              header: text.uri,
-                              priority: 'secondary',
-                              render: (version) => (
-                                <StorageUri
-                                  uri={version.uri}
-                                  storageConnectionId={version.dataCatalogStorageConnectionId}
-                                  dataCatalog={dataCatalog}
-                                  onEditStorageConnection={
-                                    canEdit ? () => setStorageConnectionEdit(version) : undefined
-                                  }
-                                />
-                              ),
-                            },
-                            {
-                              key: 'digest',
-                              header: text.digest,
-                              priority: 'secondary',
-                              render: (version) => (
-                                <span className="mono break-word">{version.digest}</span>
-                              ),
-                            },
-                          ]}
+                        <DatasetVersionTable
+                          versions={versions}
+                          selectedVersionId={registry.selectedVersion?.id}
+                          runNames={runNames}
+                          onSelect={registry.selectVersion}
                         />
                       )}
                       {registry.selectedVersion && (
-                        <div className="version-detail">
-                          <div className="version-detail-actions">
-                            {canEdit && (
-                              <button
-                                className="button small danger"
-                                onClick={() => setVersionToDelete(registry.selectedVersion ?? null)}
-                              >
-                                {text.datasetVersionDelete}
-                              </button>
-                            )}
-                          </div>
-                          <DetailsList
-                            entries={[
-                              [
-                                text.parents,
-                                registry.selectedVersion.parentDatasetVersionIds.length > 0 ? (
-                                  <ParentVersionLinks
-                                    version={registry.selectedVersion}
-                                    loadedVersions={versions}
-                                    datasets={items}
-                                  />
-                                ) : null,
-                              ],
-                              ...(registry.selectedVersion.contentKind === 'artifacts'
-                                ? artifactContentEntries(registry.selectedVersion)
-                                : []),
-                              [
-                                text.sourceRun,
-                                registry.selectedVersion.sourceRunId ? (
-                                  <SourceRunLink
-                                    projectId={project.id}
-                                    runId={registry.selectedVersion.sourceRunId}
-                                  />
-                                ) : null,
-                              ],
-                            ]}
-                          />
-                          <DatasetVersionParentsPanel
-                            key={`parents-${registry.selectedVersion.id}`}
-                            version={registry.selectedVersion}
-                            canEdit={canEdit}
-                            onSaved={registry.reload}
-                          />
-                          <DatasetVersionUsage version={registry.selectedVersion} />
-                          <DatasetVersionDistributions
-                            key={`distributions-${registry.selectedVersion.id}`}
-                            version={registry.selectedVersion}
-                            versions={versions}
-                            canEdit={canEdit}
-                          />
-                          <h3>{text.datasetFiles}</h3>
-                          {registry.selectedVersion.contentKind === 'artifacts' ? (
-                            <DatasetFiles
-                              key={`files-${registry.selectedVersion.id}`}
-                              version={registry.selectedVersion}
-                            />
-                          ) : registry.selectedVersion.fileCount !== null ? (
-                            <DatasetReferenceFiles
-                              key={`files-${registry.selectedVersion.id}`}
-                              version={registry.selectedVersion}
-                            />
-                          ) : (
-                            <p className="muted">{text.datasetFilesReferenceOnly}</p>
-                          )}
-                          <h3>{text.schema}</h3>
-                          <JsonDetails value={registry.selectedVersion.schema} />
-                          <h3>{text.metadata}</h3>
-                          <JsonDetails value={registry.selectedVersion.metadata} />
-                          {registry.selectedVersion.externalRef && (
-                            <>
-                              <h3>{text.externalReference}</h3>
-                              <JsonDetails value={registry.selectedVersion.externalRef} />
-                            </>
-                          )}
-                        </div>
+                        <DatasetVersionDetail
+                          key={registry.selectedVersion.id}
+                          version={registry.selectedVersion}
+                          versions={versions}
+                          datasets={items}
+                          runNames={runNames}
+                          dataCatalog={dataCatalog}
+                          canEdit={canEdit}
+                          onDelete={() => setVersionToDelete(registry.selectedVersion ?? null)}
+                          onEditStorageConnection={() => setStorageConnectionEdit(registry.selectedVersion ?? null)}
+                          onParentsSaved={registry.reload}
+                        />
                       )}
                     </>
                   )}
@@ -366,7 +245,7 @@ export function DatasetsPage() {
       {versionToDelete && (
         <ConfirmDialog
           title={text.datasetVersionDeleteTitle}
-          message={textTemplates.datasetVersionDeleteMessage(versionToDelete.version)}
+          message={textTemplates.datasetVersionDeleteMessage(displayDatasetVersionName(versionToDelete.version, runNames))}
           confirmLabel={text.datasetVersionDeleteConfirm}
           destructive
           onConfirm={() =>
@@ -415,70 +294,4 @@ function DatasetSummary({ dataset }: { dataset: Dataset }) {
       {dataset.archivedAt && <p className="notice">{text.datasetArchivedNotice}</p>}
     </div>
   );
-}
-
-/** 親をバージョン名で示す（別のデータセットなら、そのデータセットの名前も付ける）。 */
-function ParentVersionLinks({
-  version,
-  loadedVersions,
-  datasets,
-}: {
-  version: DatasetVersion;
-  loadedVersions: DatasetVersion[];
-  datasets: Dataset[];
-}) {
-  useLocale();
-  const { project } = useProject();
-  const parents = useDatasetVersionsById({
-    projectId: project.id,
-    ids: version.parentDatasetVersionIds,
-    loadedVersions,
-    datasets,
-  });
-  // 共有元のProjectのバージョンを親にしたものは、親の追記履歴だけがそのProjectを知っている。
-  const history = useDatasetVersionParents({
-    projectId: version.projectId,
-    datasetId: version.datasetId,
-    versionId: version.id,
-  });
-  const otherProjectAdditions = new Map(
-    (history.value?.items ?? [])
-      .filter((addition) => addition.parentProjectId !== version.projectId)
-      .map((addition) => [addition.parentDatasetVersionId, addition]),
-  );
-  return (
-    <>
-      {version.parentDatasetVersionIds.map((id) => {
-        const otherProjectAddition = otherProjectAdditions.get(id);
-        if (otherProjectAddition) return <DatasetParentAdditionLink key={id} addition={otherProjectAddition} />;
-        const parent = parents.get(id);
-        return (
-          <Link
-            key={id}
-            className={parent ? 'version-link' : 'version-link mono'}
-            to={`/projects/${project.id}/datasets?version=${id}`}
-          >
-            {parent ? datasetVersionLabel(parent, version.datasetId) : id}
-          </Link>
-        );
-      })}
-    </>
-  );
-}
-
-function SourceRunLink({ projectId, runId }: { projectId: string; runId: string }) {
-  useLocale();
-  const run = useRun(projectId, runId);
-  return (
-    <Link to={`/projects/${projectId}/runs/${runId}`}>
-      {run.value?.name ?? shortRunId(runId)}
-    </Link>
-  );
-}
-
-function artifactContentEntries(version: DatasetVersion): Array<[string, ReactNode]> {
-  return [
-    [text.datasetFileCount, version.fileCount],
-    [text.datasetTotalSize, formatBytes(version.totalSize ?? 0)],
-  ];
 }

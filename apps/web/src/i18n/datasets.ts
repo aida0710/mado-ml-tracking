@@ -112,6 +112,8 @@ export const datasetsTextTemplates = localized({
   datasetArchivedDone: (name: string) =>
     `「${name}」をアーカイブしました。一覧には、開いている間と［アーカイブ済みも表示］を付けたときに出ます。`,
   datasetUnarchivedDone: (name: string) => `「${name}」のアーカイブを解除しました。`,
+  // `run-<Run id>`と名付けたバージョンを、そのRunの名前で呼ぶ。
+  datasetVersionOfRun: (runName: string) => `Run「${runName}」`,
   datasetVersionNoInputRuns: (version: string) => `バージョン「${version}」を入力にしたRunはまだありません。`,
   datasetVersionDeleteMessage: (version: string) =>
     `バージョン「${version}」を削除します。Runの入力・出力、ほかのバージョン、Taskなどから使われているときは削除できません。URIの先のデータとArtifactは消えません。`,

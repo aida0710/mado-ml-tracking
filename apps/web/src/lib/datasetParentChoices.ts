@@ -2,11 +2,12 @@
 // 最新のバージョンを最初からチェックしておく。新しいバージョンはたいてい直前のものに続くため。
 import type { DatasetVersion } from '@mmt/contracts';
 import type { SelectOption } from '../types/form';
-import { datasetVersionLabel } from './datasetVersionLabel';
+import { datasetVersionLabel, type RunNames } from './datasetVersionLabel';
 
 export function datasetParentChoices(
   versions: readonly DatasetVersion[],
   datasetId: string,
+  runNames?: RunNames,
 ): { options: SelectOption[]; defaultParentIds: string[] } {
   const newestFirst = [...versions].sort((left, right) => right.createdAt.localeCompare(left.createdAt));
   const own = newestFirst.filter((version) => version.datasetId === datasetId);
@@ -14,7 +15,7 @@ export function datasetParentChoices(
   return {
     options: [...own, ...others].map((version) => ({
       value: version.id,
-      label: datasetVersionLabel(version, datasetId),
+      label: datasetVersionLabel(version, datasetId, runNames),
     })),
     defaultParentIds: own[0] ? [own[0].id] : [],
   };

@@ -123,6 +123,7 @@ export const datasetsTextTemplates = {
   datasetArchivedDone: (name: string) =>
     `Archived “${name}”. It stays in the list while it is open, and appears when “Include archived datasets” is selected.`,
   datasetUnarchivedDone: (name: string) => `Unarchived “${name}”.`,
+  datasetVersionOfRun: (runName: string) => `Run “${runName}”`,
   datasetVersionNoInputRuns: (version: string) => `No runs use version “${version}” as input yet.`,
   datasetVersionDeleteMessage: (version: string) =>
     `Delete version “${version}”? It cannot be deleted while it is used as a run input or output, or by other versions, tasks, and so on. The data at its URI and its artifacts are not deleted.`,

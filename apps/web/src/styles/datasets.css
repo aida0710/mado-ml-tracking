@@ -1,13 +1,35 @@
-/* Datasetsの画面。選んだデータセットの見出しと、バージョンの操作。 */
-.version-detail-actions {
+/* Datasetsの画面。選んだデータセットの見出しと、バージョンの表・詳細。 */
+/* バージョンが多くても、選んだバージョンの詳細が表のすぐ下に見えるよう、表は約6行で止めて中を
+   スクロールさせる。見出しの行は残す。 */
+.dataset-version-table .table-scroll {
+  max-height: 22rem;
+  overflow: auto;
+}
+.dataset-version-table thead th {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+}
+/* 見出しはバージョン名だけにし、何の名前かをその上に小さく添える。 */
+.version-detail .section-heading > div:first-child {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+.version-detail-kind {
+  color: var(--muted);
+  font-size: var(--font-size-xs);
+}
+.version-detail .section-heading h3 {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+/* 全体のURIの後に、コピーのボタンを並べる。 */
+.dataset-version-uri {
   display: flex;
   flex-wrap: wrap;
-  gap: 8px;
-  justify-content: flex-end;
-  margin-bottom: 12px;
-}
-.version-detail-actions:empty {
-  display: none;
+  align-items: center;
+  gap: 6px 10px;
 }
 @media (width < 640px) {
   .datasets-page .section-heading {

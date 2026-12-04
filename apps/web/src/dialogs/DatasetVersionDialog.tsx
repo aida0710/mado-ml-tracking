@@ -9,6 +9,7 @@ import { FormDialog } from '../components/FormDialog';
 import { DatasetFolderVersionDialog } from './DatasetFolderVersionDialog';
 import { buildCatalogOptions, withEmptyOption } from '../lib/catalogOptions';
 import { datasetParentChoices } from '../lib/datasetParentChoices';
+import { runNamesOf } from '../lib/datasetVersionLabel';
 import {
   getFieldValue,
   parseJsonObject,
@@ -44,7 +45,7 @@ export function DatasetVersionDialog({
   return (
     <QueryDialog title={title} onClose={onClose} query={catalog}>
       {(choices) => {
-        const parents = datasetParentChoices(choices.datasetVersions, dataset.id);
+        const parents = datasetParentChoices(choices.datasetVersions, dataset.id, runNamesOf(choices.runs));
         return source === 'folder' ? (
           <DatasetFolderVersionDialog
             title={title}

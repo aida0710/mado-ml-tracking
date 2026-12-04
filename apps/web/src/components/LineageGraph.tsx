@@ -3,6 +3,8 @@ import type { LineageGraph as Graph } from '@mmt/contracts';
 import { narrowerThan } from '@mado/design-system/layout';
 import { useMediaQuery } from '@mado/design-system/react';
 import { useLineageInteraction } from '../hooks/useLineageInteraction';
+import { withRunNamedVersionLabels } from '../lib/lineageRunNamedVersions';
+import { useLocalizedMemo } from '../i18n/useLocalizedMemo';
 import { Empty } from './Feedback';
 import { LineageCanvas } from './LineageCanvas';
 import { LineageGraphTools } from './LineageGraphTools';
@@ -16,7 +18,7 @@ import { lineageText } from '../i18n/lineage';
  * （開いて）置き、図は幅に合わせてその後に置く。
  */
 export function LineageGraph({
-  graph,
+  graph: storedGraph,
   projectId,
   initialSelectedNodeId,
   startNodeId = null,
@@ -29,6 +31,7 @@ export function LineageGraph({
 }) {
   useLocale();
   const isNarrow = useMediaQuery(narrowerThan('md'));
+  const graph = useLocalizedMemo(() => withRunNamedVersionLabels(storedGraph), [storedGraph]);
   const interaction = useLineageInteraction({ graph, initialSelectedNodeId });
   if (!graph.nodes.length) return <Empty>{lineageText.lineageEmpty}</Empty>;
   return (

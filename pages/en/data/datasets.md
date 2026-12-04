@@ -56,7 +56,9 @@ Files are sent the same way as in [Large file uploads](/en/data/uploads). Progre
 
 If some files fail, the version is not created. Click **Resend remaining files** or **Create version without remaining files**. If only creating the version fails, click **Retry version creation**; files are not uploaded again.
 
-Selecting a version shows **File count**, **Total size**, and the file list. Select a file to preview it, just like an Artifact.
+Selecting a version shows its details under the table. The heading is the version name, with **Delete this version** beside it. The table shortens the URI and digest to a length that tells versions apart; the details show them in full with **Copy**. The details also show **File count**, **Total size**, and the file list. Select a file to preview it, just like an Artifact.
+
+Versions created from Run outputs may be named `run-<Run ID>`, as in the SDK example. The UI shows them by the Run's name, such as Run “Training 1” (the stored name does not change; hover over the name to see it). When the Run cannot be found, the ID is shortened to its first 8 characters.
 
 ### A folder upload that stopped
 
