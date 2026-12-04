@@ -70,7 +70,7 @@ async function closeTokenDialog() {
 }
 
 async function saveToken(dialog) {
-  await dialog.getByRole('button', { name: '保存', exact: true }).click();
+  await dialog.getByRole('button', { name: '発行', exact: true }).click();
   await dialog.getByText('API tokenは一度だけ表示されます', { exact: false }).waitFor();
   return api.state.tokens.at(-1);
 }
@@ -166,7 +166,7 @@ try {
   await selectOption(fractional, '有効期限', '期間を指定');
   await fractional.getByLabel('有効期間', { exact: true }).fill('0');
   const issuedCount = api.state.tokens.length;
-  await fractional.getByRole('button', { name: '保存', exact: true }).click();
+  await fractional.getByRole('button', { name: '発行', exact: true }).click();
   await fractional.getByRole('alert').waitFor();
   assert.equal(api.state.tokens.length, issuedCount, 'zero duration must not issue a token');
   await fractional.getByLabel('有効期間', { exact: true }).fill('1.5');
@@ -189,11 +189,11 @@ try {
   assert.equal(await dateTimeInput.inputValue(), '2027-12-31T23:59', 'switching options must keep the chosen date');
   const beforeCalendarIssue = api.state.tokens.length;
   await dateTimeInput.fill('2000-01-01T00:00');
-  await calendar.getByRole('button', { name: '保存', exact: true }).click();
+  await calendar.getByRole('button', { name: '発行', exact: true }).click();
   assert.equal(await dateTimeInput.evaluate(input => input.validity.rangeUnderflow), true);
   assert.equal(api.state.tokens.length, beforeCalendarIssue, 'a past date must not issue a token');
   await dateTimeInput.fill('');
-  await calendar.getByRole('button', { name: '保存', exact: true }).click();
+  await calendar.getByRole('button', { name: '発行', exact: true }).click();
   assert.equal(await dateTimeInput.evaluate(input => input.validity.valueMissing), true);
   assert.equal(api.state.tokens.length, beforeCalendarIssue, 'an empty calendar must not issue a token');
   await dateTimeInput.fill('2027-12-31T23:59');

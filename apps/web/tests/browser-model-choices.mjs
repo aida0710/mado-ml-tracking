@@ -225,7 +225,7 @@ try {
     );
     await runSelect.selectOption(choices.trainingRun.id);
     const weights = dialog.getByRole('searchbox', { name: '重みのArtifact' });
-    await dialog.getByText('生成元RunのArtifactを表示しています', { exact: false }).waitFor();
+    await dialog.getByText('生成元RunのArtifactを、重みらしいファイル', { exact: false }).waitFor();
     const runWeightsButton = dialog.getByRole('button', { name: /checkpoints\/model\.safetensors/ });
     await runWeightsButton.waitFor();
     // 候補には選んだRunのファイルだけが出て、Runの無いアップロードは出ない。
@@ -235,7 +235,7 @@ try {
     await runWeightsButton.click();
     await dialog.getByRole('button', { name: '選び直す', exact: true }).waitFor();
     await screenshot(`02-version-weights-picked-${suffix}`);
-    await dialog.getByRole('button', { name: '保存', exact: true }).click();
+    await dialog.getByRole('button', { name: '作成', exact: true }).click();
     await dialog.waitFor({ state: 'detached' });
     assert.deepEqual(choices.versionSaves.at(-1), {
       parentModelVersionIds: [],
@@ -320,7 +320,7 @@ try {
     await dialog.getByText('uploads/weights-by-enter.bin', { exact: true }).waitFor();
     assert.equal(choices.versionSaves.length, 0, 'Enter in the upload saved the version');
 
-    await dialog.getByRole('button', { name: '保存', exact: true }).click();
+    await dialog.getByRole('button', { name: '作成', exact: true }).click();
     await dialog.waitFor({ state: 'detached' });
     const uploaded = api.state.artifacts.find((artifact) => artifact.path === 'uploads/weights-by-enter.bin');
     assert.deepEqual(choices.versionSaves, [
@@ -343,7 +343,7 @@ try {
     await weights.fill('artifact://00000000-0000-4000-8000-0000000fffff');
     await dialog.getByText('このプロジェクトに、そのIDのArtifactはありません。', { exact: true }).waitFor();
     // 検索したまま選んでいないものを、黙って保存しない。
-    await dialog.getByRole('button', { name: '保存', exact: true }).click();
+    await dialog.getByRole('button', { name: '作成', exact: true }).click();
     await dialog.getByText('一覧から選んでください', { exact: false }).waitFor();
     assert.equal(choices.versionSaves.length, 0);
     await weights.fill(`artifact://${choices.uploadedWeights.id}`);
@@ -356,7 +356,7 @@ try {
     await dialog.getByRole('button', { name: '選び直す', exact: true }).waitFor();
     await screenshot('03-version-pasted-artifact-uri');
     await dialog.getByRole('textbox', { name: 'バージョン', exact: true }).fill('7');
-    await dialog.getByRole('button', { name: '保存', exact: true }).click();
+    await dialog.getByRole('button', { name: '作成', exact: true }).click();
     await dialog.waitFor({ state: 'detached' });
     assert.deepEqual(choices.versionSaves.at(-1), {
       version: '7',
@@ -393,7 +393,7 @@ try {
     await family.fill('qw');
     await dialog.getByRole('option', { name: /qwen3.*モデル1件・コード1件/ }).click();
     assert.equal(await family.inputValue(), 'qwen3');
-    await dialog.getByRole('button', { name: '保存', exact: true }).click();
+    await dialog.getByRole('button', { name: '登録', exact: true }).click();
     await dialog.waitFor({ state: 'detached' });
     assert.deepEqual(choices.modelSaves, [{ name: 'UI検証モデル v2', family: 'qwen3', description: '' }]);
     await context.close();

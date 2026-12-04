@@ -255,7 +255,7 @@ async function definitionDialog() {
     assert.ok(await dialog.isVisible(), 'Escape on the list closed the dialog');
 
     // ステップを2つ作る。2つ目は1つ目の出力で学習する。
-    await dialog.getByLabel('名前', { exact: true }).fill('画面から作った前処理と学習');
+    await dialog.getByRole('textbox', { name: '名前', exact: true }).fill('画面から作った前処理と学習');
     await choose(first, 'Task', '音声の前処理', { exact: false });
     await dialog.getByRole('button', { name: 'ステップを追加', exact: true }).click();
     const second = dialog.locator('.workflow-step-editor').nth(1);
@@ -266,13 +266,13 @@ async function definitionDialog() {
     await choose(input, '出力元のステップ', '音声の前処理');
 
     // 1つ目のステップのキーの名前を変えても、2つ目のステップの出力元はそのまま。
-    const key = first.getByLabel('ステップのキー', { exact: true });
+    const key = first.getByRole('textbox', { name: 'ステップのキー', exact: true });
     await key.fill('clean');
     await key.blur();
     assert.equal((await input.getByRole('combobox', { name: '出力元のステップ', exact: true }).textContent()).trim(), '音声の前処理');
 
     // 前のステップが持つキーは使用済みと出て、参照はそのキーの変更に付いていかない。
-    const secondKey = second.getByLabel('ステップのキー', { exact: true });
+    const secondKey = second.getByRole('textbox', { name: 'ステップのキー', exact: true });
     const originalSecondKey = await secondKey.inputValue();
     await secondKey.fill('clean');
     await secondKey.blur();
@@ -284,13 +284,13 @@ async function definitionDialog() {
 
     // 断られたときは、ステップと入力と理由を示す。重み0も、ブラウザ自身の入力欄の検査でなく、
     // ここに出る。
-    const weight = input.getByLabel('混合比率の重み', { exact: true });
+    const weight = input.getByRole('spinbutton', { name: '混合比率の重み', exact: true });
     await weight.fill('0');
-    await dialog.getByRole('button', { name: '保存', exact: true }).click();
+    await dialog.getByRole('button', { name: '作成', exact: true }).click();
     await dialog.getByText('ステップ2の入力1: 重みは0より大きい数にしてください。').waitFor();
     await weight.fill('2');
     await input.getByRole('textbox', { name: '抽出条件（JSON）', exact: true }).fill('[1]');
-    await dialog.getByRole('button', { name: '保存', exact: true }).click();
+    await dialog.getByRole('button', { name: '作成', exact: true }).click();
     await dialog.getByText('ステップ2の入力1: 抽出条件は、{ } で囲んだ JSON のオブジェクトにしてください（条件が無ければ {}）。').waitFor();
 
     // 1つ目のステップを削除するときは確認を求め、そのあと2つ目のステップに出力元が無くなったと出る。
@@ -313,9 +313,9 @@ async function definitionDialog() {
 
     // 保存したワークフローはそのページを開く。未保存の変更の確認が画面の移動を止めることはない。
     await page.getByRole('button', { name: 'ワークフローを作成', exact: true }).click();
-    await dialog.getByLabel('名前', { exact: true }).fill('前処理だけ');
+    await dialog.getByRole('textbox', { name: '名前', exact: true }).fill('前処理だけ');
     await choose(dialog.locator('.workflow-step-editor').first(), 'Task', '音声の前処理', { exact: false });
-    await dialog.getByRole('button', { name: '保存', exact: true }).click();
+    await dialog.getByRole('button', { name: '作成', exact: true }).click();
     await page.waitForURL(`**/workflows/${session.workflows.state.workflow.id}**`);
     assert.equal(await unsaved.count(), 0);
     const [created] = session.workflows.state.created;

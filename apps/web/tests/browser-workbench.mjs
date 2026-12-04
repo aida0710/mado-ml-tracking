@@ -230,7 +230,7 @@ try {
     await dialog().getByRole('group', { name: 'GPU ID' }).getByRole('checkbox', { checked: true }).count(),
     0,
   );
-  await dialog().getByRole('button', { name: '保存', exact: true }).click();
+  await dialog().getByRole('button', { name: '作成', exact: true }).click();
   await page.getByRole('dialog').waitFor({ state: 'hidden' });
   await page.getByTestId('task-revision').getByText('1', { exact: true }).waitFor();
   await page.getByRole('button', { name: 'Taskを編集', exact: true }).click();

@@ -3,18 +3,9 @@ import type { FormField, FormValues } from '../types/form';
 import { getFieldValue, getSelectedValues, toggleValue } from '../lib/formValues';
 import { SuggestionInput } from './SuggestionInput';
 import { CheckboxList } from './CheckboxList';
+import { RequiredMark } from './RequiredMark';
 import { useLocale } from '../i18n/useLocale';
 import { text } from '../i18n/catalog';
-
-function RequiredMark() {
-  useLocale();
-  return (
-    <span className="required" aria-hidden="true">
-      {' '}
-      *
-    </span>
-  );
-}
 
 export function FormFields({
   fields,

@@ -103,7 +103,7 @@ export function NewComputerDialog({
               {text.cancel}
             </button>
             <button className="button primary" disabled={pending}>
-              {pending ? text.loading : text.save}
+              {pending ? text.loading : text.add}
             </button>
           </footer>
         </form>

@@ -1,4 +1,5 @@
 import { useId, type ReactNode } from 'react';
+import { RequiredMark } from './RequiredMark';
 
 /**
  * 手で組んだフォームの、ラベル付きの入力（別の欄に依存する欄など、FormFieldsで表せないもの）。
@@ -7,26 +8,24 @@ import { useId, type ReactNode } from 'react';
 export function LabeledField({
   label,
   required = false,
+  invalid = false,
   hint,
   children,
 }: {
   label: string;
   required?: boolean;
+  /** 入力が受け付けられないとき。欄の枠を赤くする（.field.invalid）。理由の文は呼び出し側が出す。 */
+  invalid?: boolean;
   hint?: string;
   children: (id: string, hintId: string | undefined) => ReactNode;
 }) {
   const id = useId();
   const hintId = useId();
   return (
-    <div className="field">
+    <div className={invalid ? 'field invalid' : 'field'}>
       <label htmlFor={id}>
         {label}
-        {required && (
-          <span className="required" aria-hidden="true">
-            {' '}
-            *
-          </span>
-        )}
+        {required && <RequiredMark />}
       </label>
       {children(id, hint ? hintId : undefined)}
       {hint && (

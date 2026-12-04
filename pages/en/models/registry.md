@@ -38,7 +38,7 @@ You need the editor role in the Project. An API token also needs the `registry:w
 
 1. Open Models and press **Register model**.
 2. Enter the model name in **Name** and choose the family in **Model family** from the candidates, for example `voice-tts` and `linear`. The candidates are the families the Project's models and code versions use, with how many use each; type a new family as it is. Use the same string as the code version's supported model families. Families that differ only in letter case, such as `Qwen3` and `qwen3`, are different families and do not match; typing one shows a warning.
-3. Press **Save** and check that the model appears in the list on the left.
+3. Press **Register** and check that the model appears in the list on the left.
 
 ## Register a version
 
@@ -56,8 +56,8 @@ There are four ways to register a version. To go from training to registration w
 1. Select the model in the list and press **Create version**.
 2. Leave **Version** empty to get the number shown under it (for example "Leave blank to use 3."). Enter a name only when you want one.
 3. Select the training Run in **Source run**. Only training and fine-tuning Runs are offered.
-4. **Weights artifact** lists the source Run's Artifacts; press the weights file to choose it. You can narrow the list by saved path. Without a Run, the Project's Artifacts are listed, newest first. A file uploaded with **Upload artifact** is chosen as it finishes. Pasting an Artifact ID, or the `artifact://…` shown after an upload, also chooses it. Enter weights that are not an Artifact (on S3, for example) in **Weights URI**.
-5. Optionally select **Parent versions** and **Default code version**, then press **Save**. When no code version supports the family, the reason and a link to Code appear under **Default code version**.
+4. **Weights artifact** lists the source Run's Artifacts, likely weight files first (such as `.pt` or `.safetensors`, or files under `checkpoints/` or `model/`); press the weights file to choose it. You can narrow the list by saved path. Without a Run, only the Project's likely weight files are listed, newest first; search by saved path to find other files. A file uploaded with **Upload artifact** is chosen as it finishes. Pasting an Artifact ID, or the `artifact://…` shown after an upload, also chooses it. Enter weights that are not an Artifact (on S3, for example) in **Weights URI**.
+5. Optionally select **Parent versions** and **Default code version**, then press **Create**. When no code version supports the family, the reason and a link to Code appear under **Default code version**.
 6. Check that a new row appears in the version list and that **Latest version** has changed.
 
 ### Register from training code

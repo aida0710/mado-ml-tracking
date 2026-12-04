@@ -109,6 +109,14 @@
 
 `FormField`に`suggest`（入力値と`AbortSignal`を受けて候補と注記を返す関数）を渡すと、`components/FormFields.tsx`はその欄を`components/SuggestionInput.tsx`（ARIAのcombobox）で描きます。候補は入力が止まってから（`hooks/useFieldSuggestions.ts`の`FIELD_SUGGESTION_DELAY_MS`）引き、新しい入力が前の要求を中断します。↑↓で選び、EnterかTabで入れ、Escは候補だけを閉じます（周りのダイアログは閉じません）。部品は保存先のAPIを知りません。保存先のルートディレクトリの候補（`GET /admin/storage-directories`）は`dialogs/StorageBackendDialog.tsx`が渡し、無いパス・ファイルの注記は`lib/storageDirectorySuggestions.ts`が決めます。
 
+## フォームのダイアログ
+
+- 確定のボタン: 新しく作るダイアログでは、題の動詞をそのまま使います（「〜を作成」は［作成］、「〜を登録」は［登録］、「〜を発行」は［発行］、「〜を追加」は［追加］）。既にあるものを変えるダイアログは［保存］です。`FormDialog`の`submitLabel`の既定は［保存］なので、作る側では必ず渡します。何もせずに閉じるボタンは［キャンセル］です。［閉じる］は結果を見せる画面（発行したtokenなど）と、アップロードを始めたあとのArtifactのアップロードだけに使います。英語はCreate、Register、Issue、Add、Save、Cancelです。
+- 必須の印: 必須の欄のラベルには`components/RequiredMark.tsx`の`*`を付けます。`FormFields`、`LabeledField`、`ChoiceField`は`required`で付けます。ラベルを自分で組む欄も同じ部品を使います。
+- 必須の選択欄: 空の選択肢は「指定なし」ではなく「選択してください」にします（`lib/requiredSelect.ts`の`withSelectPrompt`）。「指定なし」は、空のままで保存できる任意の欄だけに使います。候補が1つだけなら、それを選んでおきます。選ぶのはフォームの状態の側で（`selectSoleCandidates`と`settleSoleCandidates`。`FormDialog`と各フォームのhookが、開いたときと値を変えたときに当てる）、描画やeffectでは選びません。画面と状態が食い違うためです。コードを選ぶとコンピュータの候補が1つになるように、続けて決まる欄も続けて選びます。ジョブを起動するフォームは、選び直せた欄を「選択を外した」の知らせから除きます（`lib/launchFormSoleChoices.ts`）。
+- 複数を選ぶ欄: Ctrlを押しながら選ぶ`<select multiple>`は使わず、`type: 'checkboxes'`（`components/CheckboxList.tsx`。候補が8つを超えると絞り込みの欄が出る）にします。
+- 見た目: 検索つきの選択欄（`components/ChoiceField.tsx`）は、ほかの入力欄と同じ地・枠線・余白にします（`styles/choiceField.css`）。灰色の地は操作できない欄だけです。
+
 ## 確認ダイアログ
 
 入力欄の無い確認は`components/ConfirmDialog.tsx`を使います。`fields={[]}`の`FormDialog`で代用しません。ボタンは操作そのものの名前（［停止する］［再実行する］［変更を保存］）にし、本文には対象と起きることを書きます。Jobの停止・再実行は`dialogs/JobActionDialog.tsx`、公開範囲・保存先の変更は`components/ProjectSettings.tsx`が確認します。

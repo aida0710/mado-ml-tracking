@@ -349,6 +349,7 @@ export function ExperimentsPage() {
       {dialog === 'tag' && (
         <FormDialog
           title={text.addTag}
+          submitLabel={text.add}
           fields={[
             { name: 'key', label: text.tagKey, required: true },
             { name: 'value', label: text.tagValue, required: true },

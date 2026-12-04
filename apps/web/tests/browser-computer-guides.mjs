@@ -202,7 +202,7 @@ try {
     .evaluateAll((elements) => elements.map((element) => element.value || element.getAttribute('value')));
   assert.deepEqual(selectedScopes.sort(), ['jobs:write', 'read']);
   await tokenDialog.getByLabel('名前').fill(`submit-${runKey}`);
-  await tokenDialog.getByRole('button', { name: '保存' }).click();
+  await tokenDialog.getByRole('button', { name: '発行' }).click();
   await tokenDialog.getByText('API tokenは一度だけ表示されます', { exact: false }).waitFor();
   await tokenDialog.getByRole('button', { name: '閉じる' }).last().click();
   const issued = (await editor.get('/tokens')).items.find((token) => token.name === `submit-${runKey}`);

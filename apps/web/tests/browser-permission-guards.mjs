@@ -204,7 +204,7 @@ try {
     await screenshot('02-member-add-existing-member');
     await search.fill('石井');
     await memberDialog.getByRole('button', { name: /石井 研究員/ }).click();
-    await memberDialog.getByRole('button', { name: '保存', exact: true }).click();
+    await memberDialog.getByRole('button', { name: '追加', exact: true }).click();
     await memberDialog.waitFor({ state: 'detached' });
     assert.deepEqual(guard.memberSaves, [
       { userId: '00000000-0000-4000-8000-00000000a002', role: 'editor' },

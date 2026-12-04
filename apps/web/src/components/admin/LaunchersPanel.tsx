@@ -68,7 +68,7 @@ export function LaunchersPanel() {
       {isCreating && (
         <FormDialog
           title={text.newLauncher}
-          submitLabel={text.create}
+          submitLabel={text.register}
           fields={[
             { name: 'name', label: text.name, required: true, maxLength: MAX_LAUNCHER_NAME_LENGTH },
           ]}

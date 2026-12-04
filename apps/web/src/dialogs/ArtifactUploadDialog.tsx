@@ -3,6 +3,7 @@ import type { Artifact } from '@mmt/contracts';
 import { Upload } from 'lucide-react';
 import { Dialog } from '../components/Dialog';
 import { ErrorNotice } from '../components/Feedback';
+import { RequiredMark } from '../components/RequiredMark';
 import { FolderPickerButton } from '../components/FolderPickerButton';
 import { ResumableUploadList } from '../components/ResumableUploadList';
 import { UploadQueuePanel } from '../components/UploadQueuePanel';
@@ -137,7 +138,10 @@ export function ArtifactUploadDialog({
         {sources.length === 1 && (
           <div className="upload-path-field">
             <label className="field">
-              <span>{text.artifactPath}</span>
+              <span>
+                {text.artifactPath}
+                <RequiredMark />
+              </span>
               <input required value={singlePath} onChange={(event) => setSinglePath(event.target.value)} />
             </label>
             <SelectedFileResumeNotice
@@ -182,8 +186,9 @@ export function ArtifactUploadDialog({
         />
         {queue.isActive && <p className="muted">{text.uploadInProgressNotice}</p>}
         <footer>
+          {/* 何も送っていなければ取りやめ、送ったものがあれば結果を見終えて閉じる。 */}
           <button type="button" className="button" disabled={queue.isActive} onClick={onClose}>
-            {text.close}
+            {queue.items.length ? text.close : text.cancel}
           </button>
           {sources.length > 0 && (
             <button type="button" className="button" onClick={() => select([])}>

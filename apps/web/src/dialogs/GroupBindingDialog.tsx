@@ -1,6 +1,7 @@
 import { useId, useState } from 'react';
 import type { ProjectGroupBinding, ProjectRole } from '@mmt/contracts';
 import { Dialog } from '../components/Dialog';
+import { RequiredMark } from '../components/RequiredMark';
 import { ErrorNotice } from '../components/Feedback';
 import { ProjectRoleSelect } from '../components/ProjectRoleSelect';
 import { useMutation } from '../hooks/useMutation';
@@ -64,10 +65,7 @@ export function GroupBindingDialog({
           <div className="field">
             <label htmlFor={groupInputId}>
               {text.groupName}
-              <span className="required" aria-hidden="true">
-                {' '}
-                *
-              </span>
+              <RequiredMark />
             </label>
             <input
               id={groupInputId}
@@ -97,7 +95,7 @@ export function GroupBindingDialog({
             {text.cancel}
           </button>
           <button className="button primary" disabled={mutation.pending}>
-            {mutation.pending ? text.loading : text.save}
+            {mutation.pending ? text.loading : binding ? text.save : text.add}
           </button>
         </footer>
       </form>

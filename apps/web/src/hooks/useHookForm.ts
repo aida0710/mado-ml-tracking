@@ -4,6 +4,8 @@ import { hooksApi } from '../api/hooks';
 import type { FormValues } from '../types/form';
 import type { HookCatalog } from '../types/hooks';
 import { buildHookInput, createHookValues, updateHookValues } from '../lib/hookInput';
+import { allHookFormFields } from '../lib/hookFormFields';
+import { settleSoleCandidates } from '../lib/requiredSelect';
 import { useMutation } from './useMutation';
 
 export function useHookForm({
@@ -16,10 +18,13 @@ export function useHookForm({
   /** コピーしたフックの設定。新しいフックは既定値から始める。 */
   initialValues?: FormValues;
 }) {
-  const [values, setValues] = useState(() => initialValues ?? createHookValues());
+  // 必須の選択欄（Experiment、コードバージョン、コンピュータ）の候補が1つなら、それを選んでおく。
+  const settle = (next: FormValues) =>
+    settleSoleCandidates((filled) => allHookFormFields({ values: filled, catalog }), next);
+  const [values, setValues] = useState(() => settle(initialValues ?? createHookValues()));
   const mutation = useMutation();
   function changeValues(next: FormValues) {
-    setValues((previous) => updateHookValues({ previous, next, catalog }));
+    setValues((previous) => settle(updateHookValues({ previous, next, catalog })));
     mutation.clearError();
   }
   function save(): Promise<HookCreated | undefined> {

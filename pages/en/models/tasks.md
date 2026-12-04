@@ -83,7 +83,7 @@ The Compute target must list the runtime ([Compute targets](/en/compute/targets)
 ## Create a Task
 
 1. In Tasks, press **Create task**.
-2. Fill in the fields and press **Save**.
+2. Fill in the fields and press **Create**.
 
 | Field | Meaning |
 | --- | --- |

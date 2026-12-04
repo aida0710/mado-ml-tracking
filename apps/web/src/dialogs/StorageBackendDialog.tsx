@@ -72,7 +72,7 @@ export function StorageBackendDialog({
             {text.cancel}
           </button>
           <button className="button primary" disabled={mutation.pending}>
-            {mutation.pending ? text.loading : backend ? text.save : text.create}
+            {mutation.pending ? text.loading : backend ? text.save : text.add}
           </button>
         </footer>
       </form>
@@ -139,6 +139,7 @@ function buildFields(backend?: StorageBackend): FormField[] {
       label: text.storageSecretAccessKey,
       type: 'password',
       placeholder: backend?.secretConfigured ? text.storageSecretConfigured : undefined,
+      hint: text.storageSecretAccessKeyHint,
       visible: isS3,
     },
     { name: 'enabled', label: text.storageEnabled, type: 'checkbox' },

@@ -115,7 +115,7 @@ function TargetForm({
             {text.cancel}
           </button>
           <button className="button primary" disabled={form.pending}>
-            {form.pending ? text.loading : text.save}
+            {form.pending ? text.loading : target ? text.save : text.add}
           </button>
         </footer>
       </form>

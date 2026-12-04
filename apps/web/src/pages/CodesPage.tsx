@@ -194,6 +194,7 @@ export function CodesPage() {
       {dialog === 'code' && (
         <FormDialog
           title={text.newCode}
+          submitLabel={text.register}
           onClose={() => setDialog(null)}
           fields={[
             { name: 'name', label: text.name, required: true },

@@ -1,6 +1,7 @@
 import { DATASET_USAGE_ROLES } from '@mmt/contracts';
 import type { WorkflowInputDraft } from '../../lib/workflowDraft';
 import { ChoiceField, type ChoiceOption } from '../ChoiceField';
+import { RequiredMark } from '../RequiredMark';
 import { MissingStepReferenceNotice } from './MissingStepReferenceNotice';
 import { text } from '../../i18n/catalog';
 import { workflowsText as labels } from '../../i18n/workflows';
@@ -91,7 +92,10 @@ export function WorkflowInputEditor({
           }}
         />
         <label className="field">
-          <span>{labels.workflowWeight}</span>
+          <span>
+            {labels.workflowWeight}
+            <RequiredMark />
+          </span>
           {/* 0以下の重みは、ステップと入力を名指しする保存時の検査（lib/workflowDraftSave）に任せる。
               minを付けるとブラウザ自身のメッセージが先に出る。 */}
           <input

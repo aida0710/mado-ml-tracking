@@ -50,10 +50,10 @@ Open **Sweeps** in the left sidebar, press **Create sweep** at the top right, an
 | Item | Value |
 | --- | --- |
 | **Task** | The training Task. Its current revision number is pinned |
-| **Computer** | Only computers that can use the runtime of the Task's code version are offered. Left empty (`Task default (<computer name>)`), trials run on the Task's computer |
+| **Computer** | Only computers that can use the runtime of the Task's code version are offered. Left empty (`Task default · <computer name>`), trials run on the Task's computer |
 | **GPUs (task default if none selected)** | Check GPUs of the chosen computer (the Task's computer when empty). Without a choice the Task's default GPUs are used. If you chose another computer that lacks the Task's GPUs, the dialog says so; choose its GPUs instead (the Sweep cannot be created as it is). On a site there is nothing to check; the Task's GPU count is used |
 | **Search method** | grid, random, or bayes |
-| **Objective metric** and **Direction** | For example, minimize `val_loss`. Suggestions come from metrics recorded by the Task's past Runs |
+| **Objective metric** and **Direction** | For example, minimize `val_loss`. Clicking the field lists the metrics recorded by the Task's past Runs (system metrics last) |
 | **Trial value aggregation** | **Last value (last)** (default), **Minimum value (min)**, or **Maximum value (max)** |
 | **Maximum trials** | 1 to 10,000 |
 | **Parallel trials** | Trials queued or running at once, 1 to 100 |
