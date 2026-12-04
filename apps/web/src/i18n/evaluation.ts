@@ -22,7 +22,6 @@ export const evaluationText = localized({
   metricDelta: '差',
   metricRelativeDelta: '相対差',
   metricSource: '値の出典',
-  metricSourceDatasetContext: '正解セットで記録した値',
   metricSourceRunLatest: 'Runの最新値',
   metricNotFinite: 'NaN/∞',
   noComparedMetrics: '比較できるメトリクスがありません',

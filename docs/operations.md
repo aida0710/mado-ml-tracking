@@ -37,7 +37,7 @@ migration 010はsessionに`auth_method`を必須で追加します。migration�
 
 ### ユーザーを止める・戻す（退職・異動）
 
-1. 全体管理者がブラウザでサイドバーの「全体管理」→「ユーザー」（`/settings/users`）を開き、対象の行で「無効化」を押します。そのユーザーのsessionは直ちに終了し、API token（MLflow互換APIを含む）も直ちに401になります。SSOユーザーはAuthentik側でもgroupから外します。外さずに再有効化すると、次回loginでgroup由来の全体roleに戻ります。
+1. 全体管理者がブラウザでサイドバーの「全体管理」→「ユーザー」（`/settings/users`）を開き、対象の行で「無効化」を押します。そのユーザーのsessionは直ちに終了し、API tokenも直ちに401になります。SSOユーザーはAuthentik側でもgroupから外します。外さずに再有効化すると、次回loginでgroup由来の全体roleに戻ります。
 2. 戻すときは同じ行で「有効化」を押します。API tokenは再び使えますが、終了したsessionは戻りません（再loginが必要）。
 3. 最後の有効な全体管理者は無効化・降格できません（409 `last_active_admin`）。先に別の管理者を用意します。
 4. ユーザーは削除しません。Runやモデルバージョンの作成者の記録を保つためです。
@@ -209,7 +209,7 @@ callbackで断ったときは、利用者には理由を区別せず401を返し
 | Project role（viewer/editor/admin） | 直接付与とgroup bindingのうち強い方 | 「プロジェクト設定」（Project admin） |
 
 - 直接付与はユーザー1人に付けるrole（`project_members`）、group bindingはAuthentikのgroup名に付けるrole（`project_group_bindings`）です。どちらもProject adminが設定し、監査ログに`project.member.set`・`project.member.delete`・`project.group_binding.set`・`project.group_binding.delete`として残ります。
-- 実効roleは、直接付与と、その人が入っているgroupのbindingのうち最も強いroleです。直接viewer＋group editorならeditorです。判定はすべてDBのview `effective_project_roles`で行い、画面・native API・MLflow互換API・API token・Job tokenで同じ結果になります。Job tokenはRunの作成者の実効roleで判定します。
+- 実効roleは、直接付与と、その人が入っているgroupのbindingのうち最も強いroleです。直接viewer＋group editorならeditorです。判定はすべてDBのview `effective_project_roles`で行い、画面・API・API token・Job tokenで同じ結果になります。Job tokenはRunの作成者の実効roleで判定します。
 - 直接付与を外しても、group bindingのroleは残ります。メンバー一覧の`directRole`と`groups`で、どこから付いたroleかを確認できます。
 - 全体管理者はbrowser sessionならどのProjectもadminとして操作できます。API tokenでは全体管理者でもProject roleが必要です。
 - Projectには、直接付与のadminかadminのgroup bindingが常に1つ以上必要です。最後の1つを外す・下げる操作は409になります。adminのgroup bindingは、そのgroupに入っている人がまだいなくても数えます（そのgroupの人は次のloginで反映されます）。
@@ -235,20 +235,16 @@ DBとArtifactsは同時点でバックアップします。DBだけのrestoreで
 
 ### uploadの上限とtimeout
 
-- 1件の上限は`MMT_ARTIFACT_MAX_BYTES`（既定200GiB = 214748364800）です。超えるとnativeは413 `artifact_too_large`、MLflow経路は413 `RESOURCE_EXHAUSTED`を返します。Content-Length付きなら保存を始める前に、chunk転送なら超えた時点で中断し、書きかけのblobを消します。
+- 1件の上限は`MMT_ARTIFACT_MAX_BYTES`（既定200GiB = 214748364800）です。超えると413 `artifact_too_large`を返します。Content-Length付きなら保存を始める前に、chunk転送なら超えた時点で中断し、書きかけのblobを消します。
 - `MMT_UPLOAD_REQUEST_TIMEOUT_MS`（既定0 = 無効）はrequest全体の締め切りです。0以外にすると、その時間を超えるuploadは408で切れます。Nodeの既定は300000（5分）で、以前はこれが効いて5分を超える単一PUTが切れていました（2026-10-08に実測）。
 - `MMT_UPLOAD_IDLE_TIMEOUT_MS`（既定120000）は、socketが無通信のまま続いたら切る時間です。download中にブラウザが読み込みを止めた場合も切れますが、ブラウザはRange付きで取り直します。
 - headerの受信は常に60秒以内です（slowloris対策）。
 - 前段proxyには、request全体のtimeoutを設けず、無通信のtimeoutをAPIと同じ120秒程度にし、bodyをbufferせずstreamでAPIへ渡す設定が必要です。同梱の`deploy/nginx.conf`は`client_max_body_size 0`、`proxy_request_buffering off`、`client_body_timeout 120s`、`proxy_send_timeout 120s`、`proxy_read_timeout 3600s`です。
-- 開発用Web（Vite、port5182）もMLflowの`MLFLOW_TRACKING_URI`としてuploadの経路になるため、Viteのdev/preview serverのrequestTimeoutを0にしています。検証で別のAPIを指すときは`MMT_WEB_API_PROXY_TARGET`でproxy先を変えられます（既定`http://127.0.0.1:4182`）。
-- `MMT_MLFLOW_MULTIPART_UPLOADS`（既定true）は、MLflow SDKのmultipart upload（`mpu/create`→partのPUT→`complete`）を受け付けるかです。falseにするとserver-infoが`multipart_uploads_enabled: false`を返し、`mpu/*`は501を返してSDKを1回のPUTへ戻します。開いているsessionは、falseにした後も登録まで進みます。
-- `MMT_UPLOAD_FINALIZE_WAIT_MS`（既定100000）は、MLflowの`mpu/complete`がArtifactの検証・登録を待つ時間です。SDKの既定timeout（120秒）より短くしています。超えると503を返しますが、検証は続き、終われば一覧に出ます。数十GBのファイルを扱う環境では、SDK側の`MLFLOW_HTTP_REQUEST_TIMEOUT`と合わせて大きくします。
-- `MMT_MLFLOW_MULTIPART_DOWNLOADS`（既定false）は変えないでください。presigned URLでの取得は作っていないので、trueにするとMLflow 3.17以降のSDKのdownloadが失敗します。
-- MLflowのpartのURLは、リクエストのHostと`X-Forwarded-Proto`から組み立てます。前段proxyは`Host`を書き換えず、TLSを終端するなら`X-Forwarded-Proto`を渡してください（同梱の`deploy/nginx.conf`はどちらも設定済み）。
+- 開発用Web（Vite、port5182）もSDKの`MMT_API_URL`としてuploadの経路になるため、Viteのdev/preview serverのrequestTimeoutを0にしています。検証で別のAPIを指すときは`MMT_WEB_API_PROXY_TARGET`でproxy先を変えられます（既定`http://127.0.0.1:4182`）。
 
 ### 配信
 
-- `GET /projects/:p/artifacts/:a/content`は`ETag: "sha256-<hex>"`と`Cache-Control: private, max-age=31536000, immutable`を返します。`If-None-Match`が一致すれば304、`If-Range`が一致しなければRangeを無視して200です。MLflow経路のdownloadはpathの付け替えがあるため`no-store`のままです（ETagは同じ形式）。
+- `GET /projects/:p/artifacts/:a/content`は`ETag: "sha256-<hex>"`と`Cache-Control: private, max-age=31536000, immutable`を返します。`If-None-Match`が一致すれば304、`If-Range`が一致しなければRangeを無視して200です。
 - upload時のContent-Typeが空か`application/octet-stream`なら、拡張子からMIMEを推定します（wav、flac、mp3、ogg、opus、m4a、aac、webm、mp4、mov、png、jpg、webp、avif、gif、csv、tsv、jsonl、txt、npy、parquet）。HTML・SVG・XML・JSは推定しません。既存のArtifactのMIMEは書き換えません。
 
 ### Artifact保存先の全体設定
@@ -259,7 +255,7 @@ DBとArtifactsは同時点でバックアップします。DBだけのrestoreで
 - **鍵を変えると、保存済みの secret は復号できなくなる。** 起動時に `storage_backend_unavailable`（名前と理由だけ）がログに出て、その保存先の Artifact は 503 になる。鍵を変えたら、各 S3 保存先の secret を PATCH で入れ直す（鍵の自動ローテーションは未実装）。
 - 新しい保存先は、作成後に「接続テスト」（put/get/range/delete を `mmt-connection-test/<uuid>/` で実施）で確かめてから既定にする。v2 の保存先も同じ。
 - 署名 v2 は、v4 を受け付けない古い S3 互換ストレージ向け。AWS SDK は v4 しか持たないので、v2 は自前実装の署名（HMAC-SHA1）で送る。v2 では checksum を「必要なときだけ（WHEN_REQUIRED）」に固定する（WHEN_SUPPORTED との組み合わせは保存できない）。region は署名に使わない。
-- multipart が動かない S3 互換ストレージでは、保存先の `multipartEnabled` を false にする。Artifact は API の一時ディレクトリ（`os.tmpdir()`）へ書いてから 1 回の PUT で送るので、1 件 5GiB まで・一時ディレクトリに同じ容量が要る。再開可能な upload（upload session、MLflow の multipart）はこの保存先では 422 `multipart_unsupported` になる。
+- multipart が動かない S3 互換ストレージでは、保存先の `multipartEnabled` を false にする。Artifact は API の一時ディレクトリ（`os.tmpdir()`）へ書いてから 1 回の PUT で送るので、1 件 5GiB まで・一時ディレクトリに同じ容量が要る。再開可能な upload（upload session）はこの保存先では 422 `multipart_unsupported` になる。
 - 既定の保存先（`/admin/storage-settings`）は新規Projectの作成フォームの初期選択だけを変える。既存Projectの保存先は「プロジェクト設定」で個別に変える。既存Artifactは保存時の保存先から読み続ける。
 - 保存先をやめるときは `enabled:false` にする（既存Artifactは読めるが、新規保存は拒否）。既定のままでは無効にできないので、先に既定を切り替える。Artifact が参照している保存先の種類・bucket・endpoint・prefix・rootPath は変えられない（409）。
 - DB 上の S3 保存先の実機確認: `MMT_VERIFY_S3_BACKEND=<名前> MMT_DATABASE_URL=... MMT_STORAGE_SECRET_KEY=... MMT_VERIFY_S3_CONFIRM=write-and-delete npx tsx scripts/verify_s3_artifacts.ts`。結果は `artifacts/verification/<日付>/s3/` に値を含めずに出る。署名のバージョンは保存先の設定から使われるので、v2 の保存先もこの手順で確かめる（[検証手順](verification.md) の「実S3の保存・取得を確認する」）。
@@ -267,7 +263,7 @@ DBとArtifactsは同時点でバックアップします。DBだけのrestoreで
 
 ### Artifactの削除と回収（garbage collection）
 
-- 削除できるのは Project admin だけ（Web は Run の Artifacts で開いたファイルの「⋯」メニュー → 確認、API は `DELETE /projects/:p/artifacts/:a`、MLflow SDK は `delete_artifacts`）。editor 以下は 403。登録モデルバージョン・CodeVersion・DatasetVersion・保持中の checkpoint（`retained=true` か再開元）から参照されている Artifact は 409 `artifact_in_use` で消せない。参照元を確かめて、不要なら参照元の側を先に片付ける。
+- 削除できるのは Project admin だけ（Web は Run の Artifacts で開いたファイルの「⋯」メニュー → 確認、API は `DELETE /projects/:p/artifacts/:a`）。editor 以下は 403。登録モデルバージョン・CodeVersion・DatasetVersion・保持中の checkpoint（`retained=true` か再開元）から参照されている Artifact は 409 `artifact_in_use` で消せない。参照元を確かめて、不要なら参照元の側を先に片付ける。
 - 削除は即時に一覧・取得から消えるが、blob は `MMT_ARTIFACT_DELETE_GRACE_DAYS`（既定 7 日）残る。誤削除に気付いたら猶予中に blob を退避できる（DB の行は残るので `artifacts.storage_key` と `artifact_deletions` で場所が分かる）。画面からの復元はない。
 - 回収は API プロセス内の `ArtifactGarbageCollector` が 10 分ごとに行う。同じ周回で、upload session の期限切れ処理、session の無い 7 日以上前の未完了 multipart upload の abort、24 時間更新の無い filesystem の書きかけ staging（`.upload`・`.tmp`）の削除も行う（以前の `ArtifactUploadSweeper` の周期処理はこの中に入った）。API を複数動かす場合は全プロセスで動くが、同じ blob の二重削除は成功扱いなので害は無い。
 - blob を消せなかったときは `{"event":"artifact_blob_removal_failed","artifactId":…,"name":…}` がログに出て、`artifact_deletions.removal_attempts` と `last_removal_error`（エラー名だけ）が増える。次の周回で再試行する。続く場合は保存先の Delete 権限と疎通、無効化・削除した保存先でないかを確かめる。未回収の一覧: `SELECT artifact_id,removal_attempts,last_removal_error FROM artifact_deletions WHERE blob_removed_at IS NULL`。
@@ -416,7 +412,7 @@ Runが終端（finished/failed/canceled）になったときの後処理（出�
 
 この行が出たら、そのRunの後処理（登録記録・自動実行の記録など）が欠けていないかを確認してください。自動では再実行しません。失敗を記録として残す必要があるhandler（出力登録、昇格判定）は、各handlerが自分の表に残します。
 
-MLflowのRunは終端から`RUNNING`へ戻して再び終端にできるため、同じRunでhandlerが2回以上呼ばれることがあります。handlerは二重に処理しないように作ります。
+Runは再開（resume）で終端から`running`へ戻して再び終端にできるため、同じRunでhandlerが2回以上呼ばれることがあります。handlerは二重に処理しないように作ります。
 
 終端への遷移はRunを`FOR UPDATE`でlockするので、同じRunへの出力モデル登録と直列になり、handlerに渡るRunの`outputModelVersionIds`には確定済みのバージョンが入ります。
 
@@ -466,7 +462,7 @@ MMT_SMTP_FROM=mado ML Tracking <mmt@example.com>
 
 ### 送信の流れと失敗の扱い
 
-- Runが`failed`・`canceled`・（ruleで選べば）`finished`になると、終端と同じtransactionで通知outbox（`notification_outbox`）へruleごとに1件積みます。終端がrollbackされれば通知も残りません。同じRunの同じ種別は1回だけです（completeの再送、MLflowで再開して同じ状態で終わった場合も増えません）。
+- Runが`failed`・`canceled`・（ruleで選べば）`finished`になると、終端と同じtransactionで通知outbox（`notification_outbox`）へruleごとに1件積みます。終端がrollbackされれば通知も残りません。同じRunの同じ種別は1回だけです（completeの再送、再開して同じ状態で終わった場合も増えません）。
 - 積むのは、有効なruleで、通知先も有効で、filter（実行種別・実験・自動実行のRunだけ）に合うものだけです。
 - API内のdispatcherが1秒ごとに取り出して送ります。失敗すると5秒から倍々（上限1時間）で待って再送し、8回（`NOTIFICATION_MAX_ATTEMPTS`。約10分）失敗すると`failed`にします。古い通知を送り続けても意味が薄いためです。送信中のまま60秒を過ぎた行（APIが送信中に止まった場合）は、次のdispatcherが引き取ります。
 - 積んだ後で通知先やruleを無効にした行は、送らずに`failed`（`notification_channel_disabled`／`notification_rule_disabled`）にします。有効に戻しても古い通知はまとめて届きません。
@@ -506,7 +502,7 @@ API serverは30秒ごとに次を確かめ、見つけたらProjectの「運用�
 ### 学習の途中再開（checkpoint）
 
 - 再開は手動だけです（Run詳細のCheckpointタブ、Jobsの「最新checkpointから再開」、retry APIの`checkpointId`／`resumeFromLatestCheckpoint`）。学習コード側の書き方は[worker手順](worker.md)の「学習を途中から再開する（checkpoint）」にあります。
-- checkpointのArtifactは`checkpoints/step-<N>.tar`（SDK）または`checkpoints/step-<N>/...`（MLflow）です。容量の掃除は「Artifactの削除と回収」のArtifact削除で行います。再開Runが参照中のcheckpoint（`runs.resume_checkpoint_id`）のArtifactは消さないでください。
+- checkpointのArtifactは`checkpoints/step-<N>.tar`です。容量の掃除は「Artifactの削除と回収」のArtifact削除で行います。再開Runが参照中のcheckpoint（`runs.resume_checkpoint_id`）のArtifactは消さないでください。
 - worker側の照合失敗（sha256・manifest不一致）はJobのerrorに「Checkpoint ... mismatch」などで残り、entrypointは起動していません。
 
 ## Gitのファイルをエディタへ読み込む

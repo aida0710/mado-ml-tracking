@@ -1,6 +1,6 @@
 import type { Run, RunComparisonRow, RunComparisonValue } from '@mmt/contracts';
-import { compareMetrics, type EvaluatedMetrics } from './evaluationComparison.js';
-import { getRunParameterCells, parseMetricValue } from './runTableCells.js';
+import { compareMetrics, evaluatedLatestMetrics } from './evaluationComparison.js';
+import { getRunParameterCells } from './runTableCells.js';
 
 const sortedKeys = (records: readonly Record<string, unknown>[]) =>
   [...new Set(records.flatMap((record) => Object.keys(record)))].sort();
@@ -14,15 +14,6 @@ function namespaceRows(
     key,
     values: records.map((record) => (Object.hasOwn(record, key) ? record[key]! : null)),
   }));
-}
-
-function evaluatedMetrics(run: Run): EvaluatedMetrics {
-  const metrics: Record<string, { value: number; source: 'run_latest' }> = {};
-  for (const [key, raw] of Object.entries(run.latestMetrics)) {
-    const value = parseMetricValue(raw);
-    if (value !== null) metrics[key] = { value, source: 'run_latest' };
-  }
-  return metrics;
 }
 
 /**
@@ -46,11 +37,11 @@ export function buildComparisonRows(comparison: {
   }));
   const baseline = runs.find((run) => run.id === baselineRunId);
   if (baseline) {
-    const baselineMetrics = evaluatedMetrics(baseline);
+    const baselineMetrics = evaluatedLatestMetrics(baseline);
     // compareMetricsはRunごとに全keyの結果を返す。行にするには転置が要る。
     const differences = runs.map((run) =>
       compareMetrics({
-        candidate: evaluatedMetrics(run),
+        candidate: evaluatedLatestMetrics(run),
         baseline: baselineMetrics,
         metricKeys,
       }),

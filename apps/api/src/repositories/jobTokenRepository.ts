@@ -71,18 +71,6 @@ export async function revokeJobTokens(connection: Connection, jobId: string): Pr
   );
 }
 
-export async function findLoggedModelSourceRunId(
-  connection: Connection,
-  model: { projectId: string; id: string },
-): Promise<string | null> {
-  const found = await first<{ sourceRunId: string | null }>(
-    connection,
-    'SELECT source_run_id FROM mlflow_logged_models WHERE id=$1 AND project_id=$2',
-    [model.id, model.projectId],
-  );
-  return found?.sourceRunId ?? null;
-}
-
 // artifact_uploadsは、Artifactのアップロードセッションのmigration（018）で作る。
 export async function findArtifactUploadRunId(
   connection: Connection,

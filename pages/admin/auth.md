@@ -96,7 +96,7 @@ docker compose run --rm api npm run bootstrap-admin -w @mmt/api
 
 退職や異動でユーザーを止めるときは、全体管理者が「全体管理」→［ユーザー］で操作します。
 
-1. 対象の行で［無効化］を押し、確認のダイアログで確定します。ログイン中のsessionは直ちに終了し、そのユーザーのAPI token（MLflow互換APIを含む）も次の要求から401になります。
+1. 対象の行で［無効化］を押し、確認のダイアログで確定します。ログイン中のsessionは直ちに終了し、そのユーザーのAPI tokenも次の要求から401になります。
 2. SSOのユーザーは、Authentik側でもgroupから外します。`MMT_OIDC_ROLE_MAPPING_JSON`に対応表があるときは、外さずに有効化すると、次のログインでgroupから決まる全体管理者の判定に戻ります。
 3. 戻すときは同じ行で［有効化］を押します。API tokenは再び使えますが、終了したsessionは戻りません。もう一度ログインが必要です。
 

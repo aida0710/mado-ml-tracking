@@ -107,7 +107,7 @@ multipart uploadのAPIに対応していないS3互換ストレージでは、�
 
 - 1件のArtifactは5 GiBまでです
 - APIはファイルを一時ディレクトリに書いてから送るため、API serverの一時ディレクトリにも同じ容量が必要です
-- [大きなファイルのアップロード](/data/uploads)で説明する再開可能なアップロードと、MLflowのmultipart uploadは使えません
+- [大きなファイルのアップロード](/data/uploads)で説明する再開可能なアップロードは使えません
 
 ## 接続テスト
 

@@ -78,7 +78,7 @@ try {
   await reader.goto(`${base}${projectPath}`);
   await page.goto(`${base}${projectPath}`);
   await page.bringToFront();
-  await guide.getByRole('heading', { name: 'SDK・MLflow 3から接続' }).waitFor();
+  await guide.getByRole('heading', { name: 'SDKから接続' }).waitFor();
 
   // 安全なoriginでは、ブラウザ標準のコピーを引き続き使える。
   await copyProjectId();
@@ -91,7 +91,7 @@ try {
   assert.equal(await projectValue().getByRole('alert').count(), 0);
 
   await page.goto(`${insecureOrigin}${projectPath}`);
-  await guide.getByRole('heading', { name: 'SDK・MLflow 3から接続' }).waitFor();
+  await guide.getByRole('heading', { name: 'SDKから接続' }).waitFor();
   assert.deepEqual(await page.evaluate(() => ({ secure: isSecureContext, clipboard: Boolean(navigator.clipboard) })),
     { secure: false, clipboard: false });
   await copyProjectId();

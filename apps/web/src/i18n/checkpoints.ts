@@ -1,6 +1,5 @@
 import * as english from './en/checkpoints';
 import { localized } from './localized';
-import type { RunCheckpointSource } from '@mmt/contracts';
 
 // Runのcheckpointと、そこからの学習の再開。Runのタブ、再開のダイアログ、Jobsの画面。
 export const checkpointsText = localized({
@@ -33,10 +32,4 @@ export const checkpointsTextTemplates = localized({
   checkpointResumedFromStep: (step: number) => `step ${step} のcheckpointから再開`,
   checkpointResumeMessage: (step: number) =>
     `step ${step} のcheckpointから、新しいRunとして学習を再開します。`,
-  checkpointFileCount: (count: number) => `${count} ファイル`,
 }, english.checkpointsTextTemplates);
-
-export const checkpointSourceLabels: Record<RunCheckpointSource, string> = localized({
-  native: 'SDK',
-  mlflow: 'MLflow',
-}, english.checkpointSourceLabels);

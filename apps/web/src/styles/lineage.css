@@ -111,13 +111,12 @@
 .lineage-node-card[data-kind='datasetVersion'] {
   --lineage-kind-color: var(--lineage-dataset);
 }
-.lineage-node-card:is([data-kind='modelVersion'], [data-kind='loggedModel']) {
+.lineage-node-card[data-kind='modelVersion'] {
   --lineage-kind-color: var(--lineage-model);
 }
 .lineage-minimap-node--run { fill: var(--accent); }
 .lineage-minimap-node--datasetVersion { fill: var(--lineage-dataset); }
-.lineage-minimap-node--modelVersion,
-.lineage-minimap-node--loggedModel { fill: var(--lineage-model); }
+.lineage-minimap-node--modelVersion { fill: var(--lineage-model); }
 .lineage-minimap-node--codeVersion { fill: var(--muted); }
 .graph-relations {
   margin-top: 20px;

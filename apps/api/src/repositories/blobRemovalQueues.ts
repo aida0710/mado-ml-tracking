@@ -28,7 +28,7 @@ export interface BlobRemovalQueue {
   ): Promise<void>;
 }
 
-/** ArtifactのAPIかMLflowから削除したArtifactのblob（migration 049）。 */
+/** ArtifactのAPIから削除したArtifactのblob（migration 049）。 */
 export const deletedArtifactBlobs: BlobRemovalQueue = {
   logIdField: 'artifactId',
   due: (connection, filter) =>

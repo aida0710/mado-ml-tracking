@@ -15,13 +15,6 @@ import { automationRuleInput, containerFixture } from './containerFixtures.js';
 
 type ExecutionFixture = Awaited<ReturnType<typeof executionFixture>>;
 
-const lateDataset = {
-  name: 'late-dataset',
-  digest: 'late123',
-  source_type: 'http',
-  source: '{"uri":"http://127.0.0.1:1/do-not-fetch"}',
-};
-
 describe.skipIf(!testDatabaseUrl)('予約tagと終端後のRun記録（独立PostgreSQL）', () => {
   let harness: Harness;
   beforeAll(async () => {
@@ -33,24 +26,6 @@ describe.skipIf(!testDatabaseUrl)('予約tagと終端後のRun記録（独立Pos
   afterAll(async () => {
     await harness?.close();
   });
-
-  function mlflow(fixture: ExecutionFixture) {
-    const base = `/api/mlflow/projects/${fixture.project.id}/api/2.0/mlflow`;
-    return (endpoint: string, body: unknown) =>
-      request(harness.app, `${base}${endpoint}`, {
-        method: 'POST',
-        cookie: fixture.editor.cookie,
-        body,
-      });
-  }
-
-  async function mlflowRun(fixture: ExecutionFixture): Promise<string> {
-    const created = await entity<{ run: { info: { run_id: string } } }>(
-      await mlflow(fixture)('/runs/create', { experiment_id: fixture.experiment.id }),
-      200,
-    );
-    return created.run.info.run_id;
-  }
 
   async function finishedJobRun(fixture: ExecutionFixture): Promise<Run> {
     const run = await fixture.newRun('Job owned');
@@ -83,7 +58,15 @@ describe.skipIf(!testDatabaseUrl)('予約tagと終端後のRun記録（独立Pos
 
   async function errorOf(response: Response, status: number) {
     expect(response.status).toBe(status);
-    return (await response.json()) as { code?: string; error_code?: string };
+    return (await response.json()) as { code?: string };
+  }
+
+  function patchRun(fixture: ExecutionFixture, runId: string, body: Record<string, unknown>) {
+    return request(harness.app, `${fixture.basePath}/runs/${runId}`, {
+      method: 'PATCH',
+      cookie: fixture.editor.cookie,
+      body,
+    });
   }
 
   async function storedRun(fixture: ExecutionFixture, runId: string): Promise<Run> {
@@ -136,49 +119,15 @@ describe.skipIf(!testDatabaseUrl)('予約tagと終端後のRun記録（独立Pos
     );
   });
 
-  it('MLflow の create・set-tag・delete-tag・log-batch では予約tagを INVALID_PARAMETER_VALUE で拒否する', async () => {
+  it('予約tagを持つ既存Runでも、利用者はそのtagを書き換えられない', async () => {
     const fixture = await executionFixture(harness);
-    const post = mlflow(fixture);
-    const created = await post('/runs/create', {
-      experiment_id: fixture.experiment.id,
-      tags: [{ key: 'mmt.evaluation', value: 'forged' }],
-    });
-    expect((await errorOf(created, 400)).error_code).toBe('INVALID_PARAMETER_VALUE');
-
-    const runId = await mlflowRun(fixture);
-    for (const [endpoint, body] of [
-      ['/runs/set-tag', { run_id: runId, key: 'automation.ruleId', value: 'forged' }],
-      ['/runs/delete-tag', { run_id: runId, key: 'automation.ruleId' }],
-      [
-        '/runs/log-batch',
-        { run_id: runId, tags: [{ key: 'mmt.promotion', value: 'forged' }], metrics: [] },
-      ],
-    ] as const) {
-      const response = await post(endpoint, body);
-      expect((await errorOf(response, 400)).error_code).toBe('INVALID_PARAMETER_VALUE');
-    }
-
-    await entity(
-      await post('/runs/set-tag', { run_id: runId, key: 'mlflow.runName', value: 'renamed' }),
-      200,
-    );
-    const stored = await storedRun(fixture, runId);
-    expect(stored.name).toBe('renamed');
-    expect(Object.keys(stored.tags).filter((key) => !key.startsWith('mlflow.'))).toEqual([]);
-  });
-
-  it('予約tagを持つ既存Runからも利用者はその tag を削除できない', async () => {
-    const fixture = await executionFixture(harness);
-    const runId = await mlflowRun(fixture);
+    const runId = (await fixture.newRun()).id;
     await harness.database.query(
       `UPDATE runs SET tags=tags||'{"automation.ruleId":"legacy"}'::jsonb WHERE id=$1`,
       [runId],
     );
-    const response = await mlflow(fixture)('/runs/delete-tag', {
-      run_id: runId,
-      key: 'automation.ruleId',
-    });
-    expect((await errorOf(response, 400)).error_code).toBe('INVALID_PARAMETER_VALUE');
+    const response = await patchRun(fixture, runId, { tags: { 'automation.ruleId': 'forged' } });
+    expect((await errorOf(response, 422)).code).toBe('reserved_tag');
     expect((await storedRun(fixture, runId)).tags['automation.ruleId']).toBe('legacy');
   });
 
@@ -234,58 +183,25 @@ describe.skipIf(!testDatabaseUrl)('予約tagと終端後のRun記録（独立Pos
     ).toBe(204);
   });
 
-  it('Jobが付いたRunが finished になった後は MLflow の各書き込みを INVALID_STATE で拒否する', async () => {
+  it('Jobが付かないRunは終端後も native の metrics・params・tags を書ける', async () => {
     const fixture = await executionFixture(harness);
-    const run = await finishedJobRun(fixture);
-    const post = mlflow(fixture);
-    for (const [endpoint, body] of [
-      ['/runs/log-metric', { run_id: run.id, key: 'accuracy', value: 0.9, timestamp: 1, step: 1 }],
-      ['/runs/log-parameter', { run_id: run.id, key: 'threshold', value: '1' }],
-      ['/runs/set-tag', { run_id: run.id, key: 'score', value: 'forged' }],
-      ['/runs/delete-tag', { run_id: run.id, key: 'mlflow.runName' }],
-      [
-        '/runs/log-batch',
-        {
-          run_id: run.id,
-          metrics: [{ key: 'accuracy', value: 0.9, timestamp: 1, step: 1 }],
-          params: [],
-          tags: [],
-        },
-      ],
-      ['/runs/log-inputs', { run_id: run.id, datasets: [{ dataset: lateDataset, tags: [] }] }],
-    ] as const) {
-      const response = await post(endpoint, body);
-      expect({ endpoint, ...(await errorOf(response, 409)) }).toMatchObject({
-        endpoint,
-        error_code: 'INVALID_STATE',
-      });
-    }
-    const stored = await storedRun(fixture, run.id);
-    expect(stored.inputDatasetVersionIds).toEqual([]);
-    expect(stored.parameters).toEqual(run.parameters);
-    const datasets = await harness.database.query('SELECT identity FROM mlflow_datasets');
-    expect(datasets.rows).toEqual([]);
-  });
-
-  it('Jobが付かない MLflow Run は終端後も metrics・params・tags・inputs を書ける', async () => {
-    const fixture = await executionFixture(harness);
-    const post = mlflow(fixture);
-    const runId = await mlflowRun(fixture);
-    await entity(await post('/runs/update', { run_id: runId, status: 'FINISHED' }), 200);
-    for (const [endpoint, body] of [
-      ['/runs/log-metric', { run_id: runId, key: 'accuracy', value: 0.9, timestamp: 1, step: 1 }],
-      ['/runs/log-parameter', { run_id: runId, key: 'threshold', value: '1' }],
-      ['/runs/set-tag', { run_id: runId, key: 'score', value: 'late' }],
-      ['/runs/log-inputs', { run_id: runId, datasets: [{ dataset: lateDataset, tags: [] }] }],
-    ] as const)
-      await entity(await post(endpoint, body), 200);
-    await entity(await post('/runs/delete-tag', { run_id: runId, key: 'score' }), 200);
+    const runId = (await fixture.newRun()).id;
+    for (const status of ['running', 'finished'])
+      await entity(await patchRun(fixture, runId, { status }), 200);
+    const metrics = await request(harness.app, `${fixture.basePath}/runs/${runId}/metrics`, {
+      method: 'POST',
+      cookie: fixture.editor.cookie,
+      body: { metrics: [metric] },
+    });
+    expect(metrics.status).toBe(204);
+    await entity(await patchRun(fixture, runId, { parameters: { threshold: '1' } }), 200);
+    await entity(await patchRun(fixture, runId, { tags: { score: 'late' } }), 200);
 
     const stored = await storedRun(fixture, runId);
     expect(stored.status).toBe('finished');
     expect(stored.parameters).toMatchObject({ threshold: '1' });
-    expect(stored.inputDatasetVersionIds).toHaveLength(1);
-    expect(stored.tags.score).toBeUndefined();
+    expect(stored.tags.score).toBe('late');
+    expect(stored.latestMetrics).toMatchObject({ accuracy: 0.9 });
   });
 
   it('自動実行が作るRunには automation.ruleId が付き続ける', async () => {

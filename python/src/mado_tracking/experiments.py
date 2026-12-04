@@ -22,7 +22,7 @@ EXPERIMENT_ID_VARIABLE = "MMT_EXPERIMENT_ID"
 def find_experiment(client: Client, project_id: str, *, name: str) -> dict[str, Any] | None:
     """名前がちょうど``name``である、有効な実験。無ければNone。
 
-    画面の一覧と同じく、削除された（MLflowで論理削除された）実験は含めない。
+    画面の一覧と同じく、削除された実験は含めない。
     """
     experiments = client.list_project_items(project_id, "experiments")
     return next((experiment for experiment in experiments if experiment.get("name") == name), None)

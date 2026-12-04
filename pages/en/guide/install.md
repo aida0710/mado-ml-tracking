@@ -10,7 +10,7 @@ mado ML Tracking uses Docker Compose to start the Web, the API, PostgreSQL, and 
 | Container | Role |
 | --- | --- |
 | `web` | nginx that serves the screens and forwards `/api/` to the API. Listens on `127.0.0.1:5182` of the host |
-| `api` | The API. This process also serves the MLflow 3 compatible API, runs automation, and collects deleted Artifacts |
+| `api` | The API. This process also runs automation and collects deleted Artifacts |
 | `postgres` | PostgreSQL 16. Data is kept in the `postgres` volume |
 | `preview` | Renders waveforms and spectrograms of long audio and video (includes ffmpeg) |
 
@@ -159,10 +159,6 @@ With another reverse proxy, make sure that it:
 - forwards request bodies without a size limit and without buffering (for large Artifact uploads)
 - has no timeout for the whole request, and an idle timeout of about 120 seconds
 
-::: warning MLflow multipart uploads
-The nginx in the bundled `web` container overwrites `X-Forwarded-Proto` with the scheme it received (`http`). When TLS is terminated in front of it, MLflow SDK multipart uploads (files of 500 MiB or more by default) send their parts to an `http://` URL. If the front proxy redirects `http://` to `https://`, those uploads fail. To send large files from the MLflow SDK, set `MMT_MLFLOW_MULTIPART_UPLOADS=false` in `.env`; the SDK then sends each file in a single streamed request.
-:::
-
 Open `MMT_PUBLIC_URL` in a browser and check that the sign-in screen appears. With `hybrid`, the SSO button is shown as well.
 
 ![The sign-in screen with username and password fields](/images/en/guide-login.png)
@@ -172,12 +168,9 @@ Open `MMT_PUBLIC_URL` in a browser and check that the sign-in screen appears. Wi
 | Purpose | URL |
 | --- | --- |
 | Screens | `https://tracking.example.com/` |
-| Native API | `https://tracking.example.com/api/` |
+| API | `https://tracking.example.com/api/` |
 | `MMT_API_URL` of the Python SDK | `https://tracking.example.com` (adding `/api` is the same) |
-| MLflow `MLFLOW_TRACKING_URI` | `https://tracking.example.com/api/mlflow/projects/<Project ID>` |
 | API health check | `https://tracking.example.com/healthz` |
-
-The MLflow endpoint is separate for each Project. The Project URL is shown under **Connect from SDK or MLflow 3** in **Project settings**.
 
 ## Store Artifacts in a host directory
 

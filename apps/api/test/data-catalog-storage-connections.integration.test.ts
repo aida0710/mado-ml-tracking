@@ -249,17 +249,6 @@ describe.skipIf(!testDatabaseUrl)('mado S3 Data Catalogのストレージ接続�
       expect(response.status).toBe(403);
     });
 
-    it('人やSDK以外が作るバージョン（MLflowの入力など）は、接続済みでもストレージ接続なしで作れる', async () => {
-      const { fixture, services, dataset } = await connectedRegistry();
-      const version = await services.registry.insertDatasetVersion(harness.database, fixture.project.id, {
-        datasetId: dataset.id,
-        input: {
-          version: 'machine', uri: 's3://corpus/ja/', digest: DIGEST, schema: {}, metadata: {},
-          parentDatasetVersionIds: [],
-        },
-      });
-      expect(version.dataCatalogStorageConnectionId).toBeNull();
-    });
   });
 
   describe('モデルのバージョンの登録', () => {

@@ -23,7 +23,7 @@ export const TOKEN_PURPOSE_SCOPES: Record<TokenPurpose, readonly TokenScope[]> =
  * 画面の日本語の名前は apps/web/src/i18n/serviceAccounts.ts にある。
  */
 export const TOKEN_PURPOSE_LABELS: Record<TokenPurpose, string> = {
-  recording: 'Record from SDK or MLflow 3',
+  recording: 'Record from SDK',
   jobSubmission: 'Submit jobs from the command line',
   worker: 'Run jobs as a worker',
   readOnly: 'Read only',

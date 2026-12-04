@@ -9,7 +9,7 @@ export interface OutputRegistrationSource {
   outputModelRegistration: TaskOutputModel | null;
 }
 
-export type OutputModel = Pick<Model, 'id' | 'family'> & { deleted: boolean };
+export type OutputModel = Pick<Model, 'id' | 'family'>;
 
 const registrationColumns = 'status,model_version_id,error,reason';
 
@@ -55,10 +55,7 @@ export async function findOutputRegistrationSource(
   );
 }
 
-// MLflowで論理削除した登録モデルは行が残る。そこへ登録すると利用者が消したModelを生き返らせて
-// しまうので、使わずに報告する。
-const outputModelSelect = `SELECT m.id,m.family,(mm.deleted_at IS NOT NULL) AS deleted
-  FROM models m LEFT JOIN mlflow_registered_model_metadata mm ON mm.model_id=m.id`;
+const outputModelSelect = 'SELECT m.id,m.family FROM models m';
 
 export async function findOutputModelById(
   connection: Connection,
@@ -95,24 +92,21 @@ export async function findOrCreateOutputModel(
   return (await findOutputModelByName(connection, request))!;
 }
 
-// Runが自分で登録したバージョン（SDKのregister_output_modelか、MLflowの
-// log_model(registered_model_name=…)）があれば、Task側での登録は要らない。
+// Runが自分で登録したバージョン（SDKのregister_output_model）があれば、Task側での登録は要らない。
 export async function findVersionRegisteredByRun(
   connection: Connection,
   reference: { projectId: string; runId: string; modelId: string },
 ): Promise<string | undefined> {
   const version = await first<{ id: string }>(
     connection,
-    `SELECT v.id FROM model_versions v
-    LEFT JOIN mlflow_model_version_metadata vm ON vm.version_id=v.id
-    WHERE v.project_id=$1 AND v.source_run_id=$2 AND v.model_id=$3 AND vm.deleted_at IS NULL
-    ORDER BY v.created_at,v.id LIMIT 1`,
+    `SELECT id FROM model_versions WHERE project_id=$1 AND source_run_id=$2 AND model_id=$3
+    ORDER BY created_at,id LIMIT 1`,
     [reference.projectId, reference.runId, reference.modelId],
   );
   return version?.id;
 }
 
-// workerの出力とMLflowのlog_artifactは、同じパスへアップロードし直すことがある。最後の
+// workerの出力とSDKのlog_artifactは、同じパスへアップロードし直すことがある。最後の
 // アップロードを使う。
 export async function findLatestRunArtifact(
   connection: Connection,

@@ -88,7 +88,7 @@ const MARKDOWN_COMPONENTS: Components = {
 };
 
 /**
- * Projectのメンバーや、MLflowのクライアントが書いたMarkdownを描く。生のHTMLは文字のままにし、
+ * Projectのメンバーが書いたMarkdownを描く。生のHTMLは文字のままにし、
  * リンクは安全なスキームのときだけ開き、画像はこのサーバーのArtifactのものだけを読み込む。
  */
 export function MarkdownView({ source }: { source: string }) {

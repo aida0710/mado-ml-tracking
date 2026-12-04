@@ -49,10 +49,6 @@ Without `step`, media goes to the step last recorded with `log_metrics`.
 - To put another Run's file in a table cell, use `artifact_reference(run_id, path)`
 - Offline recording (`mode="offline"`) works too; `mado-tracking sync` registers the media after sending the files
 
-## Media recorded with MLflow
-
-Images logged with MLflow's `log_image(image, key=..., step=...)` and tables logged with `log_table` also appear on the **Media** tab. MLflow has no per-step audio or video logging, so use the Python SDK to compare audio. See [Record from MLflow 3](/en/tracking/mlflow#media).
-
 ## View the Media tab of a Run
 
 The left side lists each recorded key with its kind (audio, image, video, table), step range, and count. Select a key to show it on the right.

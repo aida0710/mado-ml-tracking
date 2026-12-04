@@ -1,8 +1,8 @@
 import { DomainError } from './errors.js';
 
 // 自動実行とサーバーは、これらの前置きの下に来歴を記録する。自動実行と評価はこれを信用するので、
-// どの経路でも利用者の入力で付けたり外したりさせない。mlflow.*は書き込めるままにする。MLflowの
-// クライアントはmlflow.runNameのようなシステムのtagを自分で付けるため。
+// どの経路でも利用者の入力で付けたり外したりさせない。mlflow.*は書き込めるままにする。過去に
+// MLflowのクライアントが付けたmlflow.runNameなどのtagが、Runに残っているため。
 export const RESERVED_RUN_TAG_PREFIXES = ['automation.', 'mmt.'] as const;
 
 export function findReservedRunTag(keys: Iterable<string>): string | undefined {

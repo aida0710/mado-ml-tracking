@@ -26,7 +26,6 @@ export function LineChartPanelContent({
   zoom,
   onZoom,
   markersFor,
-  valueScale,
   height,
 }: {
   projectId: string;
@@ -40,7 +39,6 @@ export function LineChartPanelContent({
   zoom: MetricXRange | null;
   onZoom: (range: MetricXRange | null) => void;
   markersFor: ((xAxis: ChartXAxis) => MetricsChartMarker[]) | undefined;
-  valueScale: ((key: string) => number) | undefined;
   height: number;
 }) {
   const planId = chartRequestPlanId(config, groupingEnabled);
@@ -66,7 +64,7 @@ export function LineChartPanelContent({
   if (!data) return <Loading />;
   return (
     <MetricsChart
-      series={toChartSeries(data, config.metricKeys, runLabels, valueScale)}
+      series={toChartSeries(data, config.metricKeys, runLabels)}
       styleIds={source.runIds}
       xAxis={config.xAxis}
       xScale={view.xScale}
@@ -82,28 +80,13 @@ export function LineChartPanelContent({
   );
 }
 
-/** 1つのパネルの線（lib/metricSeriesのseriesForMetricKeys）。パネルの単位に換算する。 */
+/** 1つのパネルの線（lib/metricSeriesのseriesForMetricKeys）。 */
 function toChartSeries(
   data: ChartPlanData,
   keys: readonly string[],
   runLabels: Readonly<Record<string, string>>,
-  valueScale: ((key: string) => number) | undefined,
 ): MetricsChartSeries[] {
-  return seriesForMetricKeys(keys, (key) => {
-    const lines =
-      data.kind === 'series' ? runChartSeries(data.series, key, runLabels) : groupChartSeries(data.groups, key);
-    const scale = valueScale?.(key) ?? 1;
-    return lines.map((line) => ({
-      ...line,
-      points:
-        scale === 1
-          ? line.points
-          : line.points.map((point) => ({
-              x: point.x,
-              value: point.value * scale,
-              ...(point.min !== undefined ? { min: point.min * scale } : {}),
-              ...(point.max !== undefined ? { max: point.max * scale } : {}),
-            })),
-    }));
-  });
+  return seriesForMetricKeys(keys, (key) =>
+    data.kind === 'series' ? runChartSeries(data.series, key, runLabels) : groupChartSeries(data.groups, key),
+  );
 }

@@ -9,7 +9,7 @@ description: Install mado-tracking, then use start_run, log_metrics, distributio
 
 `mado-tracking` is the Python SDK for recording Runs from training code. Besides params, metrics, and Artifacts, it records GPU and memory usage (system metrics), appends to finished Runs, and records offline on machines that cannot reach the API.
 
-You can also record with the official MLflow 3 SDK ([Record from MLflow 3](/en/tracking/mlflow)). Keep MLflow if your code already uses it; choose this SDK for system metrics, offline recording, and per-step audio.
+Recording from the MLflow SDK is not possible. The SDK functions that correspond to MLflow's recording calls are listed in [API](/en/reference/api#mlflow-api).
 
 ## When it helps
 
@@ -48,7 +48,7 @@ Check the installation; a help message starting with `usage: mado-tracking` mean
 
 ## Set the server and token
 
-The SDK reads the server and API token from environment variables. Create a token with **Issue API token for this project** under **Project settings** > **Connect from SDK or MLflow 3**. Recording needs the `read` and `runs:write` scopes, plus `artifacts:write` to upload Artifacts; that button opens the token form with these scopes selected ([API tokens](/en/admin/tokens)).
+The SDK reads the server and API token from environment variables. Create a token with **Issue API token for this project** under **Project settings** > **Connect from SDK**. Recording needs the `read` and `runs:write` scopes, plus `artifacts:write` to upload Artifacts; that button opens the token form with these scopes selected ([API tokens](/en/admin/tokens)).
 
 | Variable | Value | Example |
 | --- | --- | --- |
@@ -127,22 +127,16 @@ When `step` is omitted, the record uses the larger of:
 
 In training this matches the metric step, and logging the same key repeatedly without new metrics never returns 409. Steps already recorded on the API are read once: the first time a step is omitted, or, for a Run resumed with `mode="auto"`, right after resuming (if the API token lacks `read`, when a step is first omitted instead). Offline, only the local records count.
 
-### Add distributions to training recorded with MLflow {#mlflow-distributions}
+### Add distributions to a Run created outside the SDK {#external-run-distributions}
 
-An MLflow run_id is the same as the mado ML Tracking Run ID, so you can open the Run with that ID and log distributions. Set the SDK server and token (`MMT_API_URL`, `MMT_API_TOKEN`) as well. Metrics logged with MLflow do not reach the SDK's `current_step`, so pass the MLflow step as `step=`; without it the steps count 0, 1, 2, and so on.
+A Run opened with `Client().get_run(<Project ID>, <Run ID>)` can also take distributions. Metrics recorded in other ways do not reach the SDK's `current_step`, so pass `step=` to match their steps; without it the steps count 0, 1, 2, and so on.
 
 ```python
-import mlflow
 from mado_tracking import Client
 
 client = Client()
-with mlflow.start_run():
-    run = client.get_run("<Project ID>", mlflow.active_run().info.run_id)
-    for step in range(total_steps):
-        loss, class_counts = train_one_step()   # class_counts maps class names to counts
-        mlflow.log_metric("train.loss", loss, step=step)
-        if step % 100 == 0:
-            run.log_distribution("train/class_counts", class_counts, step=step, unit="count")
+run = client.get_run("<Project ID>", "<Run ID>")
+run.log_distribution("train/class_counts", class_counts, step=step, unit="count")   # class_counts maps class names to counts
 ```
 
 ## Record system metrics {#system-metrics}

@@ -207,10 +207,10 @@ docker compose --profile worker run --rm worker doctor
 
 ## The code receives a Job-scoped token
 
-The worker never gives its own token to the code. Instead, the API server issues a Job-scoped token (starting with `mado_mtj_`) for each Job, and the worker puts it in the code's `MMT_API_TOKEN` and `MLFLOW_TRACKING_TOKEN`. Both the Python SDK and the MLflow 3 SDK log with it as is.
+The worker never gives its own token to the code. Instead, the API server issues a Job-scoped token (starting with `mado_mtj_`) for each Job, and the worker puts it in the code's `MMT_API_TOKEN`. The Python SDK logs with it as is.
 
 - It has the current permissions of the person who created the Run. Removing that person from the Project also rejects logging from running code.
-- It can write only to the Job's Run (metrics, parameters, tags, logs, input datasets, Artifacts) and to model and dataset versions whose source is that Run.
+- It can write only to the Job's Run (metrics, tags, logs, Artifacts, media, distributions, checkpoints) and to model and dataset versions whose source is that Run.
 - It cannot write to other Runs of the Project, issue tokens, change Project settings, or change automation rules. It can read within the same Project, for example the upstream Run's Artifacts.
 - It stops working when the Job ends (finished, failed, or canceled).
 
@@ -223,7 +223,6 @@ The worker passes these variables to the code. In containers, the paths are path
 | Variable or path | Contents |
 | --- | --- |
 | `MMT_API_URL`, `MMT_API_TOKEN` | API server URL and the Job-scoped token |
-| `MLFLOW_TRACKING_URI`, `MLFLOW_TRACKING_TOKEN` | Tracking URI and Job-scoped token for the MLflow 3 SDK |
 | `MMT_RUN_ID` | The Job's Run. `start_run()` without arguments in the Python SDK logs to it |
 | `/mmt/inputs`, `MMT_MODEL_FILE` | Downloaded model weights (read-only) |
 | `MMT_PARAMETERS_FILE` | Parameters as JSON |

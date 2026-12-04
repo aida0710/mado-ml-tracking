@@ -24,7 +24,7 @@ The contents of a version are either files saved in mado ML Tracking as Artifact
 | Kind | Contents | Created by |
 | --- | --- | --- |
 | Artifact-backed version | A list of saved Artifacts. The version list shows N artifacts · size | Folder upload, Python SDK, Run outputs |
-| Reference version | A URI (`s3://`, `https://`, `file://`, and so on) and a digest. The version list shows **Reference (URI)** | **Create version**, MLflow `log_input` |
+| Reference version | A URI (`s3://`, `https://`, `file://`, and so on) and a digest. The version list shows **Reference (URI)** | **Create version**, `register_dataset(uri=…, digest=…)` of the Python SDK |
 
 An Artifact-backed version has a digest (`sha256:<hex>`) computed from the path, SHA-256, and size of each file. Uploading the same contents again gives the same digest. Its URI is `mmt-dataset://<version ID>`.
 
@@ -38,7 +38,7 @@ One version can contain up to 100,000 files.
 
 A namespace groups datasets, for example `voice`. **Register dataset** is shown to editors and above.
 
-Selecting a dataset shows its namespace and description under its name. Change the description later with **⋯** → **Edit description** next to the name (editor or higher). The name cannot be changed, because SDKs and MLflow find a dataset by its name.
+Selecting a dataset shows its namespace and description under its name. Change the description later with **⋯** → **Edit description** next to the name (editor or higher). The name cannot be changed, because the SDK finds a dataset by its name.
 
 ## Create a version from a folder
 

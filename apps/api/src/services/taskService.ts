@@ -256,7 +256,7 @@ export class TaskService {
     reference: { projectId: string; id: string },
   ): Promise<ExperimentTask> {
     const task = await findTask(connection, reference);
-    // MLflowのライフサイクルの変更と同じく、実験のロックをTaskとRunのロックより先に取る。
+    // 実験の名前の変更と同じく、実験のロックをTaskとRunのロックより先に取る。
     await lockActiveExperiment(connection, {
       projectId: reference.projectId,
       id: task.experimentId,
@@ -338,12 +338,6 @@ async function familyOfExistingModel(
 ): Promise<string> {
   const model = await findOutputModelById(connection, reference);
   if (!model) notFound('model');
-  if (model.deleted)
-    throw new DomainError({
-      status: 422,
-      code: 'model_deleted',
-      message: 'a model deleted through MLflow cannot be the destination',
-    });
   return model.family;
 }
 

@@ -288,7 +288,7 @@ describe.skipIf(!testDatabaseUrl)('途中で止まったフォルダのアップ
       rows: [checkpoint],
     } = await harness.database.query<{ id: string }>(
       `INSERT INTO run_checkpoints(project_id,run_id,step,source,artifact_ids,manifest)
-       VALUES($1,$2,40,'mlflow',ARRAY[$3::uuid],'{"files":[]}') RETURNING id`,
+       VALUES($1,$2,40,'native',ARRAY[$3::uuid],'{"files":[]}') RETURNING id`,
       [fixture.project.id, run.id, checkpointFile.id],
     );
 

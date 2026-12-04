@@ -22,7 +22,7 @@ mado ML Tracking records each training or evaluation execution as a Run. A Run c
 | --- | --- | --- |
 | Project | The unit of permissions and storage. Members and their roles (viewer, editor, admin) are set per Project | **Create project** in the Project switcher ([Create and manage Projects](/en/admin/projects)) |
 | Experiment | A group of Runs with one purpose, such as "speech synthesis training" | **Create experiment** (the **+** button) on the left of **Experiments** |
-| Run | The record of one execution | Python SDK, MLflow 3 SDK, Tasks, Sweeps, automation rules, or **Create run** |
+| Run | The record of one execution | Python SDK, Tasks, Sweeps, automation rules, or **Create run** |
 
 Every Run has a kind: training, fine-tuning, inference, evaluation, or data processing. The **Run kind** filter narrows the list by kind.
 

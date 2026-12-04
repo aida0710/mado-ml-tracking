@@ -1,11 +1,11 @@
 ---
 title: Quickstart
-description: Create your first Project, record Runs with the Python SDK and the official MLflow 3 SDK, and check them on screen. Also shows how to try model registration through automatic evaluation.
+description: Create your first Project, record Runs with the Python SDK, and check them on screen. Also shows how to try model registration through automatic evaluation.
 ---
 
 # Quickstart
 
-Create your first Project and experiment, then record training Runs with the Python SDK and the official MLflow 3 SDK. The last section shows how to register a model and have inference and evaluation run automatically.
+Create your first Project and experiment, then record two training Runs with the Python SDK. The last section shows how to register a model and have inference and evaluation run automatically.
 
 This page assumes that the server is running as described in [Install](/en/guide/install). Replace `https://tracking.example.com` below with your `MMT_PUBLIC_URL`.
 
@@ -30,17 +30,17 @@ The Project is ready when its **Experiments** page opens. The creator becomes an
 
 In a Project without experiments, the **Experiments** page shows **Create first experiment** at the top right. Press it, enter `whisper-small-finetune` as the name, and press **Save**. Later experiments are created with **Create experiment** (the + button) at the right end of the **Experiments** heading of the experiment list on the left.
 
-The new experiment is selected, and its **Experiment ID** appears below the name with **Copy**. For an experiment without Runs, the **Connect from SDK or MLflow 3** guide is already open: it lists the environment variables and code examples with the IDs of this Project and experiment, each with **Copy**. After closing it, **Record with SDK** beside the heading opens it again.
+The new experiment is selected, and its **Experiment ID** appears below the name with **Copy**. For an experiment without Runs, the **Connect from SDK** guide is already open: it lists the environment variables and code examples with the IDs of this Project and experiment, each with **Copy**. After closing it, **Record with SDK** beside the heading opens it again.
 
-**Create run** beside the heading creates a Run on the screen to run as a Job with a code version. It is not for recording from training code: the SDKs and MLflow create the Run when they start recording.
+**Create run** beside the heading creates a Run on the screen to run as a Job with a code version. It is not for recording from training code: the SDK creates the Run when it starts recording.
 
 ## 3. Issue an API token
 
 The SDKs record with an API token instead of your sign-in password.
 
-1. In **Connect from SDK or MLflow 3**, opened with **Record with SDK** on the experiment page or in **Project settings**, press **Issue API token for this project**.
+1. In **Connect from SDK**, opened with **Record with SDK** on the experiment page or in **Project settings**, press **Issue API token for this project**.
 2. Enter a name that tells its purpose, such as `laptop-sdk`.
-3. The purpose **Record from SDK or MLflow 3** is chosen, and the scopes `read`, `runs:write`, `registry:write`, and `artifacts:write` are checked. Keep them.
+3. The purpose **Record from SDK** is chosen, and the scopes `read`, `runs:write`, `registry:write`, and `artifacts:write` are checked. Keep them.
 4. Choose the expiry and press **Save**.
 
 **Issue API token** under **My API tokens** in the **Project settings**, or on **Account**, opens the same dialog, also starting from the recording purpose.
@@ -49,7 +49,7 @@ The SDKs record with an API token instead of your sign-in password.
 
 The token value is shown only once. Copy it with **Copy token** before closing the dialog and store it somewhere safe, such as a password manager. The token works only for the Project it was issued in.
 
-The **Configuration example** in the same dialog holds the environment variables of steps 4 and 5 without the token. Copy it with **Copy example** and paste it into a terminal; it asks for `API token:`, where you paste the token you copied.
+The **Configuration example** in the same dialog holds the environment variables of step 4 without the token. Copy it with **Copy example** and paste it into a terminal; it asks for `API token:`, where you paste the token you copied.
 
 ## 4. Record with the Python SDK
 
@@ -94,45 +94,32 @@ with start_run(name="lr-1e-4") as run:
 
 The Run is recorded when `Run: <Run ID>` appears. Leaving the `with` block finishes the Run; leaving it with an exception marks the Run as failed.
 
-You can also choose the experiment by name instead of its ID. Pass it as `start_run(experiment_name="whisper-small-finetune", name="lr-1e-4")` to record into the experiment of that name, created when it does not exist yet (like MLflow's `set_experiment`).
+You can also choose the experiment by name instead of its ID. Pass it as `start_run(experiment_name="whisper-small-finetune", name="lr-1e-4")` to record into the experiment of that name, created when it does not exist yet.
 
 For more on the SDK (system metrics, resuming a Run, recording offline and sending later), see [Python SDK](/en/tracking/sdk).
 
-## 5. Record with the MLflow 3 SDK
+## 5. Record another Run with other settings
 
-If your training code already records with MLflow, changing the endpoint is enough to record to the same Project. The **MLflow 3** tab of **Connect from SDK or MLflow 3**, in **Project settings** or under **Record with SDK** on the experiment page, shows the Project's `MLFLOW_TRACKING_URI` and an example configuration.
-
-![The MLFLOW_TRACKING_URI and the example environment variables](/images/en/guide-mlflow-connection.png)
-
-```sh
-~/.venvs/mmt/bin/pip install 'mlflow>=3,<4'
-export MLFLOW_TRACKING_URI=https://tracking.example.com/api/mlflow/projects/<Project ID>
-export MLFLOW_REGISTRY_URI="$MLFLOW_TRACKING_URI"
-printf 'API token: '; read -r -s MLFLOW_TRACKING_TOKEN; echo
-export MLFLOW_TRACKING_TOKEN
-```
-
-You can use the token issued in step 3. Save the following as `train_mlflow.py` and run it.
+To have something to compare, record one more Run with another learning rate. Save the following as `train_sdk_lr5e-5.py` and run it.
 
 ```python
 import math
 
-import mlflow
+from mado_tracking import start_run
 
-mlflow.set_experiment("whisper-small-finetune")
-with mlflow.start_run(run_name="lr-5e-5"):
-    mlflow.log_params({"learning_rate": 5e-5, "batch_size": 16})
+with start_run(name="lr-5e-5") as run:
+    run.log_params({"learning_rate": 5e-5, "batch_size": 16})
     for step in range(50):
-        mlflow.log_metric("train.loss", 1.8 * math.exp(-step / 20) + 0.15, step=step)
+        loss = 1.8 * math.exp(-step / 20) + 0.15
+        run.log_metrics({"train.loss": loss}, step=step)
+    print("Run:", run.id)
 ```
 
 ```sh
-~/.venvs/mmt/bin/python train_mlflow.py
+~/.venvs/mmt/bin/python train_sdk_lr5e-5.py
 ```
 
-`set_experiment` uses an existing experiment with the same name, so the Run goes to the experiment from step 4. The `View run ...` link the SDK prints at the end opens the Run's page in this app.
-
-For the supported MLflow features, see [Record from the MLflow 3 SDK](/en/tracking/mlflow).
+The environment variables are still those of step 4, so the Run goes to the same experiment.
 
 ## 6. Check on screen
 
@@ -175,25 +162,21 @@ The evaluation rule receives the outputs of the inference Run as upstream output
 
 ### Register a model version
 
-When registering from the MLflow 3 SDK, set the model family with the `mmt.model_family` tag of the registered model.
+With the Python SDK, save the weights in a training Run and register them. If the model `model_name` does not exist, it is created with the family `family`. Save the following as `register_model.py` and run it with the environment variables of step 4. The `weight` and `bias` of the weights are the form the example `inference.py` reads.
 
 ```python
-import mlflow
-import mlflow.pyfunc
+import json
+from pathlib import Path
 
+from mado_tracking import start_run
 
-class EchoModel(mlflow.pyfunc.PythonModel):
-    def predict(self, context, model_input):
-        return model_input
-
-
-client = mlflow.MlflowClient()
-client.create_registered_model("whisper-small-ja", tags={"mmt.model_family": "whisper"})
-mlflow.set_experiment("whisper-small-finetune")
-with mlflow.start_run(run_name="lr-5e-5 (model)"):
-    recorded = mlflow.pyfunc.log_model(name="model", python_model=EchoModel())
-version = mlflow.register_model(recorded.model_uri, "whisper-small-ja")
-print("version", version.version)
+with start_run(name="lr-5e-5 (model)") as run:
+    Path("weights.json").write_text(json.dumps({"weight": 2.0, "bias": 0.5}))
+    artifact = run.log_artifact("weights.json", path="model/weights.json")
+    version = run.register_output_model(
+        model_name="whisper-small-ja", family="whisper", artifact_id=artifact["id"],
+    )
+    print("version", version["version"])
 ```
 
 The version is registered when `version 1` appears. Version numbers are assigned automatically from 1. The **Models** list also shows `whisper-small-ja` with the model family `whisper`.

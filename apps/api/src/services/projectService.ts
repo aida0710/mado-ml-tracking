@@ -41,7 +41,7 @@ import {
   type AuditEventDraft,
 } from './auditService.js';
 
-// 契約のExperimentの列。MLflowだけが使う列（lifecycle_stage・tags・artifact_location・updated_at）は返さない。
+// 契約のExperimentの列。lifecycle_stage・tags・updated_atは返さない。
 const experimentColumns = ['id', 'project_id', 'name', 'description', 'created_at'];
 const experimentSelect = `SELECT ${experimentColumns.map((column) => `e.${column}`).join(',')}, (SELECT count(*) FROM runs r WHERE r.experiment_id=e.id AND r.lifecycle_stage='active') AS run_count FROM experiments e`;
 
@@ -314,7 +314,7 @@ export class ProjectService {
     );
   }
 
-  // 削除した（MLflowで論理削除した）実験は、一覧と同じくここでも隠す。
+  // 削除した（lifecycle_stageがdeletedの）実験は、一覧と同じくここでも隠す。
   async experiment(
     principal: Principal,
     projectId: string,
@@ -332,7 +332,7 @@ export class ProjectService {
 
   /**
    * 実験を作るときと同じscope（runs:write）を使う。名前はProjectの中で一意に保つ。ロックの順
-   * （Project、次に実験）は、MLflowの名前の変更やArtifactのPUTと同じ。
+   * （Project、次に実験）は、ArtifactのPUTと同じ。
    */
   async updateExperiment(
     principal: Principal,

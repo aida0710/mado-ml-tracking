@@ -9,9 +9,8 @@ export type EvaluationComparisonStatus =
   | 'baseline_not_evaluated'
   | 'candidate_not_evaluated';
 
-// dataset_context: 参照のDatasetVersionのdigestをつけて記録した、MLflowのメトリクスの最新の点。
-// run_latest: RunのlatestMetrics。すべてのデータセットのcontextを1つの値にまとめたもの。
-export type MetricValueSource = 'dataset_context' | 'run_latest';
+// run_latest: RunのlatestMetrics。
+export type MetricValueSource = 'run_latest';
 
 // not_finiteはNaNと±Infinityを含む。JSONではこれらを数値として運べない。
 export type MetricValueStatus = 'present' | 'missing' | 'not_finite';

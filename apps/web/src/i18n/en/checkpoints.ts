@@ -1,5 +1,3 @@
-import { formatEnglishCount } from '../formatEnglishCount';
-import type { RunCheckpointSource } from '@mmt/contracts';
 
 // Runのcheckpointと、そこからの学習の再開。Runのタブ、再開のダイアログ、Jobsの画面。
 export const checkpointsText = {
@@ -33,10 +31,4 @@ export const checkpointsTextTemplates = {
   checkpointResumedFromStep: (step: number) => `Resumed from checkpoint at step ${step}`,
   checkpointResumeMessage: (step: number) =>
     `Resume training as a new run from the checkpoint at step ${step}?`,
-  checkpointFileCount: (count: number) => formatEnglishCount(count, 'file'),
-};
-
-export const checkpointSourceLabels: Record<RunCheckpointSource, string> = {
-  native: 'SDK',
-  mlflow: 'MLflow',
 };

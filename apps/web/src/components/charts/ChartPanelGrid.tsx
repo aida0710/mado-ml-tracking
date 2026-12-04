@@ -55,7 +55,6 @@ export function ChartPanelGrid({
   grouping,
   groupingEnabled = grouping !== undefined,
   markersFor,
-  valueScale,
   onLayoutChange,
   onResetLayout,
   toolbar,
@@ -74,7 +73,6 @@ export function ChartPanelGrid({
   /** パネルごとの選択が無くても、保存したグループ化を描く（Runの一覧は全パネルに1つを設定する）。 */
   groupingEnabled?: boolean;
   markersFor?: (xAxis: ChartXAxis) => MetricsChartMarker[];
-  valueScale?: (key: string) => number;
   onLayoutChange?: ChartLayoutChange;
   /** 利用者が既定を変えたときだけ出す。 */
   onResetLayout?: () => void;
@@ -158,7 +156,6 @@ export function ChartPanelGrid({
                 {...(grouping ? { grouping } : {})}
                 groupingEnabled={groupingEnabled}
                 {...(markersFor ? { markersFor } : {})}
-                {...(valueScale ? { valueScale } : {})}
                 {...(onLayoutChange
                   ? {
                       onConfigChange: (contents) =>

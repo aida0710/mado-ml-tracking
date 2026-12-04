@@ -17,8 +17,8 @@ TOKEN = "experiment-name-test-secret"
 class FakeExperimentApi:
     """GET/POST /experiments、POST /runs、PUT /sync/runs/:r、Runを開始するPATCH。
 
-    ``deleted_names``はAPIに名前が残る（POSTは409を返す）が、MLflowで論理削除した
-    Experimentのように一覧には出ない。``rival_names``は、このクライアントが
+    ``deleted_names``はAPIに名前が残る（POSTは409を返す）が、削除した（lifecycleStageが
+    deletedの）Experimentのように一覧には出ない。``rival_names``は、このクライアントが
     探してからPOSTするまでの間に、ほかの誰かが作る。APIと同じく、POSTは名前を
     両端の空白を除いて保存する。``posted_names``は送られたままの名前を持つ。
     """

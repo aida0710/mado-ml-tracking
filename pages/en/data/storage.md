@@ -107,7 +107,7 @@ For S3-compatible storage that does not implement the multipart upload API, turn
 
 - One Artifact can be at most 5 GiB.
 - The API writes the file to a temporary directory before sending it, so the API server needs the same amount of free temporary space.
-- Resumable uploads described in [Large file uploads](/en/data/uploads) and MLflow multipart uploads are not available.
+- Resumable uploads described in [Large file uploads](/en/data/uploads) are not available.
 
 ## Connection test
 

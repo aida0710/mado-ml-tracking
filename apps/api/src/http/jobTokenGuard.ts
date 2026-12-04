@@ -3,13 +3,9 @@ import type { JobTokenBinding } from '../auth/principal.js';
 import type { Database } from '../db/database.js';
 import { DomainError } from '../domain/errors.js';
 import { uuidSchema } from '../domain/validation.js';
-import { decodeArtifactLocation } from '../mlflow/artifacts/artifactPath.js';
-import { decodeMultipartDirectory } from '../mlflow/artifacts/multipartProtocol.js';
-import type { ArtifactLocation } from '../mlflow/artifacts/artifactTypes.js';
 import {
   findArtifactUploadRunId,
   findDatasetVersionSourceRunId,
-  findLoggedModelSourceRunId,
 } from '../repositories/jobTokenRepository.js';
 import type { ApiContext, ApiEnvironment } from './request.js';
 
@@ -35,9 +31,6 @@ export interface JobTokenRule {
 }
 
 const NATIVE = '/api/projects/:p';
-const MLFLOW = '/api/mlflow/projects/:p/api/2.0/mlflow';
-const MLFLOW_ARTIFACTS = '/api/mlflow/projects/:p/api/2.0/mlflow-artifacts/artifacts';
-const MLFLOW_MULTIPART = '/api/mlflow/projects/:p/api/2.0/mlflow-artifacts/mpu';
 
 function sameId(value: unknown, expected: string): boolean {
   return typeof value === 'string' && value.toLowerCase() === expected.toLowerCase();
@@ -49,23 +42,6 @@ const ownRunInPath = (request: JobTokenRequest) => sameId(request.params.r, requ
 const ownJobInPath = (request: JobTokenRequest) => sameId(request.params.j, request.job.jobId);
 const ownRunInBody = (field: string) => async (request: JobTokenRequest) =>
   sameId((await request.body())?.[field], request.job.runId);
-// MLflowは別名としてrun_uuidを受け付ける。食い違う組はtrackingのAPIの検証が拒む。
-const ownMlflowRunInBody = async (request: JobTokenRequest) => {
-  const body = await request.body();
-  const runId = body?.run_id ?? body?.run_uuid;
-  return (
-    sameId(runId, request.job.runId) &&
-    (body?.run_uuid === undefined || sameId(body.run_uuid, request.job.runId))
-  );
-};
-const ownLoggedModel = async (request: JobTokenRequest) =>
-  sameId(
-    await findLoggedModelSourceRunId(request.database, {
-      projectId: request.projectId,
-      id: request.params.model_id!,
-    }),
-    request.job.runId,
-  );
 const ownArtifactUpload = async (request: JobTokenRequest) =>
   sameId(
     await findArtifactUploadRunId(request.database, {
@@ -88,52 +64,6 @@ const ownDatasetVersionInPath = async (request: JobTokenRequest) => {
     request.job.runId,
   );
 };
-const ownArtifactLocation = (decode: (encodedPath: string) => ArtifactLocation) => async (
-  request: JobTokenRequest,
-) => {
-  let location;
-  try {
-    location = decode(request.params['*']!);
-  } catch {
-    return false;
-  }
-  if (location.owner.kind === 'run') return sameId(location.owner.id, request.job.runId);
-  if (location.owner.kind !== 'model') return false;
-  return ownLoggedModel({
-    ...request,
-    params: { ...request.params, model_id: location.owner.id },
-  });
-};
-
-// 登録するファイルは、このRunかそのLogged Modelのどれかから来なければならない。別のRunの
-// ファイルや別の登録済みバージョンを、このRunの名前で写すことは拒む。
-const ownRegistrationSource = async (request: JobTokenRequest) => {
-  const body = await request.body();
-  if (body?.run_id !== undefined && !sameId(body.run_id, request.job.runId)) return false;
-  const source = typeof body?.source === 'string' ? body.source : '';
-  const loggedModelId =
-    /^models:\/(m-[a-f0-9]{32})$/.exec(source)?.[1] ??
-    /^mlflow-artifacts:\/models\/(m-[a-f0-9]{32})\/artifacts\/?$/.exec(source)?.[1];
-  if (loggedModelId)
-    return ownLoggedModel({ ...request, params: { ...request.params, model_id: loggedModelId } });
-  const runId =
-    /^runs:\/([0-9a-f-]{36})\//.exec(source)?.[1] ??
-    /^mlflow-artifacts:\/runs\/([0-9a-f-]{36})\/artifacts(?:\/|$)/.exec(source)?.[1];
-  return sameId(runId, request.job.runId);
-};
-
-const MLFLOW_RUN_WRITES = [
-  'update',
-  'log-parameter',
-  'log-metric',
-  'log-batch',
-  'set-tag',
-  'delete-tag',
-  'log-inputs',
-  'outputs',
-  'log-model',
-];
-
 // siteのJobのrunnerは自分のJobについて報告する（RunnerServiceがインスタンスIDを確かめる）。
 const RUNNER_REPORTS = ['start', 'heartbeat', 'logs', 'metrics', 'outputs', 'finish'];
 
@@ -183,46 +113,6 @@ export const JOB_TOKEN_WRITE_RULES: readonly JobTokenRule[] = [
     route: `${NATIVE}/datasets/:d/versions/:v/distributions`,
     allows: ownDatasetVersionInPath,
   },
-  ...MLFLOW_RUN_WRITES.map((action) => ({
-    methods: ['POST'],
-    route: `${MLFLOW}/runs/${action}`,
-    allows: ownMlflowRunInBody,
-  })),
-  {
-    methods: ['POST'],
-    route: `${MLFLOW}/model-versions/create`,
-    allows: ownRegistrationSource,
-  },
-  { methods: ['POST'], route: `${MLFLOW}/registered-models/create`, allows: allowWithinProject },
-  {
-    methods: ['POST'],
-    route: `${MLFLOW}/logged-models`,
-    allows: ownRunInBody('source_run_id'),
-  },
-  { methods: ['PATCH'], route: `${MLFLOW}/logged-models/:model_id`, allows: ownLoggedModel },
-  { methods: ['PATCH'], route: `${MLFLOW}/logged-models/:model_id/tags`, allows: ownLoggedModel },
-  {
-    methods: ['DELETE'],
-    route: `${MLFLOW}/logged-models/:model_id/tags/:tag_key`,
-    allows: ownLoggedModel,
-  },
-  {
-    methods: ['POST'],
-    route: `${MLFLOW}/logged-models/:model_id/params`,
-    allows: ownLoggedModel,
-  },
-  {
-    methods: ['PUT'],
-    route: `${MLFLOW_ARTIFACTS}/*`,
-    allows: ownArtifactLocation(decodeArtifactLocation),
-  },
-  // partのPUTはAuthorizationを持たない（part tokenはsessionが確かめる）ので、このガードに
-  // 届くのはsessionを開く・閉じるリクエストだけ。
-  ...['create', 'complete', 'abort'].map((action) => ({
-    methods: ['POST'],
-    route: `${MLFLOW_MULTIPART}/${action}/*`,
-    allows: ownArtifactLocation(decodeMultipartDirectory),
-  })),
 ];
 
 // 読み取りはtokenのProjectの中に限る。上流のRunのArtifactはこうして読む。
@@ -232,16 +122,11 @@ export const JOB_TOKEN_READ_RULES: readonly JobTokenRule[] = [
   { methods: ['GET', 'HEAD'], route: '/api/auth/token', allows: allowWithinProject },
   { methods: ['GET', 'HEAD'], route: NATIVE, allows: allowWithinProject },
   { methods: ['GET', 'HEAD'], route: `${NATIVE}/*`, allows: allowWithinProject },
-  { methods: ['GET', 'HEAD'], route: '/api/mlflow/projects/:p/*', allows: allowWithinProject },
   { methods: ['POST'], route: `${NATIVE}/runs/search`, allows: allowWithinProject },
   { methods: ['POST'], route: `${NATIVE}/media/compare`, allows: allowWithinProject },
   // SDKはstepを省いた記録の既定のstepを、そのRunのkeyの最大のstepから決める。
   { methods: ['POST'], route: `${NATIVE}/distributions/keys`, allows: allowWithinProject },
   { methods: ['POST'], route: `${NATIVE}/distributions/query`, allows: allowWithinProject },
-  { methods: ['POST'], route: `${MLFLOW}/runs/search`, allows: allowWithinProject },
-  { methods: ['POST'], route: `${MLFLOW}/experiments/search`, allows: allowWithinProject },
-  { methods: ['POST'], route: `${MLFLOW}/logged-models/search`, allows: allowWithinProject },
-  { methods: ['POST'], route: `${MLFLOW}/registered-models/get-latest-versions`, allows: allowWithinProject },
 ];
 
 interface CompiledRule {

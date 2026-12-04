@@ -6,9 +6,9 @@ const siteUrl = "https://aida0710.github.io/mado-ml-tracking/";
 const base = process.env.MMT_DOCS_BASE ?? "/mado-ml-tracking/";
 
 const jaDescription =
-  "MLflow 3互換の実験管理アプリ。学習結果の登録、推論・評価の自動実行、音声などのArtifact、Authentikのgroupによる権限管理に対応。";
+  "機械学習の実験管理アプリ。学習結果の登録、推論・評価の自動実行、音声などのArtifact、Authentikのgroupによる権限管理に対応。";
 const enDescription =
-  "An experiment tracking app compatible with MLflow 3: register training results, run inference and evaluation automatically, store audio and other Artifacts, and manage access with Authentik groups.";
+  "An experiment tracking app for machine learning: register training results, run inference and evaluation automatically, store audio and other Artifacts, and manage access with Authentik groups.";
 
 const jaSidebar = [
   { text: "はじめる", items: [
@@ -19,7 +19,6 @@ const jaSidebar = [
   { text: "実験の記録と分析", items: [
     { text: "Runの記録と一覧", link: "/tracking/runs" },
     { text: "Python SDK", link: "/tracking/sdk" },
-    { text: "MLflow 3 SDKから記録", link: "/tracking/mlflow" },
     { text: "メトリクスと分布の図", link: "/tracking/charts" },
     { text: "音声・画像・表の記録", link: "/tracking/media" },
     { text: "Runの比較", link: "/tracking/compare" },
@@ -78,7 +77,6 @@ const enSidebar = [
   { text: "Track and analyze experiments", items: [
     { text: "Record and list Runs", link: "/en/tracking/runs" },
     { text: "Python SDK", link: "/en/tracking/sdk" },
-    { text: "Record from the MLflow 3 SDK", link: "/en/tracking/mlflow" },
     { text: "Metric and distribution charts", link: "/en/tracking/charts" },
     { text: "Audio, images, and tables", link: "/en/tracking/media" },
     { text: "Compare Runs", link: "/en/tracking/compare" },

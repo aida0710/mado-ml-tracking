@@ -115,7 +115,7 @@ export const promotionText = {
   aliasProtections: 'Protected aliases',
   aliasProtectionsEmpty: 'No protected aliases.',
   aliasProtectionsHint:
-    'Only users with the required role can change protected aliases. When a passing decision is required, the decision for that version must be specified as evidence. These aliases cannot be changed through the MLflow-compatible API.',
+    'Only users with the required role can change protected aliases. When a passing decision is required, the decision for that version must be specified as evidence.',
   aliasProtectionAdd: 'Add protected alias',
   aliasProtectionEdit: 'Edit protected alias',
   aliasProtectionRemove: 'Remove protection',

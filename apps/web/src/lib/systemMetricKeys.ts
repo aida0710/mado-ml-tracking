@@ -1,22 +1,13 @@
 // mado ML TrackingのworkerとPython SDK（mado-tracking）が記録するシステムメトリクス
-// （`system.cpu.percent`、`system.gpu.0.utilization_percent`、...）と、
-// MLflowのシステムメトリクスの記録（`system/cpu_utilization_percentage`、
-// `system/gpu_0_utilization_percentage`、...）を同じ分類と単位に振り分け、どちらのRunも
-// 同じパネルで開くようにする。名前の対応は
-// docs/worker.mdの「MLflowの`system/`名との対応」の表。
+// （`system.cpu.percent`、`system.gpu.0.utilization_percent`、...）を、分類と単位に振り分ける。
 
 import type { ChartValueUnit } from './chartTicks';
 
 export type SystemMetricCategory = 'cpu' | 'memory' | 'disk' | 'network' | 'gpu' | 'other';
-/**
- * `bytes_total`はMLflowのネットワークのカウンタで、レートではなく監視開始からのメガバイト数。
- * そのため、mado ML Trackingの毎秒の値とはパネルを共有せず、専用のパネルにする。
- */
 export type SystemMetricUnit =
   | 'percent'
   | 'bytes'
   | 'bytes_per_second'
-  | 'bytes_total'
   | 'load'
   | 'celsius'
   | 'watts'
@@ -28,17 +19,14 @@ export interface SystemMetricKey {
   /** GPUのメトリクスではnvidia-smi/NVMLのインデックス、それ以外はnull。 */
   gpuIndex: number | null;
   unit: SystemMetricUnit;
-  /** 記録された値から単位への倍率。MLflowはメガバイト（10^6バイト）で記録する。 */
-  scale: number;
 }
 
-const BYTES_PER_MEGABYTE = 1_000_000;
-const SYSTEM_PREFIX = /^system[./]/;
+const SYSTEM_PREFIX = 'system.';
 
-export const isSystemMetricKey = (key: string) => SYSTEM_PREFIX.test(key);
+export const isSystemMetricKey = (key: string) => key.startsWith(SYSTEM_PREFIX);
 
 // 名前の最後の部分の接尾辞 → 単位。`_bytes_per_second`が勝つように、長い接尾辞を先に置く。
-const madoUnits: Array<[string, SystemMetricUnit]> = [
+const unitSuffixes: Array<[string, SystemMetricUnit]> = [
   ['bytes_per_second', 'bytes_per_second'],
   ['bytes', 'bytes'],
   ['percent', 'percent'],
@@ -46,7 +34,7 @@ const madoUnits: Array<[string, SystemMetricUnit]> = [
   ['watts', 'watts'],
   ['load1', 'load'],
 ];
-const madoCategories: Record<string, SystemMetricCategory> = {
+const categoriesOfArea: Record<string, SystemMetricCategory> = {
   cpu: 'cpu',
   memory: 'memory',
   process: 'memory',
@@ -55,56 +43,19 @@ const madoCategories: Record<string, SystemMetricCategory> = {
   gpu: 'gpu',
 };
 
-function classifyMadoKey(key: string): SystemMetricKey {
-  const [, area = '', ...rest] = key.split('.');
-  const category = madoCategories[area] ?? 'other';
-  const gpuIndex = category === 'gpu' && /^\d+$/.test(rest[0] ?? '') ? Number(rest[0]) : null;
-  const name = rest.at(-1) ?? '';
-  const unit = madoUnits.find(([suffix]) => name.endsWith(suffix))?.[1] ?? 'value';
-  return { key, category: category === 'gpu' && gpuIndex === null ? 'other' : category, gpuIndex, unit, scale: 1 };
-}
-
-function classifyMlflowKey(key: string): SystemMetricKey {
-  const name = key.slice('system/'.length);
-  const gpu = /^gpu_(\d+)_/.exec(name);
-  const category: SystemMetricCategory = gpu
-    ? 'gpu'
-    : name.startsWith('cpu_')
-      ? 'cpu'
-      : name.startsWith('system_memory_')
-        ? 'memory'
-        : name.startsWith('disk_')
-          ? 'disk'
-          : name.startsWith('network_')
-            ? 'network'
-            : 'other';
-  const gpuIndex = gpu ? Number(gpu[1]) : null;
-  if (name.endsWith('_percentage')) return { key, category, gpuIndex, unit: 'percent', scale: 1 };
-  if (name.endsWith('_watts')) return { key, category, gpuIndex, unit: 'watts', scale: 1 };
-  if (name.endsWith('_megabytes'))
-    return {
-      key,
-      category,
-      gpuIndex,
-      unit: category === 'network' ? 'bytes_total' : 'bytes',
-      scale: BYTES_PER_MEGABYTE,
-    };
-  return { key, category, gpuIndex, unit: 'value', scale: 1 };
-}
-
 /** システムメトリクスでないキーにはnull。 */
 export function classifySystemMetricKey(key: string): SystemMetricKey | null {
-  if (key.startsWith('system.')) return classifyMadoKey(key);
-  if (key.startsWith('system/')) return classifyMlflowKey(key);
-  return null;
+  if (!isSystemMetricKey(key)) return null;
+  const [, area = '', ...rest] = key.split('.');
+  const category = categoriesOfArea[area] ?? 'other';
+  const gpuIndex = category === 'gpu' && /^\d+$/.test(rest[0] ?? '') ? Number(rest[0]) : null;
+  const name = rest.at(-1) ?? '';
+  const unit = unitSuffixes.find(([suffix]) => name.endsWith(suffix))?.[1] ?? 'value';
+  return { key, category: category === 'gpu' && gpuIndex === null ? 'other' : category, gpuIndex, unit };
 }
-
-/** 記録された値を、そのパネルの単位に変換する倍率（ほかのメトリクスは1）。 */
-export const systemMetricValueScale = (key: string) => classifySystemMetricKey(key)?.scale ?? 1;
 
 const valueUnitOfSystemUnit: Partial<Record<SystemMetricUnit, ChartValueUnit>> = {
   bytes: 'bytes',
-  bytes_total: 'bytes',
   bytes_per_second: 'bytes_per_second',
 };
 
@@ -120,7 +71,7 @@ export function chartValueUnit(keys: readonly string[]): ChartValueUnit {
 }
 
 export interface SystemMetricPanelGroup {
-  /** どちらの命名のRunでも変わらないid。例: `gpu.0.percent`。 */
+  /** 分類・GPUのインデックス・単位から作るid。例: `gpu.0.percent`。 */
   id: string;
   category: SystemMetricCategory;
   gpuIndex: number | null;
@@ -133,7 +84,6 @@ const unitOrder: SystemMetricUnit[] = [
   'percent',
   'bytes',
   'bytes_per_second',
-  'bytes_total',
   'load',
   'celsius',
   'watts',

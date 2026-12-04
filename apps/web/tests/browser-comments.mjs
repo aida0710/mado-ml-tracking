@@ -1,5 +1,5 @@
 // 開発モードのAPI（MMT_AUTH_MODE=development）を相手にした、Runの説明とコメントのスレッドの確認。
-// Runの画面で保存した説明は、MLflowのget-runがmlflow.note.contentとして返すものと同じ。Markdownの
+// Runの画面で保存した説明は、tokenで読むRunのタグmlflow.note.contentと同じ。Markdownの
 // 生のHTMLとjavascript:のリンクは決して実行されない。コメントは投稿、返信、編集、削除ができ、
 // Viewerには入力欄が出ず、モデルバージョンの画面には専用のスレッドがある。
 import assert from 'node:assert/strict';
@@ -83,7 +83,7 @@ const DESCRIPTION = [
   '<img src="x" onerror="window.__mmtInjected = \'img\'">',
   '',
   '[危ないリンク](javascript:window.__mmtInjected="link")',
-  '[MLflowの資料](https://mlflow.org/docs/latest/)',
+  '[参考資料](https://example.org/docs/)',
   '![外部画像](https://example.com/tracking-pixel.png)',
 ].join('\n');
 
@@ -136,26 +136,24 @@ try {
     'https://example.com/tracking-pixel.png',
   );
   assert.equal(
-    await view.getByRole('link', { name: 'MLflowの資料' }).getAttribute('rel'),
+    await view.getByRole('link', { name: '参考資料' }).getAttribute('rel'),
     'noopener noreferrer nofollow',
   );
   await view.getByText('危ないリンク').click();
   assert.equal(await admin.evaluate(() => window.__mmtInjected), undefined);
   await screenshot(admin, 'run-description');
 
-  console.log('Run description: MLflow get-run returns the same mlflow.note.content');
+  console.log('Run description: a token reads the same mlflow.note.content tag');
   const { token } = await adminApi.post('/tokens', {
     name: 'comments verification',
     projectId: project.id,
     scopes: ['read'],
   });
-  const mlflowResponse = await admin.request.get(
-    `${base}/api/mlflow/projects/${project.id}/api/2.0/mlflow/runs/get?run_id=${run.id}`,
-    { headers: { Authorization: `Bearer ${token}` } },
-  );
-  assert.equal(mlflowResponse.ok(), true, `MLflow get-run: ${mlflowResponse.status()}`);
-  const mlflowTags = (await mlflowResponse.json()).run.data.tags;
-  assert.equal(mlflowTags.find((tag) => tag.key === 'mlflow.note.content')?.value, DESCRIPTION);
+  const runResponse = await admin.request.get(`${base}/api/projects/${project.id}/runs/${run.id}`, {
+    headers: { Authorization: `Bearer ${token}` },
+  });
+  assert.equal(runResponse.ok(), true, `GET run: ${runResponse.status()}`);
+  assert.equal((await runResponse.json()).tags['mlflow.note.content'], DESCRIPTION);
   await admin.reload();
   await admin.locator('.run-description table').waitFor();
 

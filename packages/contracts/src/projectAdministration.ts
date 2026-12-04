@@ -44,7 +44,7 @@ export interface AdminProject {
   memberCount: number;
   /** Project adminである人（Service Accountは除く）の表示名。名前の順。 */
   adminNames: string[];
-  /** 有効な（MLflowで削除されていない）Runの数。 */
+  /** 有効な（lifecycleStageがdeletedでない）Runの数。 */
   runCount: number;
   createdAt: string;
   archivedAt: string | null;

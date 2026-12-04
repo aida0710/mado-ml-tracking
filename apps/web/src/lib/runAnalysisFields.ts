@@ -3,7 +3,7 @@ import type { RunAnalysisMetricOptions } from '../api/runAnalysis';
 import type { AxisDefinition, ChartRunRow } from './parallelCoordinates';
 import { isSystemMetricKey } from './systemMetricKeys';
 
-// 分析の表を、図が描く行と項目に変える。項目のキーはMLflowの検索と同じく
+// 分析の表を、図が描く行と項目に変える。項目のキーはRunの検索式と同じく
 // 名前空間（params./metrics.）を含むので、パラメータとメトリクスが同じ名前でもよい。
 
 export const OBJECTIVE_FIELD_KEY = 'objective';

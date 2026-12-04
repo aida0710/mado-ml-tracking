@@ -26,7 +26,7 @@ const gitCommit = process.env.MMT_GIT_COMMIT?.trim() || readGit(['rev-parse', 'H
 const gitCommitDate = process.env.MMT_GIT_DATE?.trim() || readGit(['log', '-1', '--format=%cI']);
 
 /**
- * MLflowのクライアントはこの開発サーバーを通してアップロードする（MLFLOW_TRACKING_URIはWebの
+ * SDKはこの開発サーバーを通してアップロードすることがある（画面の案内のMMT_API_URLはWebの
  * ポートを使う）。Nodeの既定のrequestTimeoutは5分で、1回のPUTで送る長いArtifactのアップロードを
  * APIが終わりを受け取る前に切ってしまう。APIは独自の無通信のタイムアウトを持つので、このポートに
  * 要求全体の期限は要らない。

@@ -1,6 +1,9 @@
 import { first, type Connection } from '../db/database.js';
 import { conflict, notFound } from '../domain/errors.js';
-import { MAX_MODEL_VERSION_DIGITS, MAX_NUMERIC_MODEL_VERSION } from '../mlflow/models/limits.js';
+
+// 18桁の数値の番号はPostgreSQLのbigintに収まり、常に文字列で返す。
+const MAX_MODEL_VERSION_DIGITS = 18;
+const MAX_NUMERIC_MODEL_VERSION = 10n ** BigInt(MAX_MODEL_VERSION_DIGITS) - 1n;
 
 // "v1"のようなバージョンや、bigintのカウンタに収まらない数は、有効なままだが番号は振らない。
 const NUMBERED_VERSION_PATTERN = new RegExp(`^[0-9]{1,${MAX_MODEL_VERSION_DIGITS}}$`);

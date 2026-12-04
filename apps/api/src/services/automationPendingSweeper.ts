@@ -2,7 +2,7 @@ import { transaction, type Database } from '../db/database.js';
 import type { ModelAutomationService } from './modelAutomationService.js';
 
 // 想定されるどの学習Runよりも長く、それでいて、終了を報告しないRun（workerの状態が分からない
-// もの、end_runの無いMLflowのRun）が残した保留中の自動実行を、毎週片付けられる程度に短い。
+// もの、終了を報告しないSDKのRun）が残した保留中の自動実行を、毎週片付けられる程度に短い。
 export const AUTOMATION_PENDING_MAX_AGE_HOURS = 168;
 // 期限は日単位なので、粗い間隔にしてクエリの負荷を無視できる程度に抑える。
 const SWEEP_INTERVAL_MS = 10 * 60 * 1000;

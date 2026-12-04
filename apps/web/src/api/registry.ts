@@ -191,7 +191,7 @@ export const registryApi = {
     projectId: string,
     body: { name: string; namespace?: string; description?: string },
   ) => requestJson(registryPath(projectId, 'datasets'), { schema: datasetSchema, init: jsonRequestInit('POST', body) }),
-  /** 説明とアーカイブ。名前は変えられない（SDKやMLflowは名前でデータセットを探す）。 */
+  /** 説明とアーカイブ。名前は変えられない（SDKは名前でデータセットを探す）。 */
   updateDataset: (projectId: string, id: string, body: DatasetUpdate) =>
     requestJson(registryPath(projectId, 'datasets', id), { schema: datasetSchema, init: jsonRequestInit('PATCH', body) }),
   datasetVersions: async (projectId: string, id: string, signal?: AbortSignal) =>

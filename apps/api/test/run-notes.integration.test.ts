@@ -10,7 +10,6 @@ import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import type { Principal } from '../src/auth/principal.js';
 import { executionFixture } from './fixtures.js';
 import { createHarness, entity, request, testDatabaseUrl, type Harness } from './harness.js';
-import { trackingClient } from './mlflow-tracking-fixtures.js';
 
 describe.skipIf(!testDatabaseUrl)('Runの説明文（独立PostgreSQL）', () => {
   let harness: Harness;
@@ -43,7 +42,7 @@ describe.skipIf(!testDatabaseUrl)('Runの説明文（独立PostgreSQL）', () =>
     );
   }
 
-  it('PUTした説明文がnativeのtagsとMLflow get-runのmlflow.note.contentに同じ値で出る', async () => {
+  it('PUTした説明文がRunのtagsのmlflow.note.contentに同じ値で出る', async () => {
     const run = await fixture.newRun();
     const content = '# 学習条件\n\n- lr: `1e-4`\n- 日本語の説明も入る';
     expect(await entity<RunNote>(await putNote(run.id, content), 200)).toEqual({
@@ -52,16 +51,16 @@ describe.skipIf(!testDatabaseUrl)('Runの説明文（独立PostgreSQL）', () =>
     });
 
     expect((await nativeRun(run.id)).tags[RUN_NOTE_TAG]).toBe(content);
-    const mlflowRun = await trackingClient(harness.app, fixture).getRun(run.id);
-    expect(mlflowRun.data.tags).toContainEqual({ key: RUN_NOTE_TAG, value: content });
   });
 
-  it('MLflow set-tagで書いた説明文をnativeで読め、ほかのtagを残したまま上書きできる', async () => {
-    const client = trackingClient(harness.app, fixture);
-    const mlflowRun = await client.createRun({ tags: [{ key: 'team', value: 'speech' }] });
-    const runId = mlflowRun.info.run_id;
+  it('tagとして書いた説明文を読め、ほかのtagを残したまま上書きできる', async () => {
+    const runId = (await fixture.newRun()).id;
     await entity(
-      await client.post('/runs/set-tag', { run_id: runId, key: RUN_NOTE_TAG, value: 'from sdk' }),
+      await request(harness.app, `${fixture.basePath}/runs/${runId}`, {
+        method: 'PATCH',
+        cookie: fixture.editor.cookie,
+        body: { tags: { team: 'speech', [RUN_NOTE_TAG]: 'from sdk' } },
+      }),
       200,
     );
     expect((await nativeRun(runId)).tags[RUN_NOTE_TAG]).toBe('from sdk');
@@ -81,7 +80,7 @@ describe.skipIf(!testDatabaseUrl)('Runの説明文（独立PostgreSQL）', () =>
     expect((await nativeRun(run.id)).tags[RUN_NOTE_TAG]).toBe(longest);
   });
 
-  it('空文字で説明文のtagが消え、MLflowからも見えなくなる', async () => {
+  it('空文字で説明文のtagが消える', async () => {
     const run = await fixture.newRun();
     await entity(await putNote(run.id, 'temporary'), 200);
     expect(await entity<RunNote>(await putNote(run.id, ''), 200)).toEqual({
@@ -89,8 +88,6 @@ describe.skipIf(!testDatabaseUrl)('Runの説明文（独立PostgreSQL）', () =>
       content: '',
     });
     expect(RUN_NOTE_TAG in (await nativeRun(run.id)).tags).toBe(false);
-    const mlflowRun = await trackingClient(harness.app, fixture).getRun(run.id);
-    expect(mlflowRun.data.tags?.some((tag) => tag.key === RUN_NOTE_TAG) ?? false).toBe(false);
   });
 
   it('Jobが終端になったRunでもnativeでは説明文を編集できる', async () => {
@@ -134,10 +131,8 @@ describe.skipIf(!testDatabaseUrl)('Runの説明文（独立PostgreSQL）', () =>
     );
     expect(crossProject.status).toBe(404);
 
-    await entity(
-      await trackingClient(harness.app, fixture).post('/runs/delete', { run_id: run.id }),
-      200,
-    );
+    // 消したMLflow互換APIで削除したRun。
+    await harness.database.query("UPDATE runs SET lifecycle_stage='deleted' WHERE id=$1", [run.id]);
     const deleted = await putNote(run.id, 'x');
     expect(deleted.status).toBe(409);
     expect(((await deleted.json()) as { code: string }).code).toBe('run_deleted');

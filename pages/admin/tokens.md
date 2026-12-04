@@ -5,11 +5,11 @@ description: 個人のAPI token、人に紐付かないService Account、scope�
 
 # API tokenとService Account
 
-SDK、MLflow、worker、CIからAPIを使うときは、API tokenで認証します。tokenには3種類あります。
+SDK、worker、CIからAPIを使うときは、API tokenで認証します。tokenには3種類あります。
 
 | 種類 | 所有者 | 発行する場所 | こんなときに向いています |
 | --- | --- | --- | --- |
-| 個人のAPI token | ログインしたユーザー | ［アカウント］または［プロジェクト設定］の「自分のAPI token」、「SDK・MLflow 3から接続」 | 自分のPCやノートブックからRunを記録する |
+| 個人のAPI token | ログインしたユーザー | ［アカウント］または［プロジェクト設定］の「自分のAPI token」、「SDKから接続」 | 自分のPCやノートブックからRunを記録する |
 | Service Accountのtoken | Service Account（人に紐付かない） | ［プロジェクト設定］の「Service Accounts」 | worker、自動実行、CIなど長く動くもの |
 | Job限定token | Runの作成者 | workerがJobごとに自動で受け取る | 実行コードの中からRunへ記録する。人が発行することはありません |
 
@@ -68,26 +68,26 @@ APIでは`expiresAt: null`が無期限です。未来の日時を指定した場
 | 項目 | 入力値の例 |
 | --- | --- |
 | 名前 | `laptop-notebook`（どこで使うか分かる名前） |
-| 用途 | SDKやMLflowでRunを記録するなら「SDK・MLflow 3から記録する」（既定。`read`、`runs:write`、`registry:write`、`artifacts:write`） |
+| 用途 | SDKでRunを記録するなら「SDKから記録する」（既定。`read`、`runs:write`、`registry:write`、`artifacts:write`） |
 | 有効期限 | `90日` |
 
 選べる用途は次のとおりです。Roleで持てないscopeを含む用途は表示されません。
 
 | 用途 | scope |
 | --- | --- |
-| SDK・MLflow 3から記録する | `read`、`runs:write`、`registry:write`、`artifacts:write` |
+| SDKから記録する | `read`、`runs:write`、`registry:write`、`artifacts:write` |
 | コマンドからJobを投入する | `read`、`jobs:write` |
 | workerとしてJobを実行する（Service Accountだけ） | `read`、`worker:execute`、`artifacts:write` |
 | 読み取りだけ | `read` |
 | scopeを自分で選ぶ | チェックしたもの |
 
-「SDK・MLflow 3から記録する」のtokenは、記録のほかに、どこからも使われていないデータセットのバージョンを削除できます。Project adminのtokenなら、Artifactも削除できます（画面で削除できる条件と同じです）。
+「SDKから記録する」のtokenは、記録のほかに、どこからも使われていないデータセットのバージョンを削除できます。Project adminのtokenなら、Artifactも削除できます（画面で削除できる条件と同じです）。
 
 3. 表示されたtokenを［tokenをコピー］でコピーして、安全な場所に保存します。閉じると二度と表示されません。
 
-画面から発行したtokenは、そのProjectに限定されます。［プロジェクト設定］（または実験の画面の［SDKで記録］）の「SDK・MLflow 3から接続」の［このProject用のAPI tokenを発行］も、同じ画面を開きます。
+画面から発行したtokenは、そのProjectに限定されます。［プロジェクト設定］（または実験の画面の［SDKで記録］）の「SDKから接続」の［このProject用のAPI tokenを発行］も、同じ画面を開きます。
 
-発行した画面の「設定例」は、Python SDKとMLflow 3の環境変数をまとめたものです。tokenは入っていません。［設定例をコピー］で写してターミナルに貼り付けると`API token:`と聞かれるので、コピーしたtokenを貼り付けます。
+発行した画面の「設定例」は、Python SDKの環境変数をまとめたものです。tokenは入っていません。［設定例をコピー］で写してターミナルに貼り付けると`API token:`と聞かれるので、コピーしたtokenを貼り付けます。
 
 ターミナルでは、tokenをコマンドの引数やファイルに書かず、入力して環境変数に入れます。次の例はbashとzsh（macOSの既定）のどちらでも動きます。
 
@@ -161,23 +161,15 @@ Projectをアーカイブすると、そのProjectに限定したtoken（Service
 
 ## Job限定token
 
-workerはJobを実行するたびに、そのJobだけで使えるtoken（`mado_mtj_`で始まる）をAPIから受け取り、実行コードの`MMT_API_TOKEN`と`MLFLOW_TRACKING_TOKEN`に渡します。worker自身のtokenは実行コードに渡しません。人がJob限定tokenを発行・管理することはありません。
+workerはJobを実行するたびに、そのJobだけで使えるtoken（`mado_mtj_`で始まる）をAPIから受け取り、実行コードの`MMT_API_TOKEN`に渡します。worker自身のtokenは実行コードに渡しません。人がJob限定tokenを発行・管理することはありません。
 
 - 権限はRunの作成者の現在の実効Roleで決まります。scopeは`read`、`runs:write`、`artifacts:write`、`registry:write`です。
-- 書き込めるのは、対象のRun（metrics、params、tags、ログ、入力Dataset、Artifact）、そのRunを生成元とするモデル・データセットのバージョン、そのRunのLogged Model、出力先のModelの作成だけです。同じProjectの別のRun、token発行、Projectの設定、自動実行ルールへの書き込みは403 `job_token_forbidden`になります。
+- 書き込めるのは、対象のRun（metrics、tags、ログ、Artifact、メディア、分布、checkpoint）、そのRunを生成元とするモデル・データセットのバージョン、出力先のModelの作成だけです。同じProjectの別のRun、token発行、Projectの設定、自動実行ルールへの書き込みは403 `job_token_forbidden`になります。
 - 読み取りは同じProjectの中ならできます。上流RunのArtifactを取得するときに使います。
 - Jobが終わる（完了・失敗・中止）と、tokenは401になります。
 
 実行コードからの使い方は[worker](/compute/worker)を参照してください。
 
-## MLflowのBasic認証
+## Basic認証は使えない
 
-ユーザー名とパスワードしか設定できないツールのために、MLflow互換API（`/api/mlflow/...`）だけはBasic認証も受け付けます。passwordにAPI tokenを入れ、ユーザー名は空でも構いません。ローカルアカウントのパスワードは受け付けません。
-
-```sh
-export MLFLOW_TRACKING_USERNAME=token
-printf 'API token: '; read -r -s MLFLOW_TRACKING_PASSWORD; echo
-export MLFLOW_TRACKING_PASSWORD
-```
-
-独自APIへのBasic認証は401 `basic_auth_unsupported`です。MLflowの接続手順は[MLflow 3から記録する](/tracking/mlflow)を参照してください。
+APIはtokenを`Authorization: Bearer <API token>`の形でだけ受け付けます。Basic認証で送ると、401 `basic_auth_unsupported`になります。

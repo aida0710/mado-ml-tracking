@@ -63,7 +63,7 @@ Records are listed newest first. Load older ones with **Load more** at the botto
 | `storage.backend.create`, `storage.backend.update`, `storage.backend.test`, `storage.settings.update` | |
 | `notification.channel.create`, `update`, `test` | Name, kind, variable names, number of recipients |
 | `notification.rule.create`, `update` | |
-| `artifact.delete`, `artifact.mlflow_delete` | Path, size, storage backend |
+| `artifact.delete` (records from the time of the MLflow-compatible API also have `artifact.mlflow_delete`) | Path, size, storage backend |
 | `automation_rule.owner.transfer`, `promotion_policy.owner.transfer` | |
 
 Changes to experiments, models, and datasets, Run descriptions, comments, saved views, reports, sweeps, alias protection, and more are recorded too. A new action without a label on the screen is shown by its raw name.

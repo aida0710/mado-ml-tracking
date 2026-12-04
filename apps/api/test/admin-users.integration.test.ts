@@ -252,20 +252,16 @@ describe.skipIf(!testDatabaseUrl)('全体管理者のユーザー管理（独立
     expect(audit!.details).not.toContain(TEMPORARY_PASSWORD);
   });
 
-  it('無効化するとsessionとtoken（MLflow互換APIを含む）が直ちに401になり、再有効化でtokenだけ戻る', async () => {
+  it('無効化するとsessionとtokenが直ちに401になり、再有効化でtokenだけ戻る', async () => {
     const fixture = await projectFixture(harness);
     const { administrator, editor, project } = fixture;
     const token = await mintToken(editor.cookie, { scopes: ['read'] });
-    const mlflowSearch = () =>
-      request(
-        harness.app,
-        `/api/mlflow/projects/${project.id}/api/2.0/mlflow/experiments/search`,
-        { method: 'POST', token, body: { max_results: 10 } },
-      );
+    const listExperiments = () =>
+      request(harness.app, `/api/projects/${project.id}/experiments`, { token });
     expect((await request(harness.app, '/api/auth/me', { cookie: editor.cookie })).status).toBe(
       200,
     );
-    expect((await mlflowSearch()).status).toBe(200);
+    expect((await listExperiments()).status).toBe(200);
 
     const disabled = await entity<AdminUser>(
       await adminRequest(administrator.cookie, `/users/${editor.userId}`, {
@@ -279,7 +275,7 @@ describe.skipIf(!testDatabaseUrl)('全体管理者のユーザー管理（独立
       401,
     );
     expect((await request(harness.app, '/api/tokens', { token })).status).toBe(401);
-    expect((await mlflowSearch()).status).toBe(401);
+    expect((await listExperiments()).status).toBe(401);
 
     await entity(
       await adminRequest(administrator.cookie, `/users/${editor.userId}`, {
@@ -288,7 +284,7 @@ describe.skipIf(!testDatabaseUrl)('全体管理者のユーザー管理（独立
       }),
       200,
     );
-    expect((await mlflowSearch()).status).toBe(200);
+    expect((await listExperiments()).status).toBe(200);
     expect((await request(harness.app, '/api/auth/me', { cookie: editor.cookie })).status).toBe(
       401,
     );

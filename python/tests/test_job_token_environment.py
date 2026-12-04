@@ -21,7 +21,6 @@ JOB_TOKEN = "mado_mtj_test-job-token"
 def test_sdk_environment_carries_the_job_token_and_never_the_worker_token(worker_job, worker_settings):
     environment = build_tracking_environment(worker_job, worker_settings.api)
     assert environment["MMT_API_TOKEN"] == JOB_TOKEN
-    assert environment["MLFLOW_TRACKING_TOKEN"] == JOB_TOKEN
     assert all(WORKER_TOKEN not in value for value in environment.values())
 
 
@@ -81,7 +80,7 @@ def test_job_code_sees_only_the_job_token_and_logs_never_contain_tokens(job_payl
         "import os\n"
         f"print('worker-token-visible=' + str(any({WORKER_TOKEN!r} in v for v in os.environ.values())))\n"
         f"print('job-token-match=' + str(os.environ['MMT_API_TOKEN'] == {JOB_TOKEN!r}))\n"
-        "print(os.environ['MLFLOW_TRACKING_TOKEN'], flush=True)\n"
+        "print(os.environ['MMT_API_TOKEN'], flush=True)\n"
     )
     server = WorkerServer(job_payload)
 

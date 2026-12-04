@@ -23,7 +23,7 @@ description: モデルのバージョンを登録したら推論と評価を自�
 ```
 
 - きっかけは、モデルのバージョンの登録です。Artifactをアップロードしただけでは起動しません。
-- バージョンの登録方法（画面、Python SDK、MLflow、Taskの出力モデル設定、`result.json`）によらず、同じルールが動きます。
+- バージョンの登録方法（画面、Python SDK、Taskの出力モデル設定、`result.json`）によらず、同じルールが動きます。
 - 同じルールとバージョンの組み合わせでは、1回だけ起動します。ルールを作る前に登録したバージョンには、自動では動きません（[既存のバージョンに適用する](#apply-a-rule-to-existing-versions)）。
 - 推論と評価は、それぞれ別のJobです。
 
@@ -105,7 +105,7 @@ files = download_upstream_artifacts("upstream", prefix="container/")
 
 ## 学習中に登録したバージョンは、学習の成功を待つ
 
-SDKの`register_output_model()`やMLflowの`log_model(registered_model_name=…)`は、学習Runの実行中にバージョンを登録します。その後に学習が失敗しても推論・評価が動かないように、生成元Runが終わっていないバージョンは、学習の成功まで起動を保留します。
+SDKの`register_output_model()`は、学習Runの実行中にバージョンを登録します。その後に学習が失敗しても推論・評価が動かないように、生成元Runが終わっていないバージョンは、学習の成功まで起動を保留します。
 
 | 生成元Runの状態 | 自動実行 |
 | --- | --- |

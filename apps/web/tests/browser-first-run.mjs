@@ -135,7 +135,7 @@ try {
     },
   });
   const guide = firstRun.page.locator('section.recording-connection');
-  await guide.getByRole('heading', { name: 'SDK・MLflow 3から接続' }).waitFor();
+  await guide.getByRole('heading', { name: 'SDKから接続' }).waitFor();
   await firstRun.page.getByText(/^この実験にはまだRunがありません。/).waitFor();
   await screenshot(firstRun.page, '02-experiment-without-runs');
   const toggle = firstRun.page.getByRole('button', { name: 'SDKで記録' });
@@ -208,7 +208,7 @@ try {
       );
   // 用途の付いていないボタンも記録から始まるので、発行したままのtokenがSDKで使える。
   assert.equal(
-    await tokenDialog.getByRole('radio', { name: 'SDK・MLflow 3から記録する' }).isChecked(),
+    await tokenDialog.getByRole('radio', { name: 'SDKから記録する' }).isChecked(),
     true,
   );
   assert.deepEqual(await checkedScopes(), ['read', 'runs:write', 'registry:write', 'artifacts:write']);
@@ -221,7 +221,7 @@ try {
   await tokenDialog.getByRole('checkbox', { name: /^runs:write/ }).check();
   assert.equal(await tokenDialog.getByRole('radio', { name: 'scopeを自分で選ぶ' }).isChecked(), true);
   await screenshot(settings.page, '06-token-purpose');
-  await tokenDialog.getByRole('radio', { name: 'SDK・MLflow 3から記録する' }).check();
+  await tokenDialog.getByRole('radio', { name: 'SDKから記録する' }).check();
   await tokenDialog.getByLabel('名前').fill('laptop-sdk');
   await tokenDialog.getByRole('button', { name: '保存' }).click();
   await tokenDialog.getByText('API tokenは一度だけ表示されます', { exact: false }).waitFor();
@@ -235,8 +235,9 @@ try {
   const example = await clipboard(settings.page);
   assert.equal(example.includes(ISSUED_TOKEN_VALUE), false);
   assert.match(example, /^printf 'API token: '; read -r -s MMT_API_TOKEN; echo$/m);
-  assert.match(example, /^export MLFLOW_REGISTRY_URI=.*\/api\/mlflow\/projects\//m);
-  assert.match(example, /^export MLFLOW_TRACKING_TOKEN="\$MMT_API_TOKEN"$/m);
+  assert.match(example, /^export MMT_API_URL=/m);
+  assert.match(example, /^export MMT_PROJECT_ID=/m);
+  assert.doesNotMatch(example, /MLFLOW_/);
   await screenshot(settings.page, '07-token-issued');
   await settings.context.close();
 

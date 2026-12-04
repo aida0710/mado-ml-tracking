@@ -23,7 +23,7 @@ function runEventType(run: Run): keyof typeof RUN_EVENT_TITLES | null {
 /**
  * run.failed / run.canceled / run.finishedの通知を、終了状態へ移るトランザクションの中で
  * キューに入れる。完了がロールバックされれば通知も残らない。終了時のハンドラの最後に動く。
- * 重複除去のキーはイベントの種類とRunのidなので、完了が繰り返されても、MLflowが再開したRunが
+ * 重複除去のキーはイベントの種類とRunのidなので、完了が繰り返されても、再開したRunが
  * 同じ終わり方をしても、2回は通知しない。
  */
 export class NotificationRunHandler implements RunCompletionHandler {

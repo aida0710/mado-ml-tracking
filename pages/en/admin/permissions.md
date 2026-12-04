@@ -95,7 +95,7 @@ The effective role is the strongest of the direct grant and the grants of the gr
 
 In the **Members** list, the **Effective role** and **Permission source** columns (for example "Direct membership: Editor" for a direct grant, or "group mmt-proj-asr-editors: Editor") show where a role comes from. The list shows only people with a direct or group grant. People who only use the Project through Public access are not listed, and the **Effective role** column does not include the Public Editor role.
 
-The effective role is the same on the screen, in the native API, in the MLflow-compatible API, for API tokens, and for Job tokens.
+The effective role is the same on the screen, in the API, for API tokens, and for Job tokens.
 
 ### Add a member
 

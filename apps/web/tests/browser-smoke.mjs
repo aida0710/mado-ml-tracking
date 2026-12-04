@@ -64,7 +64,7 @@ try {
     await page.screenshot({ path: `${artifactsDirectory}/runs-light.png`, fullPage: true });
   }
 
-  // フィルタはAPIがMLflowの構文で評価する: '/'を含むキーはバッククォートで囲み、パラメータの値は
+  // フィルタはAPIが検索式として評価する: '/'を含むキーはバッククォートで囲み、パラメータの値は
   // 引用符で囲んだ文字列にする。モックはすべてのRunを返すので、フィルタをかけている間は、ページが
   // 送る検索に、そのフィルタでAPIが返すはずのRunをこの手順で答える。
   const filter = "metrics.`val/loss` < 0.16 and params.batch_size = '32'";

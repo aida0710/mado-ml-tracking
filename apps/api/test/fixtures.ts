@@ -57,6 +57,19 @@ export async function projectFixture(harness: Harness) {
   return { administrator, editor, viewer, outsider, project, experiment, basePath };
 }
 
+/** projectFixtureに、editorがネイティブのAPIで作った学習のRunを1つ足したもの。 */
+export async function runFixture(harness: Harness) {
+  const fixture = await projectFixture(harness);
+  const run = await entity<Run>(
+    await request(harness.app, `${fixture.basePath}/runs`, {
+      method: 'POST',
+      cookie: fixture.editor.cookie,
+      body: { experimentId: fixture.experiment.id, name: 'Artifact Run', kind: 'training' },
+    }),
+  );
+  return { ...fixture, run };
+}
+
 export async function executionFixture(harness: Harness) {
   const fixture = await projectFixture(harness);
   const { administrator, editor, project, experiment, basePath } = fixture;

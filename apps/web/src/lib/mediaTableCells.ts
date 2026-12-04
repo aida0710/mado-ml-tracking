@@ -9,7 +9,7 @@ export type MediaCellType = 'audio' | 'image' | 'video';
 const MEDIA_COLUMN_TYPES: readonly MediaTableColumnType[] = ['audio', 'image', 'video'];
 
 /**
- * 'unresolved'は、APIが解決した形になっていないメディアのセル（MLflowの{type, filepath}の
+ * 'unresolved'は、APIが解決した形になっていないメディアのセル（{type, filepath}のままの
  * セルや、文字列のままのmmt-artifact://参照など）。Artifactを指していないので、Webはpathから
  * 推測しない。
  */

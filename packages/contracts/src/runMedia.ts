@@ -3,11 +3,8 @@ import type { JsonObject, JsonValue } from './index.js';
 
 export type RunMediaKind = 'audio' | 'image' | 'video' | 'table';
 
-/**
- * native: POST /runs/:r/mediaで登録したもの。mlflow: MLflow自身の配置から索引したもの。images/の
- * 下のlog_image(key=, step=)のファイルか、mlflow.loggedArtifacts tagに挙がった表。
- */
-export type RunMediaSource = 'native' | 'mlflow';
+/** native: POST /runs/:r/mediaで登録したもの。 */
+export type RunMediaSource = 'native';
 
 /** Runのあるkeyとstepのメディアファイル1つ。 */
 export interface RunMedia {
@@ -17,7 +14,7 @@ export interface RunMedia {
   step: number;
   kind: RunMediaKind;
   artifactId: string;
-  /** MLflowが作る同じ画像の圧縮した.webp。無ければnull。 */
+  /** 同じ画像の縮小版。無ければnull。 */
   thumbnailArtifactId: string | null;
   caption: string | null;
   metadata: JsonObject;
@@ -116,7 +113,7 @@ export interface MediaTableMediaCell {
   runId: string | null;
   path: string | null;
   artifactId: string | null;
-  /** MLflowのcompressed_filepath。同じ方法で解決する。 */
+  /** セルのcompressed_filepath（MLflowのlog_tableと同じ形）。同じ方法で解決する。 */
   thumbnailArtifactId: string | null;
   error: MediaTableReferenceError | null;
 }
@@ -144,5 +141,3 @@ export const MEDIA_COMPARE_MAX_STEPS = 50;
 export const MEDIA_TABLE_PAGE_MAX_ROWS = 200;
 /** これより大きい表のファイルは、APIでページ分けせずにダウンロードさせる。 */
 export const MEDIA_TABLE_MAX_BYTES = 50 * 1024 * 1024;
-/** log_tableのファイルを挙げるMLflowのtag（[{path, type:'table'}]）。 */
-export const MLFLOW_LOGGED_ARTIFACTS_TAG = 'mlflow.loggedArtifacts';

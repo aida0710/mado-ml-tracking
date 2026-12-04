@@ -10,7 +10,7 @@ export interface ArtifactBackendUsage {
   pendingDeletionCount: number;
   pendingDeletionBytes: number;
   /**
-   * 同じパスへの新しいアップロード（またはMLflowでの削除）に置き換えられた以前のアップロードの
+   * 同じパスへの新しいアップロードに置き換えられた以前のアップロードの
    * うち、モデルバージョン・CodeVersion・DatasetVersion・保持中のcheckpointのどれからも
    * 参照されていないもの。自動では消さない。Project adminが削除できる。
    */

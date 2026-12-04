@@ -9,7 +9,7 @@ import {
   MAX_IMPORTANCE_RUNS,
 } from './parameterImportance.js';
 
-/** y = 3a + ノイズ。b は y と無関係。MLflow 経路を真似て a は文字列で渡す。 */
+/** y = 3a + ノイズ。b は y と無関係。文字列で記録した params を真似て a は文字列で渡す。 */
 function linearRuns(runCount: number, seed = 1): ParameterAnalysisRun[] {
   const random = createSeededRandom(seed);
   return Array.from({ length: runCount }, () => {

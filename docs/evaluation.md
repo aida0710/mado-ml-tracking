@@ -24,7 +24,7 @@
 
 `upstreamDatasetVersionIds` は `inputDatasetVersionIds` の部分集合で、Run の作成時に決まり、後から変更できない（DB の CHECK 制約と trigger で拒否する）。「登録→推論→評価」の連鎖では、評価 Run の入力が「rule の固定分＋推論の出力」になる。推論の出力はモデルバージョンごとに違うため、入力全体を比べると候補バージョンと基準バージョンが一致しない。そこで比較の条件は正解セットだけで判定する。MLflow の dataset context（どのデータで測った値か）に近い考え方である。
 
-値を入れるのは自動実行の連鎖（上流の出力を `upstreamDatasetVersionIds` に入れる）で、native/MLflow の Run 作成 API からは指定できない。手動の Run では空のままなので、全入力が正解セットになる。
+値を入れるのは自動実行の連鎖（上流の出力を `upstreamDatasetVersionIds` に入れる）で、Run 作成 API からは指定できない。手動の Run では空のままなので、全入力が正解セットになる。
 
 ## 一致の条件
 
@@ -40,12 +40,7 @@
 
 ## 比べる値と fallback
 
-metric ごとに次の順で値を選び、どちらを使ったかを `source` で返す。
-
-1. `dataset_context`: MLflow で dataset 付きで記録した点のうち、`mlflow_dataset_digest` が正解セットの DatasetVersion の `digest` と一致する最新の点（step、timestamp の順に新しいもの）
-2. `run_latest`: 1 が無い metric は Run の `latestMetrics`。`latestMetrics` は全 dataset の点を1つに畳むため、別 dataset で測った値が混ざりうる
-
-正解セットに複数の DatasetVersion があり、同じ metric を両方で記録した場合は、そのうち最新の点を使う。dataset ごとに分けて比べたい場合は metric 名を分ける。
+metric の値は Run の `latestMetrics` で、`source` は `run_latest` を返す。`latestMetrics` は metric ごとに最新の点を1つ持つので、正解セットの dataset ごとに分けて比べたい場合は metric 名を分ける。
 
 差は `候補 − 基準`、相対差は `差 ÷ |基準|`。基準が 0 の相対差、NaN・無限大（`not_finite`）や欠損（`missing`）を含む差は null で返す。良し悪しの方向は判定しない（昇格の判定は下の「昇格policy」が方向を定義する）。
 
@@ -75,7 +70,7 @@ metric ごとに次の順で値を選び、どちらを使ったかを `source` 
 - 基準バージョンの評価も、同じ rule の自動実行が作った Run だけを使う。手動の評価 Run や別 rule の Run は基準に使わない。
 - 正解セットと評価コードバージョンは、policy に入力させずに rule の固定入力（`inputDatasetVersionIds`）と `codeVersionId` を使う。rule は作成後に変更できないため、同じ policy の判定はすべて同じ条件で比べる。
 - 判定は `finished` の Run だけで行う。`failed`・`canceled` の Run は判定しない。
-- 1つの Run を同じ policy で自動判定するのは1回だけである。worker の complete の再送や MLflow の Run の再開では増えない。
+- 1つの Run を同じ policy で自動判定するのは1回だけである。worker の complete の再送や Run の再開では増えない。
 
 editor は評価 Run を自由に作れるため、条件の一致だけで対象を選ぶと、偽の合格判定が作れてしまう。対象を rule の自動実行に限るのはこのためである。
 
@@ -145,7 +140,6 @@ editor は評価 Run を自由に作れるため、条件の一致だけで対�
 
 - 根拠にできる判定は、評価 rule の自動実行 Run による判定（昇格policy の判定履歴）で、同じ Model・同じバージョン・policy の `targetAlias` がこの alias で、`passed` かつ同じ候補 Run の最新の判定（後の再判定で置き換わっていない）であるもの。
 - 保護 alias の解除は `requiredRole` 以上が要り、`requirePassedEvaluation` の保護では Project admin が要る（判定は解除の根拠にならない）。
-- MLflow 互換 API（公式 SDK の `set_registered_model_alias`、alias 削除、バージョン・Model の削除で外れる alias を含む）は理由も判定も渡せないので、保護 alias には常に `PERMISSION_DENIED` を返す。保護 alias は Web か native API で変える。
 - 保護 alias の追加・変更・解除は Project admin と全体管理者だけで、監査ログ（`model_alias.protection.set`／`model_alias.protection.delete`）に残る。
 
 ### policy の変更

@@ -27,7 +27,6 @@ description: モデルの登録、Runの終了、checkpointの保存、外部の
 | checkpointの保存 | 学習RunがSDKでcheckpointを保存したとき | そのcheckpoint（Jobの中では`MMT_INPUT_CHECKPOINT_DIR`、ふつうは`/mmt/inputs/checkpoint`） |
 | 外部webhook | 署名の合うPOSTを受け取ったとき | 送られた本文 |
 
-- MLflowの`checkpoints/step-N/`に置いたcheckpointでは起動しません。ファイルが揃った時点が分からないためです。SDKの`run.log_checkpoint()`を使ってください（[学習の途中再開](/models/checkpoints)）。
 - 学習中に登録したモデルバージョンは、学習Runが成功すると起動します。失敗・中止したときは起動しません。7日待っても終わらないときも起動しません。
 - 同じ出来事では1回だけ起動します。webhookの再送や、終わったRunの再開と再終了でも、Jobは増えません。
 

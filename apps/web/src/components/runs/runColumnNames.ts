@@ -1,5 +1,4 @@
 import type { Run } from '@mmt/contracts';
-import { getRunParameters } from '../../lib/runParameters';
 
 // 最初の列に学習の結果が出るよう、実験のメトリクスをシステムメトリクスより前に置く。
 const SYSTEM_METRIC_PREFIX = 'system.';
@@ -10,7 +9,7 @@ export function getRunColumnNames(runs: Run[]): {
   parameterNames: string[];
 } {
   const parameterNames = Array.from(
-    new Set(runs.flatMap((run) => Object.keys(getRunParameters(run)))),
+    new Set(runs.flatMap((run) => Object.keys(run.parameters))),
   ).sort();
   const metricNames = Array.from(
     new Set(runs.flatMap((run) => Object.keys(run.latestMetrics))),

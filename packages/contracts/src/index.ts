@@ -226,7 +226,7 @@ export type {
   RunResumeCheckpointRecord,
   WorkerResumeCheckpoint,
 } from './checkpoints.js';
-export { DEFAULT_CHECKPOINT_KEEP_COUNT, MLFLOW_CHECKPOINT_PATH_PREFIX } from './checkpoints.js';
+export { DEFAULT_CHECKPOINT_KEEP_COUNT } from './checkpoints.js';
 export type {
   Sweep,
   SweepCancel,
@@ -499,7 +499,6 @@ export interface Run {
   kind: RunKind;
   status: RunStatus;
   parameters: JsonObject;
-  recordedParameters?: JsonObject;
   tags: Record<string, string>;
   latestMetrics: Record<string, LatestMetricValue>;
   modelVersionId: string | null;
@@ -562,7 +561,7 @@ export interface ModelVersion {
   createdAt: string;
 }
 export interface ModelVersionCreate {
-  // バージョンを省くと、APIがMLflowと同じ形の次の整数を振る。
+  // バージョンを省くと、APIが次の整数を振る。
   version?: string;
   parentModelVersionIds?: string[];
   sourceRunId?: string | null;
@@ -940,10 +939,9 @@ export { OPENLINEAGE_MAX_DATASETS_PER_EVENT } from './openLineage.js';
 
 export interface LineageNode {
   id: string;
-  kind: 'datasetVersion' | 'modelVersion' | 'loggedModel' | 'run' | 'codeVersion';
+  kind: 'datasetVersion' | 'modelVersion' | 'run' | 'codeVersion';
   label: string;
   status?: string;
-  sourceRunId?: string;
   // 別のProjectのノード（データセットを共有したProjectのバージョンを親にしたもの）だけが持つ。
   projectId?: string;
   projectName?: string;
@@ -1021,7 +1019,6 @@ export {
   MEDIA_COMPARE_MAX_STEPS,
   MEDIA_TABLE_MAX_BYTES,
   MEDIA_TABLE_PAGE_MAX_ROWS,
-  MLFLOW_LOGGED_ARTIFACTS_TAG,
   RUN_MEDIA_CAPTION_MAX_LENGTH,
   RUN_MEDIA_CREATE_MAX_ITEMS,
   RUN_MEDIA_KEY_MAX_LENGTH,

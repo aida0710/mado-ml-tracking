@@ -3,7 +3,7 @@
   "info": {
     "title": "mado ML Tracking native API",
     "version": "0.9.0",
-    "description": "mado ML Tracking の独自API（native API）。\n\n振る舞いの正本は docs/api-contract.md（文章）で、この文書はその形式（route・認可・入出力・エラーコード）を機械可読にしたもの。両者の食い違いは apps/api/test/openapi-coverage.test.ts が検出する。\n\nMLflow 互換API（/api/mlflow/projects/{p}/...）は MLflow 公式の REST API・proto に従うので、この文書には含めない。\n\nJSONはcamelCase、IDはUUID、日時はISO 8601（UTC）。一覧は {items: T[]}。エラーは ApiErrorBody {error, code}（error は英語の文、code は理由の名前。文に入る値は横の項目に置く）。\n\nJSON本文の上限は既定で4194304バイト。例外は requestBody の x-mmt-max-body-bytes に書く。\n\n各 operation の x-mmt-access は認可（Project role と API token の scope）、x-mmt-job-token は Job 限定 token（mado_mtj_）で呼べるか（write は token の Run に対する書き込みだけ）を示す。"
+    "description": "mado ML Tracking の独自API（native API）。\n\n振る舞いの正本は docs/api-contract.md（文章）で、この文書はその形式（route・認可・入出力・エラーコード）を機械可読にしたもの。両者の食い違いは apps/api/test/openapi-coverage.test.ts が検出する。\n\n消した MLflow 互換API（/api/mlflow/...）は、どの要求にも 410 を返す。この文書には含めない。\n\nJSONはcamelCase、IDはUUID、日時はISO 8601（UTC）。一覧は {items: T[]}。エラーは ApiErrorBody {error, code}（error は英語の文、code は理由の名前。文に入る値は横の項目に置く）。\n\nJSON本文の上限は既定で4194304バイト。例外は requestBody の x-mmt-max-body-bytes に書く。\n\n各 operation の x-mmt-access は認可（Project role と API token の scope）、x-mmt-job-token は Job 限定 token（mado_mtj_）で呼べるか（write は token の Run に対する書き込みだけ）を示す。"
   },
   "servers": [
     {
@@ -31834,7 +31834,6 @@
               "output_model_kind",
               "output_model_conflict",
               "output_model_required",
-              "model_deleted",
               "invalid_request",
               "invalid_reference"
             ],
@@ -36161,7 +36160,6 @@
               "output_model_kind",
               "output_model_conflict",
               "output_model_required",
-              "model_deleted",
               "invalid_request",
               "invalid_reference"
             ],
@@ -57603,7 +57601,6 @@
               "launcher_token_required",
               "runner_token_required",
               "driver_token_required",
-              "upload_token_required",
               "job_token_forbidden",
               "last_active_admin",
               "username_taken",
@@ -57622,7 +57619,6 @@
               "already_exists",
               "conflict",
               "invalid_reference",
-              "not_implemented",
               "run_deleted",
               "run_finalized",
               "run_not_started",
@@ -57670,17 +57666,14 @@
               "invalid_artifact_path",
               "backend_unavailable",
               "upload_expired",
-              "upload_finalize_pending",
               "upload_forbidden",
               "upload_incomplete",
               "upload_not_open",
               "part_checksum_mismatch",
-              "part_replaced",
               "part_size_mismatch",
               "part_too_small",
               "invalid_part_number",
               "invalid_part_size",
-              "invalid_parts",
               "too_many_parts",
               "multipart_unsupported",
               "size_mismatch",
@@ -57706,7 +57699,6 @@
               "dataset_too_many_files",
               "dataset_file_path_duplicate",
               "dataset_version_in_use",
-              "model_deleted",
               "model_family_mismatch",
               "model_training_source_conflict",
               "model_training_source_cycle",
@@ -57735,7 +57727,6 @@
               "checkpoint_artifact_run",
               "checkpoint_code_mismatch",
               "checkpoint_exists",
-              "checkpoint_finalized",
               "checkpoint_forbidden",
               "checkpoint_kind_mismatch",
               "checkpoint_not_found",
@@ -63866,7 +63857,6 @@
                   "enum": [
                     "datasetVersion",
                     "modelVersion",
-                    "loggedModel",
                     "run",
                     "codeVersion"
                   ]
@@ -63875,9 +63865,6 @@
                   "type": "string"
                 },
                 "status": {
-                  "type": "string"
-                },
-                "sourceRunId": {
                   "type": "string"
                 },
                 "projectId": {
@@ -64459,7 +64446,6 @@
                   {
                     "type": "string",
                     "enum": [
-                      "dataset_context",
                       "run_latest"
                     ]
                   },
@@ -64473,7 +64459,6 @@
                   {
                     "type": "string",
                     "enum": [
-                      "dataset_context",
                       "run_latest"
                     ]
                   },
@@ -68057,9 +68042,6 @@
           "parameters": {
             "$ref": "#/components/schemas/JsonObject"
           },
-          "recordedParameters": {
-            "$ref": "#/components/schemas/JsonObject"
-          },
           "tags": {
             "type": "object",
             "propertyNames": {
@@ -68272,22 +68254,11 @@
             ]
           },
           "lifecycleStage": {
-            "description": "MLflowの削除状態。contractsのRun型には無いが、native APIの応答に含まれる",
+            "description": "削除状態。deletedは、消したMLflow互換APIで削除したRunだけ。contractsのRun型には無いが、native APIの応答に含まれる",
             "type": "string",
             "enum": [
               "active",
               "deleted"
-            ]
-          },
-          "mlflowManaged": {
-            "description": "MLflow互換APIで作ったRunか。contractsのRun型には無いが、native APIの応答に含まれる",
-            "type": "boolean"
-          },
-          "mlflowUserId": {
-            "description": "MLflowのuser_id。contractsのRun型には無いが、native APIの応答に含まれる",
-            "type": [
-              "string",
-              "null"
             ]
           }
         },
@@ -68539,8 +68510,7 @@
           "source": {
             "type": "string",
             "enum": [
-              "native",
-              "mlflow"
+              "native"
             ]
           },
           "artifactIds": {
@@ -68912,8 +68882,7 @@
           "source": {
             "type": "string",
             "enum": [
-              "native",
-              "mlflow"
+              "native"
             ]
           },
           "path": {
@@ -72183,8 +72152,7 @@
           "source": {
             "type": "string",
             "enum": [
-              "native",
-              "mlflow"
+              "native"
             ]
           },
           "artifacts": {
@@ -73051,11 +73019,6 @@
         "type": "http",
         "scheme": "bearer",
         "description": "API token（mado_mt_）またはJob限定token（mado_mtj_）。operationのsecurityに並ぶ値は必要なscope。Project roleとtokenのProject制限も確認する。\nJob限定tokenはtokenのProjectの読み出し（GET・runs/search）と、x-mmt-job-token=writeのrouteのうち自分のRunへの書き込みだけを許し、それ以外は403 job_token_forbidden。"
-      },
-      "mlflowBasic": {
-        "type": "http",
-        "scheme": "basic",
-        "description": "MLflow互換API（/api/mlflow/*）だけで受け付けるBasic認証（passwordにAPI token、usernameは無視）。native APIへのBasicは401 basic_auth_unsupported。"
       }
     }
   }

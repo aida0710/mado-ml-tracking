@@ -8,7 +8,7 @@ SDKを使わない経路（result.jsonでの宣言と、配置した参照セッ
 ルールとpolicyは、作成者がProjectを抜けたあとはService Accountのものになり、workerは
 Service Accountのtokenで動く。
 
-APIはMMT_TEST_DATABASE_URLの新しいテスト用schema（scripts/serve_mlflow_verification.ts）で、
+APIはMMT_TEST_DATABASE_URLの新しいテスト用schema（scripts/serve_verification_api.ts）で、
 動いている開発用のAPIやDBは使わない。スクリプトがAPIを止めるときにschemaを削除する。各段階の
 結果と所要時間はartifacts/verification/<JST date>/pipeline/pipeline-integration.jsonに書く。
 """
@@ -1323,7 +1323,7 @@ def isolated_api(log_path: Path, port: int) -> Iterator[str]:
     environment = {**os.environ, "MMT_VERIFY_API_PORT": str(port)}
     with log_path.open("wb") as log:
         server = subprocess.Popen(
-            [str(ROOT / "node_modules/.bin/tsx"), "scripts/serve_mlflow_verification.ts"],
+            [str(ROOT / "node_modules/.bin/tsx"), "scripts/serve_verification_api.ts"],
             cwd=ROOT,
             env=environment,
             stdout=log,

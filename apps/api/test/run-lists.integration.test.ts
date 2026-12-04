@@ -135,7 +135,6 @@ describe.skipIf(!testDatabaseUrl)('Run一覧とタスク履歴の概要（独立
           taskRevision: expected.taskRevision,
           executionMode: expected.executionMode,
           parameters: expected.parameters,
-          recordedParameters: expected.recordedParameters,
           tags: expected.tags,
           latestMetrics: expected.latestMetrics,
           environment: expected.environment,
@@ -195,7 +194,7 @@ describe.skipIf(!testDatabaseUrl)('Run一覧とタスク履歴の概要（独立
     expect(claimed.codeVersion.source).toEqual(source);
   });
 
-  it('MLflowでRunを削除すると履歴と通常一覧から消え、restoreすると同じsnapshotで再表示する', async () => {
+  it('削除済み（lifecycleStageがdeleted）のRunは、Taskの履歴と通常の一覧から除く', async () => {
     const fixture = await workbenchFixture(harness);
     const launch = await entity<TaskExecution>(
       await request(harness.app, `${fixture.taskPath}/launch`, {
@@ -216,44 +215,13 @@ describe.skipIf(!testDatabaseUrl)('Run一覧とタスク履歴の概要（独立
       const listed = await readRunList(harness, { endpoint, cookie: fixture.viewer.cookie });
       expect(listed.items.map((run) => run.id)).toEqual([launch.run.id]);
     }
-    const mlflowPath = `/api/mlflow/projects/${fixture.project.id}/api/2.0/mlflow/runs`;
-    await entity(
-      await request(harness.app, `${mlflowPath}/delete`, {
-        method: 'POST',
-        cookie: fixture.editor.cookie,
-        body: { run_id: launch.run.id },
-      }),
-      200,
-    );
+    // Runをdeletedにする経路は消したMLflow互換APIだけだったので、その時期に消したRunを直接作る。
+    await harness.database.query("UPDATE runs SET lifecycle_stage='deleted' WHERE id=$1", [
+      launch.run.id,
+    ]);
     for (const endpoint of endpoints) {
       const listed = await readRunList(harness, { endpoint, cookie: fixture.viewer.cookie });
       expect(listed.items.map((run) => run.id)).toEqual([]);
     }
-    await entity(
-      await request(harness.app, `${mlflowPath}/restore`, {
-        method: 'POST',
-        cookie: fixture.editor.cookie,
-        body: { run_id: launch.run.id },
-      }),
-      200,
-    );
-    for (const endpoint of endpoints) {
-      const listed = await readRunList(harness, { endpoint, cookie: fixture.viewer.cookie });
-      expect(listed.items.map((run) => run.id)).toEqual([launch.run.id]);
-      expect(listed.items[0]).toMatchObject({
-        status: 'canceled',
-        taskId: fixture.task.id,
-        taskRevision: 1,
-        executionMode: 'test',
-      });
-      expect(listed.items[0]).not.toHaveProperty('executionSnapshot');
-    }
-    const restored = await entity<Run>(
-      await request(harness.app, `${fixture.basePath}/runs/${launch.run.id}`, {
-        cookie: fixture.viewer.cookie,
-      }),
-      200,
-    );
-    expect(restored.executionSnapshot).toEqual(launch.run.executionSnapshot);
   });
 });

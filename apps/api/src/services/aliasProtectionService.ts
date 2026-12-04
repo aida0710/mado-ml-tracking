@@ -125,18 +125,6 @@ export function manualAliasGuard(
 }
 
 /**
- * MLflow互換APIの検査。理由も昇格判定も渡せないので、このAPIからは保護されたaliasを変更も
- * 削除もできない。ModelVersionや登録モデルを消したときに起きるaliasの削除も同じ。
- */
-export const mlflowAliasGuard: ModelAliasGuard = async (connection, change) => {
-  if ((await findApplicableAliasProtections(connection, change)).length)
-    aliasProtected(
-      change.alias,
-      `the protected alias "${change.alias}" cannot be changed through the MLflow-compatible API; change it from the Web or the native API with a reason or a passing evaluation`,
-    );
-};
-
-/**
  * 自動昇格の検査。policyが動くのは、その実行ユーザーがProject adminか全体管理者である間だけで、
  * これはどのrequiredRoleも満たす。このaliasとバージョンに対するpolicyの合格した判定が、保護の
  * 求める根拠になる。権限は登録モデルのロックの下で読み直す。

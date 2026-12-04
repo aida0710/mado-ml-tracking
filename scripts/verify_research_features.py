@@ -2,12 +2,12 @@
 
 システムメトリクス → 3つのstepでのメディア → resume='must' → オフラインの記録と、途中で
 切れる`mado-tracking sync` → Sweep（grid 2x2、並列数2、hyperband）と分析 → Runのメモと
-MLflowのmlflow.note.content、コメント → 保存ビュー → レポートのliveとsnapshot。
+説明のタグ（mlflow.note.content）、コメント → 保存ビュー → レポートのliveとsnapshot。
 MMT_PLAYWRIGHT_MODULEを設定すると、同じデータで画面（Viteを専用のポートで動かす）を
 apps/web/tests/browser-research.mjsで確かめる。各段階の結果と所要時間は
 artifacts/verification/<JST date>/research/research-integration.jsonに書く。
 
-APIはMMT_TEST_DATABASE_URLの新しいテスト用schema（scripts/serve_mlflow_verification.ts）で、
+APIはMMT_TEST_DATABASE_URLの新しいテスト用schema（scripts/serve_verification_api.ts）で、
 動いている開発用のAPIやDBは使わない。スクリプトがAPIを止めるときにschemaを削除する。
 `--hold`を付けると、データを見られるよう、Ctrl+CまでAPI（と画面）を動かし続ける。
 """
@@ -599,43 +599,15 @@ def verify_sweep(research: Research, details: dict[str, Any]) -> None:
 
 
 # --- （6）メモとコメント、（7）保存ビュー、（8）レポート -----------------------------------------
-def mlflow_request(research: Research, method: str, endpoint: str, **options: Any) -> Any:
-    response = research.session.request(
-        method,
-        f"mlflow/projects/{research.project_id}/api/2.0/mlflow/{endpoint}",
-        headers={"Authorization": f"Bearer {research.token}"},
-        **options,
-    )
-    if not response.is_success:
-        raise StageFailure(f"MLflow {endpoint}: HTTP {response.status_code} {response.text}")
-    return response.json()
-
-
 def verify_note_and_comments(research: Research, details: dict[str, Any]) -> None:
     run_id = research.ids["onlineRunId"]
     native_note = "## 学習の説明\n\n440 Hz の正弦波を学習する例。**再開**して 40 step まで回した。"
     research.api.request("PUT", f"runs/{run_id}/note", json={"content": native_note})
-    mlflow_tags = {
-        tag["key"]: tag["value"]
-        for tag in mlflow_request(research, "GET", "runs/get", params={"run_id": run_id})["run"]["data"][
-            "tags"
-        ]
-    }
     expect(
-        mlflow_tags.get("mlflow.note.content") == native_note, "MLflow get-run does not show the native note"
+        research.api.run(run_id)["tags"].get("mlflow.note.content") == native_note,
+        "the Run's note tag does not hold the saved note",
     )
-    mlflow_note = native_note + "\n\n- MLflow の set-tag から追記"
-    mlflow_request(
-        research,
-        "POST",
-        "runs/set-tag",
-        json={"run_id": run_id, "key": "mlflow.note.content", "value": mlflow_note},
-    )
-    native_tags = research.api.run(run_id)["tags"]
-    expect(
-        native_tags.get("mlflow.note.content") == mlflow_note, "the native Run does not show MLflow's note"
-    )
-    details["noteRoundTrip"] = {"nativeToMlflow": True, "mlflowToNative": True, "length": len(mlflow_note)}
+    details["note"] = {"length": len(native_note)}
     thread = research.api.post(
         "comments",
         {"targetType": "run", "targetId": run_id, "body": "再開後の loss が滑らかにつながっている"},
@@ -657,7 +629,7 @@ def verify_note_and_comments(research: Research, details: dict[str, Any]) -> Non
         [item["id"] for item in comments] == [thread["id"], reply["id"]], "comments are not in thread order"
     )
     expect(comments[1]["parentCommentId"] == thread["id"], "the reply is not attached to the thread")
-    research.ids.update(noteContent=mlflow_note, commentBodies=[thread["body"], reply["body"]])
+    research.ids.update(noteContent=native_note, commentBodies=[thread["body"], reply["body"]])
 
 
 def chart_panel(
@@ -665,6 +637,7 @@ def chart_panel(
 ) -> dict[str, Any]:
     panel: dict[str, Any] = {
         "id": panel_id,
+        "kind": "line",
         "title": title,
         "metricKeys": [metric_key],
         "xAxis": {"kind": "step"},
@@ -889,7 +862,7 @@ def isolated_api(log_path: Path) -> Iterator[None]:
     environment = {**os.environ, "MMT_VERIFY_API_PORT": str(API_PORT), "MMT_VERIFY_SWEEP_SCHEDULER": "true"}
     with log_path.open("wb") as log:
         server = subprocess.Popen(
-            [str(ROOT / "node_modules/.bin/tsx"), "scripts/serve_mlflow_verification.ts"],
+            [str(ROOT / "node_modules/.bin/tsx"), "scripts/serve_verification_api.ts"],
             cwd=ROOT,
             env=environment,
             stdout=log,
@@ -933,6 +906,7 @@ def set_up(session: httpx.Client) -> Research:
             "maxConcurrentJobs": 2,
             "enabled": True,
             "executor": "local",
+            "runtimeKinds": ["python"],
         },
     )
     experiment = api_request(
@@ -982,7 +956,7 @@ STAGES = [
     ),
     (
         "note_comments",
-        "Runの説明文とMLflowのmlflow.note.contentの往復、コメントと返信",
+        "Runの説明文と説明のタグ（mlflow.note.content）、コメントと返信",
         verify_note_and_comments,
     ),
     ("saved_view", "保存ビュー（Project公開、グループ化と図の配置）の作成と取得", verify_saved_view),

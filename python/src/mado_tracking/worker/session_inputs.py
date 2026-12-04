@@ -3,7 +3,6 @@
 from __future__ import annotations
 
 import os
-import tempfile
 from collections.abc import Callable
 from dataclasses import dataclass
 from pathlib import Path
@@ -16,7 +15,6 @@ from ..checkpoint_archive import (
     CheckpointArchiveError,
     file_sha256,
     verify_checkpoint_archive,
-    write_checkpoint_archive,
 )
 from ..errors import ApiError, ConfigurationError
 from ..http import REQUEST_TIMEOUT_SECONDS
@@ -170,24 +168,12 @@ async def download_checkpoint_archive(
 ) -> dict[str, Any]:
     """checkpointを、manifestと照合した1つのtarとしてダウンロードする。{sha256, size}を返す。
 
-    ネイティブのcheckpointは、既にそのtarになっている。MLflowのcheckpointは、ファイルを1つずつ
-    検証してから1つのtarにまとめる。どこかが一致しなければ、entrypointを始める前にJobを失敗させる。
+    checkpointは、既にそのtarになっている。どこかが一致しなければ、entrypointを始める前にJobを
+    失敗させる。
     """
-    if checkpoint["source"] == "native":
-        await _download_verified_artifact(
-            api, project_id=project_id, artifact=checkpoint["artifacts"][0], destination=archive_path
-        )
-    else:
-        with tempfile.TemporaryDirectory(dir=archive_path.parent) as staging:
-            files = []
-            for index, artifact in enumerate(checkpoint["artifacts"]):
-                local = Path(staging) / str(index)
-                await _download_verified_artifact(
-                    api, project_id=project_id, artifact=artifact, destination=local
-                )
-                files.append((artifact["path"], local))
-            with archive_path.open("wb") as archive:
-                write_checkpoint_archive(files, archive)
+    await _download_verified_artifact(
+        api, project_id=project_id, artifact=checkpoint["artifacts"][0], destination=archive_path
+    )
     verify_checkpoint_archive(archive_path, checkpoint["manifest"]["files"])
     checksum, size = file_sha256(archive_path)
     return {"sha256": checksum, "size": size}

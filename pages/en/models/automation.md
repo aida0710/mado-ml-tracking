@@ -23,7 +23,7 @@ Training Run → register a version → rule A: inference Run → rule B: evalua
 ```
 
 - The trigger is the registration of a model version. Uploading an Artifact alone does not start anything.
-- The same rules run however the version was registered (web UI, Python SDK, MLflow, Task output setting, `result.json`).
+- The same rules run however the version was registered (web UI, Python SDK, Task output setting, `result.json`).
 - A rule runs once per version. Versions registered before the rule was created are not processed automatically ([Apply a rule to existing versions](#apply-a-rule-to-existing-versions)).
 - Inference and evaluation are separate Jobs.
 
@@ -105,7 +105,7 @@ To refer to inference audio from an evaluation results table, write `mmt-artifac
 
 ## Versions registered during training wait for success
 
-The SDK's `register_output_model()` and MLflow's `log_model(registered_model_name=…)` register a version while the training Run is still running. So that a later training failure does not trigger inference and evaluation, automation for a version whose source Run has not ended waits until it succeeds.
+The SDK's `register_output_model()` registers a version while the training Run is still running. So that a later training failure does not trigger inference and evaluation, automation for a version whose source Run has not ended waits until it succeeds.
 
 | Source Run | Automation |
 | --- | --- |

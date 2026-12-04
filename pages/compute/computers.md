@@ -131,4 +131,4 @@ Publicのコンピュータを使うことは、その所有者を信頼する�
 | 足す | `POST /api/targets`（`visibility`は`public`か`private`。省くと`private`） | ブラウザでログインした人（siteだけ。API tokenでは403 `session_required`）。全体管理者はSSH・Localも足せ、`admin` scopeのtokenも使えます |
 | 設定・公開範囲の変更 | `PATCH /api/targets/<ID>`（`visibility`など） | 所有者（ブラウザでログインしたとき）か全体管理者（`admin` scopeのtokenも使えます）。ほかの人は403 `target_owner_required` |
 
-研究者がSSH・Localを足そうとすると403 `target_admin_required`、使えないsiteのjob shell・鍵・自分の設定を開くと403 `target_not_available`になります。詳しくは[独自API](/reference/api)を参照してください。
+研究者がSSH・Localを足そうとすると403 `target_admin_required`、使えないsiteのjob shell・鍵・自分の設定を開くと403 `target_not_available`になります。詳しくは[API](/reference/api)を参照してください。

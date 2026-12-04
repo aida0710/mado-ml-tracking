@@ -41,7 +41,6 @@ import { projectsText, projectsTextTemplates } from './projects';
 export const lineageNodeKindLabels = localized({
   datasetVersion: 'データセットバージョン',
   modelVersion: 'モデルバージョン',
-  loggedModel: 'MLflow記録モデル',
   run: 'Run',
   codeVersion: 'コードバージョン',
 } as const, english.lineageNodeKindLabels);
@@ -307,7 +306,7 @@ export const text = mergeTranslations([
     relations: '関係',
     lineageEdgeSource: 'つながり元',
     lineageEdgeTarget: 'つながり先',
-    graphLegend: 'データセットバージョン / Run / MLflow記録モデル / モデルバージョン / コードバージョン',
+    graphLegend: 'データセットバージョン / Run / モデルバージョン / コードバージョン',
     launch: 'ジョブを起動',
     launchTitle: 'ジョブを起動',
     launchSetup: '実行内容',

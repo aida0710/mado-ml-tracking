@@ -18,8 +18,7 @@ import {
 } from '../lib/checkpointResume';
 import { formatBytes, formatDate } from '../lib/format';
 import { useLocale } from '../i18n/useLocale';
-import { checkpointSourceLabels } from '../i18n/checkpoints';
-import { text, textTemplates } from '../i18n/catalog';
+import { text } from '../i18n/catalog';
 
 /**
  * Runのcheckpointとそのファイル、およびそのどれかから止まったRunを再開する操作。
@@ -99,11 +98,6 @@ export function RunCheckpointList({
                 label: text.size,
                 className: 'mono',
                 render: (checkpoint) => formatBytes(checkpoint.totalSize),
-              },
-              {
-                key: 'source',
-                label: text.source,
-                render: (checkpoint) => checkpointSourceLabels[checkpoint.source],
               },
               {
                 key: 'optimizer',
@@ -222,7 +216,7 @@ export function RunCheckpointList({
   );
 }
 
-/** ネイティブのcheckpointは1つのtar。MLflowのcheckpointは開閉できる欄の中にファイルを並べる。 */
+/** checkpointのArtifact（SDKが登録した1つのtar）へのリンク。 */
 function CheckpointArtifactLinks({
   projectId,
   artifacts,
@@ -231,25 +225,18 @@ function CheckpointArtifactLinks({
   artifacts: RunCheckpointArtifact[];
 }) {
   useLocale();
-  const links = artifacts.map((artifact) => (
-    <a
-      key={artifact.id}
-      className="mono"
-      href={trackingApi.artifactUrl(projectId, artifact.id)}
-      download={getCheckpointArtifactFileName(artifact)}
-    >
-      {artifact.path}
-    </a>
-  ));
-  if (links.length <= 1) return <>{links}</>;
   return (
-    <details>
-      <summary>{textTemplates.checkpointFileCount(links.length)}</summary>
-      <ul className="checkpoint-artifacts">
-        {links.map((link) => (
-          <li key={link.key}>{link}</li>
-        ))}
-      </ul>
-    </details>
+    <>
+      {artifacts.map((artifact) => (
+        <a
+          key={artifact.id}
+          className="mono"
+          href={trackingApi.artifactUrl(projectId, artifact.id)}
+          download={getCheckpointArtifactFileName(artifact)}
+        >
+          {artifact.path}
+        </a>
+      ))}
+    </>
   );
 }

@@ -592,7 +592,7 @@ export class HookDispatcher implements ModelRegistrationListener, CheckpointList
     };
   }
 
-  // 人（またはMLflow）が作ったRunにはJobが無く、新しい連鎖を始める。
+  // 人やSDKが作ったRunにはJobが無く、新しい連鎖を始める。
   private async chainOfRun(connection: Connection, runId: string): Promise<JobChain> {
     const job = await first<JobChain>(
       connection,

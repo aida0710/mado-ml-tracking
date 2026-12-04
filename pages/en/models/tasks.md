@@ -50,7 +50,7 @@ A saved version can be read by selecting it in Code, viewers included. **Files**
 
 ### Start from a sample
 
-Select a sample in **Samples** and press **Add sample** to load files and normal and test commands: a standard-library smoke test, Mado SDK metrics, MLflow 3 metrics, CPU inference, and CPU training.
+Select a sample in **Samples** and press **Add sample** to load files and normal and test commands: a standard-library smoke test, Mado SDK metrics, CPU inference, and CPU training.
 
 The CPU training sample only saves weights to the Run Artifact `model/weights.json`. Registration is done by the Task output model setting described below.
 

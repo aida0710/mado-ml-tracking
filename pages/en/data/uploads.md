@@ -1,6 +1,6 @@
 ---
 title: Large file uploads
-description: Send large Artifacts in parts and resume after an interruption, from the browser, the Python SDK, the worker, or the MLflow SDK.
+description: Send large Artifacts in parts and resume after an interruption, from the browser, the Python SDK, or the worker.
 ---
 
 # Large file uploads
@@ -9,14 +9,13 @@ description: Send large Artifacts in parts and resume after an interruption, fro
 
 Sending a multi-gigabyte checkpoint or audio file in a single request means starting over whenever the connection drops. mado ML Tracking splits large files into fixed-size parts, and after an interruption it skips the parts the server already has and continues.
 
-The browser, the Python SDK, and the worker do this automatically based on file size. The MLflow SDK can do the same with MLflow multipart upload.
+The browser, the Python SDK, and the worker do this automatically based on file size.
 
 ## When to use it
 
 - You want to register checkpoints or audio corpora of tens of gigabytes from the browser.
 - You do not want to start over when the network drops while training outputs are being sent.
 - You want to upload a whole folder and keep its structure.
-- You want to send large files with MLflow SDK `log_artifact`.
 
 ## How files are sent
 
@@ -24,7 +23,6 @@ The browser, the Python SDK, and the worker do this automatically based on file 
 | --- | --- | --- | --- |
 | Browser | 8 MiB or more | 16 MiB | 3 in total |
 | Python SDK, worker | 64 MiB or more | 16 MiB | 4 per file |
-| MLflow SDK | 500 MiB or more by default | 10 MiB by default | As configured in the SDK |
 
 A file can have at most 10,000 parts. The browser and the Python SDK increase the part size automatically for files that would need more. One Artifact can be up to 200 GiB by default.
 
@@ -106,30 +104,6 @@ See [Python SDK](/en/tracking/sdk) for the API URL and token settings.
 The worker saves files written by a Job as Artifacts of the Run. Files of 64 MiB or more are sent in parts, the same way as the Python SDK. If the worker restarts, it skips the parts already received.
 
 If collecting outputs from the GPU machine stalls for 300 seconds, the worker fetches only the files it has not confirmed yet. If the worker process crashes, it may resend files saved in the last second, which adds one more version of an Artifact with the same content.
-
-## MLflow SDK multipart upload
-
-The official MLflow 3 SDK can split large files with MLflow multipart upload. When a part fails, the SDK resends only that part.
-
-- MLflow SDK 3.17 and later reads the server settings and uses multipart upload automatically.
-- MLflow SDK 3.0–3.16 needs `MLFLOW_ENABLE_PROXY_MULTIPART_UPLOAD=true`.
-
-```sh
-export MLFLOW_TRACKING_URI=https://mmt.example.com
-export MLFLOW_ENABLE_PROXY_MULTIPART_UPLOAD=true
-export MLFLOW_MULTIPART_UPLOAD_CHUNK_SIZE=33554432   # 32 MiB
-export MLFLOW_HTTP_REQUEST_TIMEOUT=600
-```
-
-| Environment variable | Meaning |
-| --- | --- |
-| `MLFLOW_MULTIPART_UPLOAD_MINIMUM_FILE_SIZE` | Files of this size or more are split. The SDK default is 500 MiB |
-| `MLFLOW_MULTIPART_UPLOAD_CHUNK_SIZE` | Part size. The default is 10 MiB; use at least 5 MiB. For a 200 GiB file, use at least 21 MiB |
-| `MLFLOW_HTTP_REQUEST_TIMEOUT` | Seconds the SDK waits for a response. The default is 120 |
-
-After the last part, the SDK waits until the API has checked and registered the whole file. The API waits up to 100 seconds by default and then returns 503. The check continues anyway, and the Artifact appears in the list when it finishes. For files of tens of gigabytes, increase `MLFLOW_HTTP_REQUEST_TIMEOUT` and the API setting `MMT_UPLOAD_FINALIZE_WAIT_MS`.
-
-See [Log from the MLflow 3 SDK](/en/tracking/mlflow) for connection and token settings.
 
 ## Use the API directly
 

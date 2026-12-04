@@ -30,8 +30,7 @@ async function registryFixture(harness: Harness) {
       ),
     );
   const modelPath = `${fixture.basePath}/models/${model.id}`;
-  const mlflowBase = `/api/mlflow/projects/${fixture.project.id}/api/2.0/mlflow`;
-  return { ...fixture, model, versions, modelPath, mlflowBase };
+  return { ...fixture, model, versions, modelPath };
 }
 
 function putAlias(
@@ -186,64 +185,41 @@ describe.skipIf(!testDatabaseUrl)('alias変更の履歴（独立PostgreSQL）', 
     expect(response.status).toBe(422);
   });
 
-  it('MLflowのalias設定・解除、バージョンの削除、Registered Modelの削除がそれぞれのsourceでeventを残す', async () => {
+  it('消したMLflow互換APIの時期のevent（mlflow・version_deleted・model_deleted）も、そのまま履歴として読める', async () => {
     const fixture = await registryFixture(harness);
-    const mlflow = (path: string, method: string, body: unknown) =>
-      request(harness.app, `${fixture.mlflowBase}/${path}`, {
-        method,
-        cookie: fixture.editor.cookie,
-        body,
-      });
-    const setAlias = (alias: string, version: string) =>
-      mlflow('registered-models/alias', 'POST', {
-        name: 'Classifier',
-        alias,
-        version,
-      });
-    expect((await setAlias('champion', '1')).status).toBe(200);
-    // SDKが同じaliasの呼び出しを再試行しても、履歴が増えてはいけない。
-    expect((await setAlias('champion', '1')).status).toBe(200);
-    expect(
-      (
-        await mlflow('registered-models/alias', 'DELETE', {
-          name: 'Classifier',
-          alias: 'champion',
-        })
-      ).status,
-    ).toBe(200);
-    expect((await setAlias('candidate', '2')).status).toBe(200);
-    expect(
-      (
-        await mlflow('model-versions/delete', 'DELETE', {
-          name: 'Classifier',
-          version: '2',
-        })
-      ).status,
-    ).toBe(200);
-    expect((await setAlias('production', '3')).status).toBe(200);
-    expect((await setAlias('fallback', '3')).status).toBe(200);
-    expect(
-      (
-        await mlflow('registered-models/delete', 'DELETE', {
-          name: 'Classifier',
-        })
-      ).status,
-    ).toBe(200);
+    const [first, second] = fixture.versions;
+    // 今はこのsourceのeventを書く経路が無いので、その時期に残った行を直接入れる。
+    for (const [offsetSeconds, alias, source, previousVersionId, versionId] of [
+      [1, 'champion', 'mlflow', null, first!.id],
+      [2, 'champion', 'version_deleted', first!.id, null],
+      [3, 'production', 'mlflow', null, second!.id],
+      [4, 'production', 'model_deleted', second!.id, null],
+    ] as const)
+      await harness.database.query(
+        `INSERT INTO model_alias_events(project_id,model_id,alias,previous_version_id,version_id,
+          source,actor_user_id,created_at)
+        VALUES($1,$2,$3,$4,$5,$6,$7,timestamptz '2026-10-01T00:00:00Z'+make_interval(secs=>$8))`,
+        [
+          fixture.project.id,
+          fixture.model.id,
+          alias,
+          previousVersionId,
+          versionId,
+          source,
+          fixture.editor.userId,
+          offsetSeconds,
+        ],
+      );
 
     const events = (await aliasEvents(harness, fixture)).items.reverse();
     expect(
       events.map((event) => [event.alias, event.source, event.previousVersion, event.version]),
     ).toEqual([
       ['champion', 'mlflow', null, '1'],
-      ['champion', 'mlflow', '1', null],
-      ['candidate', 'mlflow', null, '2'],
-      ['candidate', 'version_deleted', '2', null],
-      ['production', 'mlflow', null, '3'],
-      ['fallback', 'mlflow', null, '3'],
-      ['fallback', 'model_deleted', '3', null],
-      ['production', 'model_deleted', '3', null],
+      ['champion', 'version_deleted', '1', null],
+      ['production', 'mlflow', null, '2'],
+      ['production', 'model_deleted', '2', null],
     ]);
-    expect(events.every((event) => event.reason === '')).toBe(true);
     expect(events.every((event) => event.actor?.userId === fixture.editor.userId)).toBe(true);
   });
 

@@ -293,7 +293,7 @@ export async function markTrialsRunning(connection: Connection, sweepId: string)
 
 /**
  * Runが終了状態になったtrialの結果を保存する。早期打ち切りしたtrialは状態と理由をそのまま残す。
- * 繰り返し呼ばれると（MLflowのRunを開き直して再び終えたとき）、目的メトリクスの値を最新の
+ * 繰り返し呼ばれると（Runを再開して再び終えたとき）、目的メトリクスの値を最新の
  * メトリクスで上書きする。
  */
 export async function finishTrial(

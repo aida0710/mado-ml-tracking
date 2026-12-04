@@ -6,7 +6,7 @@
 //     (Run a: 300/600/900 Hz, Run b: 450/750/1050 Hz for steps 0/1/2)
 //   ffmpeg -f lavfi -i "color=c=<red|green|blue>:s=64x48:d=1" -frames:v 1 sample-step-<n>.png
 //   ffmpeg -f lavfi -i "color=c=gray:s=32x24:d=1" -frames:v 1 sample-thumbnail.png
-// mlflow-table.jsonは、MLflowのlog_tableのsplit形式に音声の列を足したもの。
+// media-table.jsonは、メディアの表の形式（MLflowのlog_tableと同じsplit形式）に音声の列を足したもの。
 import assert from 'node:assert/strict';
 import { mkdir, readFile } from 'node:fs/promises';
 import { pathToFileURL } from 'node:url';
@@ -69,7 +69,7 @@ function addArtifact({ run, path, mimeType, body }) {
   return artifact;
 }
 const media = [];
-function addMedia({ run, key, step, kind, artifact, thumbnail = null, caption = null, source = 'native' }) {
+function addMedia({ run, key, step, kind, artifact, thumbnail = null, caption = null }) {
   const item = {
     id: identifier(),
     runId: run.id,
@@ -80,7 +80,7 @@ function addMedia({ run, key, step, kind, artifact, thumbnail = null, caption = 
     thumbnailArtifactId: thumbnail?.id ?? null,
     caption,
     metadata: {},
-    source,
+    source: 'native',
     path: artifact.path,
     mimeType: artifact.mimeType,
     size: artifact.size,
@@ -119,14 +119,14 @@ const thumbnail = addArtifact({ run: runA, path: 'table_images/thumbnail.png', m
 const imageByStep = [];
 for (const step of [0, 1, 2]) {
   const body = await readFixture(`sample-step-${step}.png`);
-  const logged = addArtifact({ run: runA, path: `images/samples+step+${step}+timestamp+1+uuid.png`, mimeType: 'image/png', body });
+  const logged = addArtifact({ run: runA, path: `images/samples-step-${step}.png`, mimeType: 'image/png', body });
   imageByStep.push(logged);
-  addMedia({ run: runA, key: 'samples', step, kind: 'image', artifact: logged, source: 'mlflow' });
+  addMedia({ run: runA, key: 'samples', step, kind: 'image', artifact: logged });
   addArtifact({ run: runA, path: `table_images/step-${step}.png`, mimeType: 'image/png', body });
 }
-const tableSource = JSON.parse((await readFixture('mlflow-table.json')).toString('utf8').replaceAll('RUN_B_ID', runB.id));
+const tableSource = JSON.parse((await readFixture('media-table.json')).toString('utf8').replaceAll('RUN_B_ID', runB.id));
 const tableArtifact = addArtifact({ run: runA, path: 'eval_table.json', mimeType: 'application/json', body: Buffer.from(JSON.stringify(tableSource)) });
-const tableMedia = addMedia({ run: runA, key: 'eval_table.json', step: 0, kind: 'table', artifact: tableArtifact, source: 'mlflow' });
+const tableMedia = addMedia({ run: runA, key: 'eval_table.json', step: 0, kind: 'table', artifact: tableArtifact });
 
 // APIの/tableと同じ処理。値から列の型を決め、メディアのセルをArtifactに解決する。
 const TABLE_COLUMN_TYPES = { caption: 'text', image: 'image', audio: 'audio', score: 'number', meta: 'json' };
@@ -320,7 +320,7 @@ try {
   assert.equal(await page.locator(`.media-image img[src="${contentUrl(imageByStep[2])}"]`).count(), 0);
   await screenshot('run-media-image-light');
 
-  console.log('Browser check: an MLflow table with image and audio cells');
+  console.log('Browser check: a media table with image and audio cells');
   await page.getByRole('button', { name: 'eval_table.json', exact: true }).click();
   const table = page.locator('.media-table');
   await table.getByText(`${TABLE_ROW_COUNT}行`).waitFor();
@@ -333,7 +333,7 @@ try {
   const contentBeforePlay = contentRequests.filter((entry) => entry.resourceType === 'media').length;
   await page.waitForTimeout(300);
   assert.equal(contentRequests.filter((entry) => entry.resourceType === 'media').length, contentBeforePlay, 'table audio loaded before play');
-  // 最初の画像のセルはMLflowが圧縮したサムネイルを出し、開くと元の画像を出す。
+  // 最初の画像のセルはcompressed_filepathのサムネイルを出し、開くと元の画像を出す。
   const firstRow = table.locator('tbody > tr').first();
   await firstRow.locator(`.media-thumbnail-button img[src="${contentUrl(thumbnail)}"]`).waitFor();
   await firstRow.locator('.media-thumbnail-button').click();

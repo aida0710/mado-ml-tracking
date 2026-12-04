@@ -32,9 +32,6 @@ export const serviceAccountsText = localized({
   tokenOwnerServiceAccount: 'Service Account',
   tokenPrefix: '先頭',
   tokenUsage: '設定例',
-  tokenAuthentication: '認証方式',
-  tokenAuthenticationBearer: 'Bearer（MLflow・Mado SDKの既定）',
-  tokenAuthenticationBasic: 'Basic（ユーザー名とパスワードを使うツール。passwordにtoken）',
   tokenNameHint: 'どこで使うか分かる名前にします（例: laptop-notebook）。',
   tokenPurpose: '用途',
   tokenPurposeHint: '用途を選ぶと、必要なscopeが選ばれます。scopeを変えると「scopeを自分で選ぶ」になります。',
@@ -51,7 +48,7 @@ export const serviceAccountsText = localized({
   tokenExpiryInvalid: '有効期間は0より大きい数値で指定してください',
   copyIssuedToken: 'tokenをコピー',
   copyTokenUsage: '設定例をコピー',
-  tokenUsageEnvironment: '環境変数（Python SDKとMLflow 3の両方）',
+  tokenUsageEnvironment: '環境変数（Python SDK）',
   tokenUsageHint:
     '設定例にtokenは入っていません。端末に貼り付けて実行すると「API token:」と聞かれるので、［tokenをコピー］でコピーしたtokenを貼り付けます。画面には表示されず、shellの履歴にも残りません。',
 } as const, english.serviceAccountsText);
@@ -59,7 +56,7 @@ export const serviceAccountsText = localized({
 // 発行の画面の用途と、その token でできること。英語の名前は API も使うので contracts にある。
 export const tokenPurposeLabels: Record<TokenPurposeOption, { label: string; hint: string }> = localized({
   recording: {
-    label: 'SDK・MLflow 3から記録する',
+    label: 'SDKから記録する',
     hint: 'Runの記録、モデル・データセットの登録、Artifactの保存。使われていないデータセットのバージョンも削除でき、Project adminのtokenならArtifactも削除できます',
   },
   jobSubmission: {

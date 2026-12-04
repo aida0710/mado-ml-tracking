@@ -1,7 +1,6 @@
-import { createHash, randomUUID } from 'node:crypto';
+import { randomUUID } from 'node:crypto';
 import { isDeepStrictEqual } from 'node:util';
 import {
-  MLFLOW_LOGGED_ARTIFACTS_TAG,
   type ArtifactMediaInfo,
   type MediaCompareGrid,
   type MediaTablePage,
@@ -13,7 +12,6 @@ import {
 import type { Principal } from '../auth/principal.js';
 import { transaction, type Connection, type Database } from '../db/database.js';
 import { DomainError, notFound } from '../domain/errors.js';
-import { parseLoggedTablePaths } from '../domain/mlflowMediaPaths.js';
 import {
   isMediaKindCompatible,
   type MediaCompareInput,
@@ -24,13 +22,11 @@ import {
 } from '../domain/runMediaValidation.js';
 import { findRun } from '../repositories/registryRepository.js';
 import {
-  findCurrentRunArtifacts,
-  findIndexedArtifactIds,
   findProjectArtifacts,
   findRunMedia,
   findRunMediaByIds,
   findRunMediaTriples,
-  findRunTags,
+  findRunIds,
   insertRunMedia,
   listComparedMedia,
   listMediaInfo,
@@ -45,26 +41,9 @@ import { assertRunRecordsWritable } from './runService.js';
 type RunReference = { projectId: string; runId: string };
 // PostgreSQLのunique_violation。
 const UNIQUE_VIOLATION = '23505';
-type RunTags = { id: string; tags: Record<string, string> };
 
 function contentUrl(projectId: string, artifactId: string): string {
   return `/api/projects/${projectId}/artifacts/${artifactId}/content`;
-}
-
-/**
- * mlflow.loggedArtifactsのタグに載った表の、変わらないid。この表にはrun_mediaの行が無い。
- * 同じRunとパスからは常に同じidが出るので、表のURLは使い続けられる。
- */
-function loggedTableMediaId(runId: string, path: string): string {
-  const digest = createHash('sha256').update(`mlflow-table\n${runId}\n${path}`).digest('hex');
-  // RFC 9562のversion 8（カスタム）にし、variantのビットも立てて、UUIDの検証を通るようにする。
-  return [
-    digest.slice(0, 8),
-    digest.slice(8, 12),
-    `8${digest.slice(13, 16)}`,
-    `${((parseInt(digest[16]!, 16) & 0x3) | 0x8).toString(16)}${digest.slice(17, 20)}`,
-    digest.slice(20, 32),
-  ].join('-');
 }
 
 function sameItem(record: RunMediaRecord, item: RunMediaCreateItemInput, run: RunReference): boolean {
@@ -200,45 +179,24 @@ export class RunMediaService {
     }
   }
 
+  /** キーの順（listRunMediaKeysが並べる）。 */
   async keys(principal: Principal, reference: RunReference): Promise<RunMediaKeySummary[]> {
-    const run = await this.requireRunReader(principal, reference);
-    const summaries = await listRunMediaKeys(this.database, reference);
-    for (const table of await this.loggedTables(this.database, reference.projectId, [run])) {
-      const summary = summaries.find((entry) => entry.key === table.key && entry.kind === 'table');
-      if (summary) {
-        summary.count += 1;
-        summary.minStep = Math.min(summary.minStep, table.step);
-      } else summaries.push({ key: table.key, kind: 'table', count: 1, minStep: table.step, maxStep: table.step });
-    }
-    return summaries.sort((left, right) => (left.key < right.key ? -1 : left.key > right.key ? 1 : 0));
+    await this.requireRunReader(principal, reference);
+    return listRunMediaKeys(this.database, reference);
   }
 
-  /**
-   * stepの順。mlflow.loggedArtifactsのタグから来た表はstep 0として、limitの外で最初のページの
-   * 先頭に置く。ページ分けに使う行が無いため。
-   */
+  /** stepの順。 */
   async list(principal: Principal, query: RunReference & RunMediaListQuery): Promise<RunMediaPage> {
-    const run = await this.requireRunReader(principal, query);
+    await this.requireRunReader(principal, query);
     const page = await listRunMediaPage(this.database, query);
-    const includesLoggedTables =
-      !query.cursor &&
-      (query.kind === undefined || query.kind === 'table') &&
-      (query.stepFrom === undefined || query.stepFrom === 0);
-    const loggedTables = includesLoggedTables
-      ? (await this.loggedTables(this.database, query.projectId, [run])).filter(
-          (table) =>
-            (query.key === undefined || table.key === query.key) &&
-            (query.artifactId === undefined || table.artifactId === query.artifactId),
-        )
-      : [];
-    const items = await this.toRunMedia(this.database, query.projectId, [...loggedTables, ...page.items]);
+    const items = await this.toRunMedia(this.database, query.projectId, page.items);
     return page.nextCursor ? { items, nextCursor: page.nextCursor } : { items };
   }
 
   async compare(principal: Principal, projectId: string, input: MediaCompareInput): Promise<MediaCompareGrid> {
     await requireProject(this.database, principal, { projectId, role: 'viewer', scope: 'read' });
-    const runs = await findRunTags(this.database, { projectId, runIds: input.runIds });
-    if (runs.length !== input.runIds.length) notFound('run');
+    const runIds = await findRunIds(this.database, { projectId, runIds: input.runIds });
+    if (runIds.length !== input.runIds.length) notFound('run');
     const stored = await listComparedMedia(this.database, {
       projectId,
       runIds: input.runIds,
@@ -246,11 +204,7 @@ export class RunMediaService {
       kind: input.kind,
       steps: input.steps ?? null,
     });
-    const loggedTables =
-      input.kind === undefined || input.kind === 'table'
-        ? (await this.loggedTables(this.database, projectId, runs)).filter((table) => table.key === input.key)
-        : [];
-    const media = await this.toRunMedia(this.database, projectId, [...loggedTables, ...stored]);
+    const media = await this.toRunMedia(this.database, projectId, stored);
     const rows = input.runIds.map((runId) => {
       const ofRun = media.filter((item) => item.runId === runId);
       const atStep = (step: number) => {
@@ -270,12 +224,8 @@ export class RunMediaService {
     reference: RunReference & { mediaId: string },
     query: MediaTableQuery,
   ): Promise<MediaTablePage> {
-    const run = await this.requireRunReader(principal, reference);
-    const media =
-      (await findRunMedia(this.database, { ...reference, id: reference.mediaId })) ??
-      (await this.loggedTables(this.database, reference.projectId, [run])).find(
-        (table) => table.id === reference.mediaId.toLowerCase(),
-      );
+    await this.requireRunReader(principal, reference);
+    const media = await findRunMedia(this.database, { ...reference, id: reference.mediaId });
     if (!media) notFound('media');
     if (media.kind !== 'table')
       throw new DomainError({
@@ -297,38 +247,6 @@ export class RunMediaService {
       scope: 'read',
     });
     return findRun(this.database, { projectId: reference.projectId, id: reference.runId });
-  }
-
-  /** Runのmlflow.loggedArtifactsのタグに載った表のうち、ファイルがあり、行が無いもの。 */
-  private async loggedTables(connection: Connection, projectId: string, runs: readonly RunTags[]): Promise<RunMediaRecord[]> {
-    const files = runs.flatMap((run) =>
-      parseLoggedTablePaths(run.tags[MLFLOW_LOGGED_ARTIFACTS_TAG]).map((path) => ({ runId: run.id, path })),
-    );
-    const artifacts = await findCurrentRunArtifacts(connection, { projectId, files });
-    const indexed = await findIndexedArtifactIds(
-      connection,
-      artifacts.map((artifact) => artifact.id),
-    );
-    return artifacts
-      .filter((artifact) => !indexed.has(artifact.id))
-      .map((artifact) => ({
-        id: loggedTableMediaId(artifact.runId, artifact.path),
-        projectId,
-        runId: artifact.runId,
-        key: artifact.path,
-        step: 0,
-        kind: 'table' as const,
-        artifactId: artifact.id,
-        thumbnailArtifactId: null,
-        caption: null,
-        metadata: {},
-        source: 'mlflow' as const,
-        path: artifact.path,
-        mimeType: artifact.mimeType,
-        size: artifact.size,
-        createdAt: artifact.createdAt,
-      }))
-      .sort((left, right) => (left.path < right.path ? -1 : left.path > right.path ? 1 : 0));
   }
 
   private async toRunMedia(

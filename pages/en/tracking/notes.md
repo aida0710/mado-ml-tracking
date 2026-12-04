@@ -28,7 +28,7 @@ A Run's **Details** tab has a description and comments. Use the description for 
 
 Editing needs the editor role or higher. Runs executed by a worker Job can get a description after they finish, because the description is not part of the results.
 
-The description is stored in the same place as MLflow's Run description (the `mlflow.note.content` tag). A description written with `set_tag("mlflow.note.content", ...)` appears here, and one written here can be read from MLflow. After a worker Job's Run finishes, however, MLflow tag writes are refused; edit the description on the page instead.
+The description is stored in the Run's `mlflow.note.content` tag, the same tag name as MLflow's Run description. Through the API, write it with `PUT /api/projects/<Project ID>/runs/<Run ID>/note`.
 
 ## Comment
 

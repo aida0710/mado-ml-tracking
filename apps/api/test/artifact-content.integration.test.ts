@@ -1,13 +1,13 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import type { Artifact } from '@mmt/contracts';
-import { artifactFixture, transferUrl } from './mlflow-artifacts-fixtures.js';
+import { projectFixture } from './fixtures.js';
 import { createHarness, entity, request, testDatabaseUrl, type Harness } from './harness.js';
 
 const AUDIO_BYTES = Buffer.from('0123456789abcdef');
 
 describe.skipIf(!testDatabaseUrl)('Artifact content配信（独立PostgreSQL）', () => {
   let harness: Harness;
-  let fixture: Awaited<ReturnType<typeof artifactFixture>>;
+  let fixture: Awaited<ReturnType<typeof projectFixture>>;
 
   async function upload(path: string, options: { mimeType?: string; body?: Buffer } = {}) {
     return entity<Artifact>(
@@ -33,7 +33,7 @@ describe.skipIf(!testDatabaseUrl)('Artifact content配信（独立PostgreSQL）'
   });
   beforeEach(async () => {
     await harness.reset();
-    fixture = await artifactFixture(harness);
+    fixture = await projectFixture(harness);
   });
   afterAll(async () => {
     await harness?.close();
@@ -113,31 +113,5 @@ describe.skipIf(!testDatabaseUrl)('Artifact content配信（独立PostgreSQL）'
   it('クライアントが具体的なMIMEを宣言したときは拡張子より宣言を優先する', async () => {
     const artifact = await upload('labels.csv', { mimeType: 'text/plain' });
     expect(artifact.mimeType).toBe('text/plain');
-  });
-
-  it('MLflow経路は同じETagを返すがpathの付け替えに備えてno-storeのままにする', async () => {
-    const put = await request(
-      fixture.app,
-      transferUrl(fixture.mlflowPath, fixture.runRoot, 'a.wav'),
-      {
-        method: 'PUT',
-        cookie: fixture.editor.cookie,
-        binary: new Uint8Array(AUDIO_BYTES),
-      },
-    );
-    expect(put.status).toBe(200);
-    const stored = await harness.database.query<{ sha256: string; mime_type: string }>(
-      'SELECT sha256,mime_type FROM artifacts',
-    );
-    expect(stored.rows[0]!.mime_type).toBe('audio/wav');
-    const response = await request(
-      fixture.app,
-      transferUrl(fixture.mlflowPath, fixture.runRoot, 'a.wav'),
-      { cookie: fixture.viewer.cookie },
-    );
-    expect(response.status).toBe(200);
-    expect(response.headers.get('ETag')).toBe(`"sha256-${stored.rows[0]!.sha256}"`);
-    expect(response.headers.get('Cache-Control')).toBe('private, no-store');
-    expect(response.headers.get('Content-Disposition')).toMatch(/^attachment;/);
   });
 });

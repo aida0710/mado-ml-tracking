@@ -10,7 +10,6 @@ import type {
 import type { Principal } from '../auth/principal.js';
 import { rows, type Database } from '../db/database.js';
 import { datasetVersionSelect } from '../repositories/registryRepository.js';
-import { getMlflowLineage } from '../repositories/mlflowLineageRepository.js';
 import { runColumns } from '../repositories/runListProjection.js';
 import { requireProject } from './accessService.js';
 import { listLineageRelations } from '../repositories/lineageRelationRepository.js';
@@ -21,7 +20,7 @@ export class LineageService {
 
   async graph(principal: Principal, projectId: string): Promise<LineageGraph> {
     await requireProject(this.database, principal, { projectId, role: 'viewer', scope: 'read' });
-    const [runs, models, datasets, codes, mlflow, additions, otherProjectParents] = await Promise.all([
+    const [runs, models, datasets, codes, additions, otherProjectParents] = await Promise.all([
       rows<Run>(
         this.database,
         `SELECT ${runColumns} FROM runs WHERE project_id=$1`,
@@ -40,12 +39,11 @@ export class LineageService {
         'SELECT v.*,c.name FROM code_versions v JOIN codes c ON c.id=v.code_id WHERE v.project_id=$1',
         [projectId],
       ),
-      getMlflowLineage(this.database, projectId),
       listLineageRelations(this.database, projectId),
       listOtherProjectParentNodes(this.database, projectId),
     ]);
-    const nodes: LineageNode[] = [...mlflow.nodes, ...otherProjectParents];
-    const edges: LineageEdge[] = [...mlflow.edges];
+    const nodes: LineageNode[] = [...otherProjectParents];
+    const edges: LineageEdge[] = [];
     for (const run of runs) {
       nodes.push({ id: run.id, kind: 'run', label: run.name, status: run.status });
       if (run.modelVersionId)

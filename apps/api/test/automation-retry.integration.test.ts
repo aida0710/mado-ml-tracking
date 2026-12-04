@@ -294,7 +294,7 @@ describe.skipIf(!testDatabaseUrl)(
 
       await entity(await completeJob(fixture, claimed, 'failed'), 200);
       const failedRun = await getRun(fixture, first!.runId!);
-      // MLflowで開き直して終えると、同じRunについて終了時のハンドラがもう一度呼ばれる。
+      // 再開してから終えると、同じRunについて終了時のハンドラがもう一度呼ばれる。
       await transaction(harness.database, (connection) =>
         harness.services.runCompletion.recordStatusChange(connection, {
           previousStatus: 'running',

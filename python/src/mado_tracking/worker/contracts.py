@@ -254,9 +254,9 @@ def _validate_checkpoint_files(checkpoint: dict[str, Any], *, label: str) -> Non
     if isinstance(step, bool) or not isinstance(step, int) or step < 0:
         raise ConfigurationError(f"{label}.step must be a non-negative integer")
     source, artifacts = checkpoint.get("source"), checkpoint.get("artifacts")
-    if source not in {"native", "mlflow"} or not isinstance(artifacts, list) or not artifacts:
+    if source != "native" or not isinstance(artifacts, list) or not artifacts:
         raise ConfigurationError(f"{label} has an unknown source or no Artifacts")
-    if source == "native" and len(artifacts) != 1:
+    if len(artifacts) != 1:
         raise ConfigurationError("A native checkpoint is exactly one archive Artifact")
     for artifact in artifacts:
         if not _is_file_entry(artifact):
@@ -266,9 +266,5 @@ def _validate_checkpoint_files(checkpoint: dict[str, Any], *, label: str) -> Non
     files = manifest.get("files") if isinstance(manifest, dict) else None
     if not isinstance(files, list) or not files or not all(_is_file_entry(file) for file in files):
         raise ConfigurationError(f"{label} has an invalid manifest")
-    if source == "mlflow" and sorted((a["path"], a["sha256"], a["size"]) for a in artifacts) != sorted(
-        (file["path"], file["sha256"], file["size"]) for file in files
-    ):
-        raise ConfigurationError("MLflow checkpoint Artifacts do not match its manifest")
     if not isinstance(checkpoint.get("metadata", {}), dict):
         raise ConfigurationError(f"{label}.metadata must be an object")

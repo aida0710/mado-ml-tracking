@@ -48,7 +48,7 @@ export class DatasetVersionDeletionService {
         // 配列やJSONに持つ新しい参照（Run・Task・ルール・フックの入力、バージョンの親）は、
         // 先にバージョンのDatasetをロックする（lockDatasetsOfVersions）。そのため、下で
         // 数えられるか、待ったあとでバージョンが消えていると分かるかのどちらかになる。外部キーを
-        // 持つ参照（Jobのpartition、出力の宣言、MLflowのinputs）はDBに任せる。
+        // 持つ参照（Jobのpartition、出力の宣言）はDBに任せる。
         const dataset = await first(
           connection,
           'SELECT id FROM datasets WHERE project_id=$1 AND id=$2 FOR UPDATE',

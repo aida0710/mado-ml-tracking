@@ -12,7 +12,7 @@ import { idSchema, itemsOf, jsonObjectSchema, timestampSchema } from './primitiv
 import { namedContractSchema } from './schemaRegistry.js';
 import type { Expect, MutuallyAssignable } from './typeAssertions.js';
 
-export const runCheckpointSourceSchema = z.enum(['native', 'mlflow']);
+export const runCheckpointSourceSchema = z.enum(['native']);
 export const runCheckpointFileSchema = namedContractSchema(
   'RunCheckpointFile',
   z.strictObject({ path: z.string(), sha256: z.string(), size: z.number().int() }),

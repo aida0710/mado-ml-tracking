@@ -1,4 +1,4 @@
-// Runの詳細、比較、Runの一覧の図のパネル、workerとMLflowの名前のシステムメトリクス、再開した区間の
+// Runの詳細、比較、Runの一覧の図のパネル、workerのシステムメトリクス、再開した区間の
 // ブラウザでの確認。APIは、ブラウザテスト用の分離したAPIに、下で定義するメトリクスの系列、
 // グループ、比較、再開イベントのendpointを足したもの。
 import assert from 'node:assert/strict';
@@ -32,7 +32,6 @@ const addRun = (changes) => {
     id: identifier(),
     status: 'finished',
     parameters: {},
-    recordedParameters: {},
     tags: {},
     startedAt: '2026-10-08T00:00:00Z',
     endedAt: '2026-10-08T02:00:00Z',
@@ -54,15 +53,6 @@ const workerRun = addRun({
     'system.memory.used_bytes': 8e9,
     'system.gpu.0.utilization_percent': 70,
     'system.gpu.0.memory_used_bytes': 4e9,
-  },
-});
-const mlflowRun = addRun({
-  name: 'mlflow-system-run',
-  latestMetrics: {
-    'system/cpu_utilization_percentage': 35,
-    'system/system_memory_usage_megabytes': 7000,
-    'system/gpu_0_utilization_percentage': 65,
-    'system/gpu_0_memory_usage_megabytes': 3500,
   },
 });
 const resumedRun = addRun({ name: 'resumed-run', tags: { model: 'transformer' }, latestMetrics: { 'train/loss': 0.4 } });
@@ -308,16 +298,11 @@ try {
   assert.equal(await panel('train/loss').locator(LINE).count(), 2, 'one line per group');
   await screenshot('run-list-grouped-light');
 
-  console.log('Browser check: system metrics of worker and MLflow names share categories');
-  const systemTitles = [];
-  for (const run of [workerRun, mlflowRun]) {
-    await page.goto(`${projectBase}/runs/${run.id}?tab=systemMetrics`);
-    await drawnLine(panel('CPU（%）')).waitFor();
-    systemTitles.push(await panelTitles());
-  }
-  assert.deepEqual(systemTitles[0], ['CPU（%）', 'メモリ（bytes）', 'GPU 0（%）', 'GPU 0（bytes）']);
-  assert.deepEqual(systemTitles[1], systemTitles[0]);
-  await screenshot('system-metrics-mlflow-light');
+  console.log('Browser check: system metrics are grouped by category, GPU and unit');
+  await page.goto(`${projectBase}/runs/${workerRun.id}?tab=systemMetrics`);
+  await drawnLine(panel('CPU（%）')).waitFor();
+  assert.deepEqual(await panelTitles(), ['CPU（%）', 'メモリ（bytes）', 'GPU 0（%）', 'GPU 0（bytes）']);
+  await screenshot('system-metrics-light');
 
   console.log('Browser check: resumed Run shows its segments and the boundary');
   await page.goto(`${projectBase}/runs/${resumedRun.id}`);

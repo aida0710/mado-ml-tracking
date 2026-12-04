@@ -1,6 +1,5 @@
 /**
- * 'reference': uriとdigestが、ほかの場所に保存されたデータを表す（MLflowのlog_inputs、
- * 連携からの取り込み）。
+ * 'reference': uriとdigestが、ほかの場所に保存されたデータを表す（連携からの取り込みなど）。
  * 'artifacts': バージョンの中身は列挙したArtifact。uriは`mmt-dataset://<versionId>`で、digestは
  * サーバーが計算したmanifestのdigest。
  */

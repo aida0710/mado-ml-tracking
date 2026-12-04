@@ -1,7 +1,7 @@
 import type { Run, RunKind, RunStatus } from './index.js';
 
 /**
- * 全履歴を対象にしたサーバー側のRunの検索。`filter`と`orderBy`はMLflowの検索構文を使う
+ * 全履歴を対象にしたサーバー側のRunの検索。`filter`と`orderBy`はMLflowのsearch_runsと同じ構文を使う
  * （`metrics.loss < 0.1 AND params.lr = '0.01'`、`metrics.loss ASC`）。`orderBy`が無ければ
  * 作成日時の新しい順に並び、新しいRunが来てもカーソルはずれない。上限（docs/api-contract.md）:
  * filterは2000文字、orderByは5個、limitは1〜500（既定100）。

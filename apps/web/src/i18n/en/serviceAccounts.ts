@@ -30,9 +30,6 @@ export const serviceAccountsText = {
   tokenOwnerServiceAccount: 'Service account',
   tokenPrefix: 'Prefix',
   tokenUsage: 'Configuration example',
-  tokenAuthentication: 'Authentication method',
-  tokenAuthenticationBearer: 'Bearer (default for MLflow and Mado SDK)',
-  tokenAuthenticationBasic: 'Basic (tools using username/password; put the token in password)',
   tokenNameHint: 'Use a name that shows where the token is used (e.g., laptop-notebook).',
   tokenPurpose: 'Purpose',
   tokenPurposeHint:
@@ -50,7 +47,7 @@ export const serviceAccountsText = {
   tokenExpiryInvalid: 'Enter a valid duration greater than zero',
   copyIssuedToken: 'Copy token',
   copyTokenUsage: 'Copy example',
-  tokenUsageEnvironment: 'Environment variables (for both the Python SDK and MLflow 3)',
+  tokenUsageEnvironment: 'Environment variables (Python SDK)',
   tokenUsageHint:
     'The example does not include the token. Paste it into a terminal and run it; when asked for “API token:”, paste the token copied with “Copy token”. The token is not shown on screen and is not saved in the shell history.',
 } as const;

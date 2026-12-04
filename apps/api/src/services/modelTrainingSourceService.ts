@@ -1,6 +1,6 @@
 import type { ModelVersionTrainingSource } from '@mmt/contracts';
 import type { Principal } from '../auth/principal.js';
-import { first, transaction, type Database } from '../db/database.js';
+import { transaction, type Database } from '../db/database.js';
 import { DomainError, notFound } from '../domain/errors.js';
 import { isTerminalStatus } from '../domain/runTransitions.js';
 import type { ModelTrainingSourceCreateInput } from '../domain/modelTrainingSourceValidation.js';
@@ -124,13 +124,6 @@ export class ModelTrainingSourceService {
             code: 'model_training_source_not_terminal',
             message: 'choose a finished training run',
           });
-        const deletedVersion = await first(
-          connection,
-          `SELECT 1 FROM mlflow_model_version_metadata
-        WHERE version_id=$1 AND deleted_at IS NOT NULL`,
-          [version.id],
-        );
-        if (deletedVersion) notFound('model version');
         if (
           await hasLineageAncestor(connection, {
             projectId: location.projectId,

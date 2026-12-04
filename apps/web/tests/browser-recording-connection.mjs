@@ -1,6 +1,6 @@
-// Python SDKとMLflow 3から記録するための案内を、モックのAPIで確かめる。Projectの設定画面では
+// Python SDKから記録するための案内を、モックのAPIで確かめる。Projectの設定画面では
 // ProjectのIDを、Experimentsの画面では選んだExperimentのIDも載せる（見出しのコピーボタン、
-// MMT_EXPERIMENT_ID、名前を渡すset_experiment）。コピーボタンはクリップボードへ値を正確に入れ、
+// MMT_EXPERIMENT_ID）。コピーボタンはクリップボードへ値を正確に入れ、
 // tokenのダイアログは記録用のscopeを選んだ状態で開き、viewerにはtokenのボタンが出ない。
 import assert from 'node:assert/strict';
 import { mkdir } from 'node:fs/promises';
@@ -51,7 +51,7 @@ async function openPage(role, path) {
 
 const guideOf = async (page) => {
   const guide = page.locator('section.recording-connection');
-  await guide.getByRole('heading', { name: 'SDK・MLflow 3から接続' }).waitFor();
+  await guide.getByRole('heading', { name: 'SDKから接続' }).waitFor();
   return guide;
 };
 const clipboard = (page) => page.evaluate(() => navigator.clipboard.readText());
@@ -65,7 +65,7 @@ async function copyValueOf(page, scope, name) {
 }
 
 try {
-  // Projectの設定: ProjectのID、SDKが先、MLflow 3がその後。
+  // Projectの設定: ProjectのIDと、SDKのインストール・環境変数・Pythonの例。
   const { context, page, api } = await openPage('admin', () => '/settings');
   const projectId = api.state.project.id;
   const guide = await guideOf(page);
@@ -85,28 +85,17 @@ try {
     await copySnippet(page, guide, 'インストール'),
     /pip install 'mado-tracking\[telemetry\] @ git\+https:\/\/github\.com\/aida0710\/mado-ml-tracking\.git#subdirectory=python'/,
   );
+  await guide.getByText(/長期の自動処理やworkerには、Service Account/).waitFor();
+  assert.equal(await guide.getByRole('tab').count(), 0);
+  assert.doesNotMatch(await guide.textContent(), /MLFLOW_|MLflow/);
   if (outputDirectory) await guide.screenshot({ path: `${outputDirectory}/01-settings-sdk.png` });
-
-  await guide.getByRole('tab', { name: 'MLflow 3' }).click();
-  const trackingUri = `${base}/api/mlflow/projects/${projectId}`;
-  assert.equal(await copyValueOf(page, guide, 'MLFLOW_TRACKING_URI'), trackingUri);
-  const mlflowEnvironment = await copySnippet(page, guide, '環境変数');
-  assert.match(mlflowEnvironment, new RegExp(`export MLFLOW_REGISTRY_URI=${trackingUri}\n`));
-  assert.match(mlflowEnvironment, /printf 'API token: '; read -r -s MLFLOW_TRACKING_TOKEN; echo/);
-  assert.match(await copySnippet(page, guide, 'Pythonの例'), /set_experiment\("my-experiment"\)/);
-  const more = guide.locator('details.connection-more');
-  assert.equal(await more.getByText('MLFLOW_TRACKING_USERNAME=mado').isVisible(), false);
-  await more.locator('summary').click();
-  await more.getByText('MLFLOW_TRACKING_USERNAME=mado').waitFor();
-  await more.getByText(/長期の自動処理やworkerには、Service Account/).waitFor();
-  if (outputDirectory) await guide.screenshot({ path: `${outputDirectory}/02-settings-mlflow.png` });
 
   await guide.getByRole('button', { name: 'このProject用のAPI tokenを発行' }).click();
   const dialog = page.getByRole('dialog');
   await dialog.waitFor();
   // 案内のボタンは、記録の用途とそのscopeにチェックを入れた状態でダイアログを開く。
   assert.equal(
-    await dialog.getByRole('radio', { name: 'SDK・MLflow 3から記録する' }).isChecked(),
+    await dialog.getByRole('radio', { name: 'SDKから記録する' }).isChecked(),
     true,
   );
   const selected = await dialog
@@ -144,12 +133,7 @@ try {
     /start_run\(name="first-run"\)/,
   );
   if (outputDirectory)
-    await experimentPage.page.screenshot({ path: `${outputDirectory}/03-experiment-guide.png` });
-  await experimentGuide.getByRole('tab', { name: 'MLflow 3' }).click();
-  assert.match(
-    await copySnippet(experimentPage.page, experimentGuide, 'Pythonの例'),
-    new RegExp(`set_experiment\\("${experiment.name}"\\)`),
-  );
+    await experimentPage.page.screenshot({ path: `${outputDirectory}/02-experiment-guide.png` });
   await toggle.click();
   assert.equal(await experimentPage.page.locator('section.recording-connection').count(), 0);
   await experimentPage.context.close();

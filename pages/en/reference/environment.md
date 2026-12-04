@@ -81,9 +81,6 @@ Storage settings are described in [Storage](/en/data/storage).
 | `MMT_ARTIFACT_DELETE_GRACE_DAYS` | `7` | Days before a deleted Artifact's content is removed. 0 to 3650 |
 | `MMT_UPLOAD_REQUEST_TIMEOUT_MS` | `0` (disabled) | Deadline for a whole upload request |
 | `MMT_UPLOAD_IDLE_TIMEOUT_MS` | `120000` | Time before a stalled upload is cut |
-| `MMT_MLFLOW_MULTIPART_UPLOADS` | `true` | Accept multipart uploads from the MLflow SDK |
-| `MMT_MLFLOW_MULTIPART_DOWNLOADS` | `false` | Do not change. `true` breaks downloads of MLflow SDK 3.17 and later |
-| `MMT_UPLOAD_FINALIZE_WAIT_MS` | `100000` | How long completing an MLflow multipart upload waits |
 
 ## Notifications
 
@@ -161,7 +158,7 @@ The worker passes these variables to a Job's code. The code only reads them; you
 
 | Variable | Content |
 | --- | --- |
-| `MMT_API_URL`, `MMT_API_TOKEN`, `MLFLOW_TRACKING_TOKEN` | API URL and the Job token |
+| `MMT_API_URL`, `MMT_API_TOKEN` | API URL and the Job token |
 | `MMT_PROJECT_ID`, `MMT_EXPERIMENT_ID`, `MMT_RUN_ID`, `MMT_JOB_ID`, `MMT_JOB_KIND` | IDs and kind of the Run being executed |
 | `MMT_JOB_CONTEXT_FILE` | JSON with the Job, Run, parameters, model version, input datasets, and more |
 | `MMT_PARAMETERS_FILE`, `MMT_PARAMETERS_JSON` | Parameters |

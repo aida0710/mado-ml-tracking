@@ -81,8 +81,6 @@ SSOのgroup同期の期限（[operations.md](operations.md)の「SSOユーザー
 | `latest` | 評価が動いている間に来たcheckpointは、最新の1つだけが待ち、前の評価が終わると起動します |
 | `skip_if_running` | 評価が動いている間に来たcheckpointは起動しません |
 
-MLflowの`checkpoints/step-N/`に置いたcheckpointでは起動しません（ファイルが揃った時点が分からないため）。SDKのcheckpoint APIを使ってください。
-
 ## 外部のwebhookで起動する
 
 `trigger: "webhook"`のフックには、サーバーに`MMT_HOOK_SECRET_KEY`（base64の32 byte。`openssl rand -base64 32`）が要ります。作成の応答の`webhookSecret`は一度だけ表示されるので、送り手の設定にすぐ写します。サーバーはsecretを暗号化して保存します。

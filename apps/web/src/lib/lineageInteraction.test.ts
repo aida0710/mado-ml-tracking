@@ -62,7 +62,6 @@ describe('Lineageの検索', () => {
     modelVersion: 'モデルバージョン',
     run: 'Run',
     codeVersion: 'コードバージョン',
-    loggedModel: 'Logged Model',
   };
   it('名前と種類を複数語で検索し、全角と大小文字を揃える', () => {
     expect(

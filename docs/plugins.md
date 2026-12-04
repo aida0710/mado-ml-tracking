@@ -43,7 +43,7 @@ mado S3 Data Catalogに接続済みのサイトでは、`s3://`のURIを登録�
 | Python SDK | `register_dataset`・`register_model`の`data_catalog_storage_connection_id`。IDは`client.data_catalog(project_id)`で引く |
 
 - 指定できるのは`s3://`のURIだけです。`file://`や`https://`のURI、Artifactを中身にするバージョン、未接続のサイトでは指定できません（422 `data_catalog_storage_connection_not_applicable`）。
-- Jobの出力の宣言、Taskの出力の登録、MLflowのクライアントが作るバージョンは、ストレージ接続を持ちません。接続済みでも今までどおり作れ、リンクは出ません。
+- Jobの出力の宣言とTaskの出力の登録で作るバージョンは、ストレージ接続を持ちません。接続済みでも今までどおり作れ、リンクは出ません。
 - 指定できるのは、アクセストークンに許可したストレージ接続です。一覧は接続・確認のときに覚えます。覚えていないIDが来たときだけmado S3 Data Catalogへ読み直し、それでも無ければ断ります（422 `data_catalog_storage_connection_unknown`）。mado S3 Data Catalogと通信できなくても、覚えているストレージ接続なら登録できます。
 - **ストレージ接続は、リンクの行き先を決めるだけです。** 実行先のコンピュータがどのS3から読むかは、今までどおり実行先の環境変数（`AWS_*`）で決まります。
 - v0.5.4までのPython SDKは`s3://`のURIをストレージ接続なしで送ります。接続済みのサイトでも登録でき、ストレージ接続は未設定になります。

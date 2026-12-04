@@ -27,7 +27,7 @@ function upstreamSkipError(run: Pick<Run, 'status' | 'outputDatasetVersionIds'>)
  * 終了したRunを作ったルールの後ろに連鎖させたルールを起動する。上流のルールはRunのtagからでなく、
  * 必ずmodel_automation_executions（人によるJobの再試行もたどる）から探すので、人が作った
  * Runからは連鎖が始まらない。（下流のルール、上流のRun）の組はそれぞれ1回だけ扱う。これで、
- * 完了が繰り返されたりMLflowで開き直して終えたりしても、段が重複しない。
+ * 完了が繰り返されたり再開して終えたりしても、段が重複しない。
  */
 export class AutomationChainHandler implements RunCompletionHandler {
   readonly name = 'automation-chain';

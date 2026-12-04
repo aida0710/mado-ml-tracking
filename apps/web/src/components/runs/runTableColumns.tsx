@@ -5,7 +5,6 @@ import { RunStatusBadge } from './RunStatusBadge';
 import { RunDescriptionCell } from './RunTableCells';
 import { creatorName } from '../../lib/creatorName';
 import { CompactValue } from '../CompactValue';
-import { getRunParameters } from '../../lib/runParameters';
 import { formatDate, formatDuration } from '../../lib/format';
 import { RUN_DESCRIPTION_COLUMN } from '../../lib/runColumns';
 import { text } from '../../i18n/catalog';
@@ -45,7 +44,7 @@ function runColumn(key: string): RunColumn | null {
   if (group === 'params' && name)
     return {
       label: groupLabel(text.parameters, name),
-      render: (run) => <CompactValue value={getRunParameters(run)[name]} />,
+      render: (run) => <CompactValue value={run.parameters[name]} />,
       className: 'mono',
     };
   // 説明には専用の列がある。タグとして出すと、生のMarkdownで行が埋まってしまう。

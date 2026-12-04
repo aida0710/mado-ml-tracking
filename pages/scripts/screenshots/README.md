@@ -1,6 +1,6 @@
 # ドキュメントの画像を撮るスクリプト
 
-`pages/` の画面の画像（日本語・英語とも60枚、同じファイル名）を、見本データを入れた開発サーバから撮り直す。言語は `--lang ja`（既定）か `--lang en` で選ぶ。
+`pages/` の画面の画像（日本語・英語とも58枚、同じファイル名）を、見本データを入れた開発サーバから撮り直す。言語は `--lang ja`（既定）か `--lang en` で選ぶ。
 
 ## 出力先
 
@@ -15,14 +15,14 @@
 
 - リポジトリ直下で `npm ci` を済ませる。
 - Playwright: `MMT_PLAYWRIGHT_MODULE` に `playwright/index.mjs` の場所。Chromiumを指定するときは `MMT_CHROMIUM_PATH`。
-- Python 3.11以上: `httpx`・`numpy`・`Pillow`・`psutil`・`pip`・`mlflow` 3系（`mlflow-skinny` で足りる）。`PYTHONPATH=python/src` で動かす。見本の学習Jobは、このマシンのLocal実行で動き、Jobごとの仮想環境へPyPIから `numpy` を入れる。
+- Python 3.11以上: `httpx`・`numpy`・`Pillow`・`psutil`・`pip`。`PYTHONPATH=python/src` で動かす。見本の学習Jobは、このマシンのLocal実行で動き、Jobごとの仮想環境へPyPIから `numpy` を入れる。
 - PostgreSQL: `MMT_DOCS_POSTGRES_URL` にサーバのURL（例 `postgresql://user@127.0.0.1:5432/postgres`）。環境ごとのデータベースはスクリプトが作る。
 
 ## 環境とスクリプト
 
 | 環境 | ログイン | 既定のポート（API / Web） | データベース | 見本データ | 撮る画像 |
 | --- | --- | --- | --- | --- | --- |
-| `sample` | 開発ログイン | 4682 / 5682 | `mmt_docs_ja_sample`・`mmt_docs_en_sample` | `seed_sample_project.py`、`seed_quickstart.py` | `capture-sample-project.mjs`（43枚）、`capture-quickstart.mjs`（2枚） |
+| `sample` | 開発ログイン | 4682 / 5682 | `mmt_docs_ja_sample`・`mmt_docs_en_sample` | `seed_sample_project.py`、`seed_quickstart.py` | `capture-sample-project.mjs`（41枚）、`capture-quickstart.mjs`（2枚） |
 | `accounts` | ローカルアカウント | 4782 / 5782 | `mmt_docs_ja_accounts`・`mmt_docs_en_accounts` | `seed-accounts.mjs` | `capture-accounts.mjs`（12枚） |
 
 `capture-computer-setup.mjs`（3枚）はAPIをブラウザテストのモック（`apps/web/tests/browserApi.mjs`）で返すので、Webが動いていればよい（既定は `sample` のWeb、`--web-url` で変えられる）。

@@ -115,7 +115,7 @@ export const promotionText = localized({
   aliasProtections: 'Aliasの保護',
   aliasProtectionsEmpty: '保護Aliasはありません。',
   aliasProtectionsHint:
-    '保護Aliasは、必要なrole以上の利用者だけが変更できます。合格判定を必須にすると、そのバージョンの合格判定を根拠に指定したときだけ変更できます。MLflow互換APIからは変更できません。',
+    '保護Aliasは、必要なrole以上の利用者だけが変更できます。合格判定を必須にすると、そのバージョンの合格判定を根拠に指定したときだけ変更できます。',
   aliasProtectionAdd: '保護Aliasを追加',
   aliasProtectionEdit: '保護Aliasを編集',
   aliasProtectionRemove: '保護を解除',

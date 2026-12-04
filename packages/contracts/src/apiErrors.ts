@@ -1,5 +1,4 @@
-// 独自 API のエラー応答の本文はすべて `{ error, code }`（MLflow 互換の経路は MLflow の `error_code` と
-// `message`）。`error` はログや curl で人が読む英語の文、`code` はプログラムと画面が分岐に使う、変わらない
+// 独自 API のエラー応答の本文はすべて `{ error, code }`。`error` はログや curl で人が読む英語の文、`code` はプログラムと画面が分岐に使う、変わらない
 // 理由の名前。文に入る値は error・code の横の項目に置く（`scope`、`fields`、`parameter` など）。
 // 画面は `code` で訳す（apps/web/src/lib/errorMessage.ts）ので、一度出した code の意味は変えない。文は
 // 直してよいが、新しい理由には新しい code を足す。mado S3 Data Catalog と同じ意味の理由は同じ名前にする。
@@ -52,7 +51,6 @@ export const API_ERROR_CODES = [
   'launcher_token_required',
   'runner_token_required',
   'driver_token_required',
-  'upload_token_required',
   'job_token_forbidden',
   // ユーザーと Project
   'last_active_admin',
@@ -73,7 +71,6 @@ export const API_ERROR_CODES = [
   'already_exists',
   'conflict',
   'invalid_reference',
-  'not_implemented',
   // Run と記録
   'run_deleted',
   'run_finalized',
@@ -126,17 +123,14 @@ export const API_ERROR_CODES = [
   'invalid_artifact_path',
   'backend_unavailable',
   'upload_expired',
-  'upload_finalize_pending',
   'upload_forbidden',
   'upload_incomplete',
   'upload_not_open',
   'part_checksum_mismatch',
-  'part_replaced',
   'part_size_mismatch',
   'part_too_small',
   'invalid_part_number',
   'invalid_part_size',
-  'invalid_parts',
   'too_many_parts',
   'multipart_unsupported',
   'size_mismatch',
@@ -165,7 +159,6 @@ export const API_ERROR_CODES = [
   'dataset_file_path_duplicate',
   'dataset_version_in_use',
   // モデル、出力、来歴、学習データ
-  'model_deleted',
   'model_family_mismatch',
   'model_training_source_conflict',
   'model_training_source_cycle',
@@ -195,7 +188,6 @@ export const API_ERROR_CODES = [
   'checkpoint_artifact_run',
   'checkpoint_code_mismatch',
   'checkpoint_exists',
-  'checkpoint_finalized',
   'checkpoint_forbidden',
   'checkpoint_kind_mismatch',
   'checkpoint_not_found',

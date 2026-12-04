@@ -3,7 +3,7 @@ import type { JsonValue } from '@mmt/contracts';
 /** これを超える種類の値を持つカテゴリ列は one-hot が疎になりすぎ、重要度が意味を持たないので除外する。 */
 export const MAX_CATEGORY_LEVELS = 50;
 
-// MLflow の params は文字列で届くので、'0.001' や '1e-4' を数値として扱う。'0x10' や 'Infinity' は数値にしない。
+// params は文字列で記録されることがある（過去に MLflow で記録した Run など）ので、'0.001' や '1e-4' を数値として扱う。'0x10' や 'Infinity' は数値にしない。
 export const NUMERIC_STRING_PATTERN = /^[+-]?(\d+\.?\d*|\.\d+)([eE][+-]?\d+)?$/;
 
 export interface ParameterAnalysisRun {

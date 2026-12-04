@@ -1,4 +1,5 @@
-import type { MetricComparison, MetricValueSource, MetricValueStatus } from '@mmt/contracts';
+import type { MetricComparison, MetricValueSource, MetricValueStatus, Run } from '@mmt/contracts';
+import { parseMetricValue } from './runTableCells.js';
 
 // 保存されたとおりに読んだメトリクスの値。valueはNaNや±Infinityのことがあり、compareMetricsは
 // それらから差を計算せずにnot_finiteとして返す。
@@ -7,6 +8,16 @@ export interface EvaluatedMetricValue {
   source: MetricValueSource;
 }
 export type EvaluatedMetrics = Readonly<Record<string, EvaluatedMetricValue>>;
+
+/** RunのlatestMetricsのうち、メトリクスの値として読めるもの。 */
+export function evaluatedLatestMetrics(run: Pick<Run, 'latestMetrics'>): EvaluatedMetrics {
+  const metrics: Record<string, EvaluatedMetricValue> = {};
+  for (const [key, raw] of Object.entries(run.latestMetrics)) {
+    const value = parseMetricValue(raw);
+    if (value !== null) metrics[key] = { value, source: 'run_latest' };
+  }
+  return metrics;
+}
 
 interface MetricSide {
   value: number | null;

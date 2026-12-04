@@ -40,7 +40,7 @@ describe('評価metricの並び', () => {
     const runs = [
       evaluationRun({
         id: 'a',
-        latestMetrics: { wer: 1, 'system.cpu.percent': 3, 'system/cpu_utilization_percentage': 4, 'system.memory.used_bytes': 5 },
+        latestMetrics: { wer: 1, 'system.cpu.percent': 3, 'system.memory.used_bytes': 5 },
       }),
     ];
     expect(orderMetricKeys(runs, [])).toEqual(['wer']);

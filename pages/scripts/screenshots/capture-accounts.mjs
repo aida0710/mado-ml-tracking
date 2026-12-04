@@ -131,7 +131,7 @@ const captures = {
   'admin-users': () => openAs('admin', '/settings/users'),
   'admin-account': () => openAs('admin', '/settings/account'),
   'guide-token-dialog': async () => {
-    // 「SDK・MLflow 3から接続」から開いたダイアログでは、記録の用途を選んだ状態になる。
+    // 「SDKから接続」から開いたダイアログでは、記録の用途を選んだ状態になる。
     const page = await openAs('admin', `/projects/${speechRecognition}/settings`, { viewport: TOKEN_DIALOG_VIEWPORT });
     await page.getByRole('button', { name: label.recordingConnectionIssueToken }).click();
     const dialog = page.getByRole('dialog');

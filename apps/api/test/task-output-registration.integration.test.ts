@@ -400,7 +400,7 @@ describe.skipIf(!testDatabaseUrl)('Taskの成功時の出力モデル登録（�
     expect(execution.run.outputModelRegistration).toBeNull();
   });
 
-  it('同じRunの2回目の終端（MLflowの再開後など）では登録し直さない', async () => {
+  it('同じRunの2回目の終端（再開後など）では登録し直さない', async () => {
     const fixture = await workbenchFixture(harness);
     await saveOutputModel(fixture, { modelId: fixture.model.id });
     const run = await runTask(fixture, { revision: 2 });

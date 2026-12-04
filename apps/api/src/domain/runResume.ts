@@ -10,7 +10,7 @@ import { isTerminalStatus } from './runTransitions.js';
 
 /**
  * 終わったRunを開き直し、あとの記録が同じRunに続くようにするときの規則。MLflowの
- * start_run(run_id=)と同じ動き。ネイティブのresumeとMLflowのupdate-run RUNNINGで共有する。
+ * start_run(run_id=)と同じ動き。
  */
 
 export const runResumeRequestSchema = z.strictObject({

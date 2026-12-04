@@ -71,7 +71,7 @@ export const reportsText = {
   reportRunSetSweep: 'Sweep',
   reportRunSetSavedViewHint: 'Only views shared with the project can be selected.',
   reportRunSetSavedViewNone: 'No shared views available',
-  reportRunSetSearchHint: "Use an MLflow search expression, e.g. metrics.loss < 0.1 AND params.lr = '0.01'",
+  reportRunSetSearchHint: "Use a search expression, e.g. metrics.loss < 0.1 AND params.lr = '0.01'",
   reportRunSetSweepNone: 'No sweeps',
   reportRunSearchName: 'Filter by run name',
   reportRunNone: 'No matching runs',

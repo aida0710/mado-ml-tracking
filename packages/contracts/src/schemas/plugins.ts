@@ -66,10 +66,9 @@ export const lineageGraphSchema = namedContractSchema(
     nodes: z.array(
       z.strictObject({
         id: z.string(),
-        kind: z.enum(['datasetVersion', 'modelVersion', 'loggedModel', 'run', 'codeVersion']),
+        kind: z.enum(['datasetVersion', 'modelVersion', 'run', 'codeVersion']),
         label: z.string(),
         status: z.string().optional(),
-        sourceRunId: z.string().optional(),
         projectId: z.string().optional(),
         projectName: z.string().optional(),
       }),

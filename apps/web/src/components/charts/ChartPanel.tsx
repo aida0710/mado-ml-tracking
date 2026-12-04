@@ -71,8 +71,6 @@ export interface ChartPanelViewProps extends ChartPanelProps {
   /** 保存したグループ化を描くかどうか。falseならRunごとに描く（単一のRun）。 */
   groupingEnabled?: boolean;
   markersFor?: (xAxis: ChartXAxis) => MetricsChartMarker[];
-  /** メトリクスのキーごとの倍率。MLflowのメガバイトをバイトにするなど。 */
-  valueScale?: (key: string) => number;
   placement?: ChartPanelPlacement;
 }
 
@@ -93,7 +91,6 @@ export function ChartPanel({
   grouping,
   groupingEnabled = grouping !== undefined,
   markersFor,
-  valueScale,
   placement,
 }: ChartPanelViewProps) {
   useLocale();
@@ -195,7 +192,6 @@ export function ChartPanel({
           zoom={zoom}
           onZoom={setZoom}
           markersFor={markersFor}
-          valueScale={valueScale}
           height={chartHeight}
         />
       ) : (

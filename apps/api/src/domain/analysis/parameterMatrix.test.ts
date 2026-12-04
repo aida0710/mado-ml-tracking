@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { buildParameterMatrix, collectParameterNames, MAX_CATEGORY_LEVELS } from './parameterMatrix.js';
 
 describe('buildParameterMatrix', () => {
-  it('MLflow の文字列の数値 param を数値列として扱う', () => {
+  it('文字列の数値 param を数値列として扱う', () => {
     const matrix = buildParameterMatrix({
       runs: [
         { parameters: { lr: '0.001' }, metrics: { loss: 1 } },

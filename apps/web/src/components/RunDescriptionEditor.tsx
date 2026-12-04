@@ -14,8 +14,8 @@ import { useLocale } from '../i18n/useLocale';
 import { text } from '../i18n/catalog';
 
 /**
- * RunのMarkdownの説明。MLflowのタグmlflow.note.contentそのものなので、MLflowのクライアントから
- * 書いた説明がここに出て、ここで保存した説明をMLflowが読む。
+ * RunのMarkdownの説明。Runのタグmlflow.note.contentに保存する（名前はMLflowのRunの説明のタグと
+ * 同じで、以前MLflowのクライアントから書いた説明もここに出る）。
  */
 export function RunDescriptionEditor({ projectId, run }: RunDescriptionEditorProps) {
   useLocale();

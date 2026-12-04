@@ -11,7 +11,7 @@ export interface DomainErrorInit {
   details?: ApiErrorDetails;
 }
 
-/** 独自 API のエラー応答 `{ error, code, ...details }` になる失敗。MLflow 互換の経路では MLflow の形に直す。 */
+/** 独自 API のエラー応答 `{ error, code, ...details }` になる失敗。 */
 export class DomainError extends Error {
   readonly status: DomainErrorStatus;
   readonly code: ApiErrorCode;

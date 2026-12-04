@@ -19,7 +19,7 @@ export const OPENAPI_VERSION = '3.1.0';
 const DESCRIPTION = [
   'mado ML Tracking の独自API（native API）。',
   '振る舞いの正本は docs/api-contract.md（文章）で、この文書はその形式（route・認可・入出力・エラーコード）を機械可読にしたもの。両者の食い違いは apps/api/test/openapi-coverage.test.ts が検出する。',
-  'MLflow 互換API（/api/mlflow/projects/{p}/...）は MLflow 公式の REST API・proto に従うので、この文書には含めない。',
+  '消した MLflow 互換API（/api/mlflow/...）は、どの要求にも 410 を返す。この文書には含めない。',
   'JSONはcamelCase、IDはUUID、日時はISO 8601（UTC）。一覧は {items: T[]}。エラーは ApiErrorBody {error, code}（error は英語の文、code は理由の名前。文に入る値は横の項目に置く）。',
   `JSON本文の上限は既定で${MAX_JSON_BODY_BYTES}バイト。例外は requestBody の x-mmt-max-body-bytes に書く。`,
   '各 operation の x-mmt-access は認可（Project role と API token の scope）、x-mmt-job-token は Job 限定 token（mado_mtj_）で呼べるか（write は token の Run に対する書き込みだけ）を示す。',
@@ -79,12 +79,6 @@ const SECURITY_SCHEMES = {
       'API token（mado_mt_）またはJob限定token（mado_mtj_）。operationのsecurityに並ぶ値は必要なscope。Project roleとtokenのProject制限も確認する。',
       'Job限定tokenはtokenのProjectの読み出し（GET・runs/search）と、x-mmt-job-token=writeのrouteのうち自分のRunへの書き込みだけを許し、それ以外は403 job_token_forbidden。',
     ].join('\n'),
-  },
-  mlflowBasic: {
-    type: 'http',
-    scheme: 'basic',
-    description:
-      'MLflow互換API（/api/mlflow/*）だけで受け付けるBasic認証（passwordにAPI token、usernameは無視）。native APIへのBasicは401 basic_auth_unsupported。',
   },
 };
 

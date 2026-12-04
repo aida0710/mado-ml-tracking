@@ -1208,67 +1208,40 @@ describe.skipIf(!testDatabaseUrl)('モデル登録後の自動推論・評価（
     ).toEqual([expect.objectContaining({ ruleId: createdLater.id, status: 'queued' })]);
   });
 
-  it('MLflowのrunning Run中にlog_modelして登録したバージョンも、UpdateRun FINISHEDで1回だけ起動する', async () => {
+  it('Jobの無いRunのrunning中に登録したバージョンは、PATCHのfinishedで1回だけ起動し、再開して終えても増えない', async () => {
     const fixture = await containerFixture(harness);
     const rule = await registerRule(fixture);
-    const mlflow = `/api/mlflow/projects/${fixture.project.id}/api/2.0/mlflow`;
-    const post = async <T>(endpoint: string, body: unknown, method = 'POST') =>
-      entity<T>(
-        await request(harness.app, `${mlflow}${endpoint}`, {
-          method,
+    const run = await fixture.newRun('SDK training', 'training');
+    const patchStatus = async (status: 'running' | 'finished') =>
+      entity(
+        await request(harness.app, `${fixture.basePath}/runs/${run.id}`, {
+          method: 'PATCH',
           cookie: fixture.editor.cookie,
-          body,
+          body: { status },
         }),
         200,
       );
-    const created = await post<{ run: { info: { run_id: string } } }>('/runs/create', {
-      experiment_id: fixture.experiment.id,
-    });
-    const runId = created.run.info.run_id;
-    const logged = await post<{ model: { info: { model_id: string } } }>('/logged-models', {
-      experiment_id: fixture.experiment.id,
-      source_run_id: runId,
-      name: 'trained-model',
-    });
-    const loggedModelId = logged.model.info.model_id;
-    for (const [path, contents] of Object.entries({
-      MLmodel: 'flavors:\n  python_function:\n    loader_module: model\n    model_path: model.bin\n',
-      'model.bin': 'trained weights',
-    }))
-      await entity(
-        await request(
-          harness.app,
-          `/api/mlflow/projects/${fixture.project.id}/api/2.0/mlflow-artifacts/artifacts/models/${loggedModelId}/artifacts/${path}`,
-          { method: 'PUT', cookie: fixture.editor.cookie, binary: contents },
-        ),
-        200,
-      );
-    await post(
-      `/logged-models/${loggedModelId}`,
-      { model_id: loggedModelId, status: 'LOGGED_MODEL_READY' },
-      'PATCH',
+    await patchStatus('running');
+    await registerOutput(fixture, { sourceRunId: run.id, version: 'trained' });
+    expect(await executionHistory(fixture)).toEqual([
+      expect.objectContaining({ ruleId: rule.id, sourceRunId: run.id, status: 'pending' }),
+    ]);
+
+    await patchStatus('finished');
+    await entity(
+      await request(harness.app, `${fixture.basePath}/runs/${run.id}/resume`, {
+        method: 'POST',
+        cookie: fixture.editor.cookie,
+        body: {},
+      }),
+      200,
     );
-    await post('/registered-models/create', {
-      name: 'MLflow trained',
-      tags: [{ key: 'mmt.model_family', value: 'qwen2' }],
-    });
-    await post('/model-versions/create', {
-      name: 'MLflow trained',
-      source: `models:/${loggedModelId}`,
-      model_id: loggedModelId,
-      run_id: runId,
-    });
-    expect(await executionHistory(fixture)).toEqual([
-      expect.objectContaining({ ruleId: rule.id, sourceRunId: runId, status: 'pending' }),
-    ]);
-
-    for (const status of ['FINISHED', 'RUNNING', 'FINISHED'])
-      await post('/runs/update', { run_id: runId, status });
+    await patchStatus('finished');
 
     expect(await executionHistory(fixture)).toEqual([
-      expect.objectContaining({ ruleId: rule.id, sourceRunId: runId, status: 'queued' }),
+      expect.objectContaining({ ruleId: rule.id, sourceRunId: run.id, status: 'queued' }),
     ]);
-    expect(await automaticRuns()).toEqual([expect.objectContaining({ parent_run_id: runId })]);
+    expect(await automaticRuns()).toEqual([expect.objectContaining({ parent_run_id: run.id })]);
   });
 
   it('7日を超えた保留と削除済みsource Runの保留は、並行するsweeperでも1回だけskipped(source_run_timeout)にする', async () => {

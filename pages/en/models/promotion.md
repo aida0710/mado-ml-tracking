@@ -150,7 +150,6 @@ You can restrict who may change aliases such as `production` by hand. Only Proje
 | admin only, passing decision required | Project admins, only with a passing decision |
 
 - If both a Project-wide and a model-specific protection exist, the stricter of each setting applies. A model setting cannot loosen the Project setting.
-- Protected aliases cannot be changed through the MLflow 3 compatible API (`set_registered_model_alias` and similar return `PERMISSION_DENIED`), because it cannot carry a reason or decision. Use the web UI or the native API.
 - Only Project admins can remove a protection that requires a passing decision.
 
 ## History

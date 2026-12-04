@@ -28,7 +28,6 @@ export interface ModelVersionRegistrar {
 // run_output_registrations.errorに保存する変わらないコード。画面がメッセージに対応付ける。
 type OutputRegistrationErrorCode =
   | 'model_not_found'
-  | 'model_deleted'
   | 'model_family_mismatch'
   | 'artifact_not_found'
   | 'invalid_version'
@@ -135,7 +134,6 @@ async function resolveModel(
     ? await findOrCreateOutputModel(connection, { projectId, ...settings.createModel })
     : await findOutputModelById(connection, { projectId, id: settings.modelId! });
   if (!model) throw new OutputRegistrationFailure('model_not_found');
-  if (model.deleted) throw new OutputRegistrationFailure('model_deleted');
   // Taskを保存したあとで、同じ名前の登録モデルが別のfamilyで作られていることがある。
   if (settings.createModel && model.family !== settings.createModel.family)
     throw new OutputRegistrationFailure('model_family_mismatch');

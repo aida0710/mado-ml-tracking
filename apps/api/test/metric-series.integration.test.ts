@@ -69,7 +69,7 @@ describe.skipIf(!testDatabaseUrl)('メトリクス系列の間引きとRunグル
       }),
     );
   }
-  /** SQLで点を記録する。MLflowの保存のしかたに合わせ、`value`は'NaN'や'Infinity'でもよい。 */
+  /** SQLで点を記録する。PostgreSQLのfloat8として、`value`は'NaN'や'Infinity'でもよい。 */
   async function insertPoints(
     runId: string,
     points: { name?: string; step: number; value: number | string; seconds?: number }[],
@@ -327,13 +327,9 @@ describe.skipIf(!testDatabaseUrl)('メトリクス系列の間引きとRunグル
     expect(searched[0]!.series).toEqual(groups[0]!.series);
   });
 
-  it('paramは記録値を優先して合成し、ExperimentはnameをlabelにしてRunを分ける', async () => {
-    const recorded = await createRun({ name: 'recorded', parameters: { lr: '0.1' } });
-    await harness.database.query(
-      `UPDATE runs SET recorded_parameters='{"lr":"0.01"}'::jsonb WHERE id=$1`,
-      [recorded.id],
-    );
-    const executed = await createRun({ name: 'executed', parameters: { lr: '0.001' } });
+  it('paramの値とExperimentでRunを分け、Experimentはnameをlabelにする', async () => {
+    const higherLr = await createRun({ name: 'higher lr', parameters: { lr: '0.01' } });
+    const lowerLr = await createRun({ name: 'lower lr', parameters: { lr: '0.001' } });
     const second = await entity<{ id: string }>(
       await request(harness.app, `${fixture.basePath}/experiments`, {
         method: 'POST',
@@ -342,20 +338,20 @@ describe.skipIf(!testDatabaseUrl)('メトリクス系列の間引きとRunグル
       }),
     );
     const ablation = await createRun({ name: 'ablation' }, second.id);
-    for (const run of [recorded, executed, ablation])
+    for (const run of [higherLr, lowerLr, ablation])
       await insertPoints(run.id, [{ step: 0, value: 1 }]);
-    const runIds = [recorded.id, executed.id, ablation.id];
+    const runIds = [higherLr.id, lowerLr.id, ablation.id];
 
     const byParam = await readGroups({ runIds, groupBy: { kind: 'param', key: 'lr' } });
     expect(byParam.map((group) => [group.groupKey, group.runIds])).toEqual([
-      ['0.001', [executed.id]],
-      ['0.01', [recorded.id]],
+      ['0.001', [lowerLr.id]],
+      ['0.01', [higherLr.id]],
       ['(none)', [ablation.id]],
     ]);
     const byExperiment = await readGroups({ runIds, groupBy: { kind: 'experiment' } });
     expect(byExperiment.map((group) => [group.groupKey, group.label, group.runIds])).toEqual([
       [second.id, 'Ablation', [ablation.id]],
-      [fixture.experiment.id, 'Test Experiment', [recorded.id, executed.id]],
+      [fixture.experiment.id, 'Test Experiment', [higherLr.id, lowerLr.id]],
     ]);
   });
 

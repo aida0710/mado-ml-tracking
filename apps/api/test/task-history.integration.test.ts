@@ -137,18 +137,10 @@ describe.skipIf(!testDatabaseUrl)('Task履歴の上限付きcursor（独立Postg
     const runIds = await insertHistoryRuns(harness, { fixture, count: 3 });
     const first = await historyPage(harness, { fixture, limit: 1 });
     expect(first.nextCursor).toBe(runIds[0]);
-    await entity(
-      await request(
-        harness.app,
-        `/api/mlflow/projects/${fixture.project.id}/api/2.0/mlflow/runs/delete`,
-        {
-          method: 'POST',
-          cookie: fixture.editor.cookie,
-          body: { run_id: first.nextCursor },
-        },
-      ),
-      200,
-    );
+    // 消したMLflow互換APIで削除したRun。
+    await harness.database.query("UPDATE runs SET lifecycle_stage='deleted' WHERE id=$1", [
+      first.nextCursor,
+    ]);
     const second = await historyPage(harness, { fixture, limit: 1, cursor: first.nextCursor! });
     expect(second.items.map((run) => run.id)).toEqual([runIds[1]]);
     expect(second.nextCursor).toBe(runIds[1]);
