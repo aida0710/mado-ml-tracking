@@ -58,7 +58,8 @@ function MetricSummaryTable({
           key: 'baseline',
           priority: 'primary',
           header: modelsTextTemplates.baselineValue(baselineLabel),
-          className: 'mono',
+          // 見出しに基準の名前が入って長いので、見出しを折り返して値の幅に合わせる。
+          className: 'mono evaluation-baseline-column',
           render: (row) => runLink(row.baseline),
         },
         {
@@ -86,8 +87,10 @@ function MetricSummaryTable({
           key: 'metric',
           priority: 'primary',
           header: text.metricName,
-          className: 'break-word',
-          render: (row) => row.metric,
+          // どこでも折れる指定だと狭い画面で「evaluation.d / uration」のように語の途中で折れる。
+          // 区切りの直後で折り、区切りの無い長い名前だけを語の途中で折る。
+          className: 'evaluation-metric-name',
+          render: (row) => <MetricNameWithBreaks name={row.metric} />,
         },
         {
           key: 'latest',
