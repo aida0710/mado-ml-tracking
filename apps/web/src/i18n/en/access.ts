@@ -22,7 +22,6 @@ export const accessText = {
   auditResource: 'Resource',
   auditDetails: 'Details',
   auditEmpty: 'No audit events yet',
-  auditLoadMore: 'Load more',
   auditActorToken: 'API token',
   auditActorSystem: 'System',
   auditOutcomeSuccess: 'Success',

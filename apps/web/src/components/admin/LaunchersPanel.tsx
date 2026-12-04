@@ -3,6 +3,7 @@ import { Plus, RefreshCw } from 'lucide-react';
 import type { Launcher, LauncherCreated } from '@mmt/contracts';
 import { launchersApi } from '../../api/launchers';
 import { useQuery } from '../../hooks/useQuery';
+import { documentationUrl, LAUNCHER_SETUP_DOCUMENT } from '../../lib/documentationLinks';
 import { getFieldValue } from '../../lib/formValues';
 import { ConfirmDialog } from '../ConfirmDialog';
 import { FormDialog } from '../FormDialog';
@@ -49,7 +50,12 @@ export function LaunchersPanel() {
           </>
         }
       />
-      <p className="muted">{text.launchersDescription}</p>
+      <p className="muted">
+        {text.launchersDescription}{' '}
+        <a href={documentationUrl(LAUNCHER_SETUP_DOCUMENT)} target="_blank" rel="noreferrer">
+          {text.launcherSetupGuide}
+        </a>
+      </p>
       <Resource query={launchers}>
         {(items) => (
           <LaunchersTable

@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, type ReactNode } from 'react';
 import { PlugZap } from 'lucide-react';
 import type {
   ComputeTarget,
@@ -12,6 +12,7 @@ import { useTargetCheck } from '../hooks/useTargetCheck';
 import { CheckboxList } from './CheckboxList';
 import { ResponsiveTable } from './ResponsiveTable';
 import { ErrorNotice, Resource } from './Feedback';
+import { DetailsList } from './JsonDetails';
 import { StatusBadge } from './StatusBadge';
 import { TargetCheckItemsTable } from './TargetCheckItemsTable';
 import { formatBytes, formatDate } from '../lib/format';
@@ -85,6 +86,21 @@ export function TargetCheckPanel({
   );
 }
 
+/** 確認の状態と、確かめたworkerとマシン。分かっている項目だけを、項目名と値の組で並べる。 */
+function targetCheckSummary(check: TargetCheck): Array<[string, ReactNode]> {
+  const entries: Array<[string, ReactNode]> = [
+    [text.status, <StatusBadge status={check.status} />],
+    [text.targetCheckRequestedAt, formatDate(check.createdAt)],
+  ];
+  if (check.finishedAt) entries.push([text.targetCheckFinishedAt, formatDate(check.finishedAt)]);
+  if (check.workerId)
+    entries.push([text.targetCheckWorker, <span className="mono">{check.workerId}</span>]);
+  if (check.result) entries.push([text.hostFacts, formatCheckedHost(check.result.host)]);
+  if (check.result?.workDirectoryFreeBytes != null)
+    entries.push([text.targetCheckFreeSpace, formatBytes(check.result.workDirectoryFreeBytes)]);
+  return entries;
+}
+
 function TargetCheckDetails({
   check,
   target,
@@ -98,38 +114,7 @@ function TargetCheckDetails({
   const candidates = detectedCandidates(check);
   return (
     <>
-      <dl className="details-list">
-        <dt>{text.status}</dt>
-        <dd>
-          <StatusBadge status={check.status} />
-        </dd>
-        <dt>{text.targetCheckRequestedAt}</dt>
-        <dd>{formatDate(check.createdAt)}</dd>
-        {check.finishedAt && (
-          <>
-            <dt>{text.targetCheckFinishedAt}</dt>
-            <dd>{formatDate(check.finishedAt)}</dd>
-          </>
-        )}
-        {check.workerId && (
-          <>
-            <dt>{text.targetCheckWorker}</dt>
-            <dd className="mono">{check.workerId}</dd>
-          </>
-        )}
-        {check.result && (
-          <>
-            <dt>{text.hostFacts}</dt>
-            <dd>{formatCheckedHost(check.result.host)}</dd>
-          </>
-        )}
-        {check.result?.workDirectoryFreeBytes != null && (
-          <>
-            <dt>{text.targetCheckFreeSpace}</dt>
-            <dd>{formatBytes(check.result.workDirectoryFreeBytes)}</dd>
-          </>
-        )}
-      </dl>
+      <DetailsList entries={targetCheckSummary(check)} />
       {isCheckInProgress(check) && <p className="notice">{text.targetCheckWaiting}</p>}
       {check.failureReason === 'no_worker' && (
         <p className="notice error">{text.targetCheckNoWorker}</p>

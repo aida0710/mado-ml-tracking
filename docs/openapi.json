@@ -1583,6 +1583,34 @@
             }
           },
           {
+            "name": "actor",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 200
+            }
+          },
+          {
+            "name": "occurredFrom",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "date-time"
+            }
+          },
+          {
+            "name": "occurredTo",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "date-time"
+            }
+          },
+          {
             "name": "hideSignIns",
             "in": "query",
             "required": false,
@@ -1761,6 +1789,34 @@
               "type": "string",
               "minLength": 1,
               "maxLength": 200
+            }
+          },
+          {
+            "name": "actor",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 200
+            }
+          },
+          {
+            "name": "occurredFrom",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "date-time"
+            }
+          },
+          {
+            "name": "occurredTo",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "date-time"
             }
           },
           {
@@ -58846,6 +58902,12 @@
               "null"
             ]
           },
+          "resourceName": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
           "projectId": {
             "anyOf": [
               {
@@ -58865,6 +58927,15 @@
           },
           "details": {
             "$ref": "#/components/schemas/JsonObject"
+          },
+          "detailNames": {
+            "type": "object",
+            "propertyNames": {
+              "type": "string"
+            },
+            "additionalProperties": {
+              "type": "string"
+            }
           },
           "ipAddress": {
             "type": [
@@ -58890,9 +58961,11 @@
           "outcome",
           "resourceType",
           "resourceId",
+          "resourceName",
           "projectId",
           "projectName",
           "details",
+          "detailNames",
           "ipAddress",
           "userAgent"
         ],

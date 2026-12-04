@@ -85,6 +85,21 @@ describe('ResponsiveTable', () => {
     expect(markup.match(/<tr class="selected">/g)).toHaveLength(rows.length);
   });
 
+  it('isRowClickable が偽を返す行には、押せる行の class を付けない', () => {
+    const markup = renderToStaticMarkup(
+      <ResponsiveTableView
+        columns={columns}
+        rows={rows}
+        rowKey={(row) => row.id}
+        isNarrow={false}
+        onRowClick={() => undefined}
+        isRowClickable={(row) => row.id === 'm1'}
+      />,
+    );
+    expect(markup.match(/<tr class="clickable-row">/g)).toHaveLength(1);
+    expect(markup.indexOf('class="clickable-row"')).toBeLessThan(markup.indexOf('asr-large'));
+  });
+
   it('行が無いときは表の代わりに空の案内を出す', () => {
     const markup = renderToStaticMarkup(
       <ResponsiveTableView

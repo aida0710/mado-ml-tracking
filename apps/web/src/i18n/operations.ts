@@ -14,7 +14,7 @@ export const operationsText = localized({
 
 export const operationsTextTemplates = localized({
   operationsAlertCount: (count: number) => `運用アラート ${count}件`,
-  // ベルは1回の要求で返る上限の件数を受け取ったので、未解決のものがほかにもありうる。
+  // 1回の要求で返る上限の件数を受け取ったので、未解決のものがほかにもありうる。
   operationsAlertCountAtLeast: (count: number) => `運用アラート ${count}件以上`,
   operationsAlertBadgeAtLeast: (count: number) => `${count}+`,
 }, english.operationsTextTemplates);

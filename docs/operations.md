@@ -368,7 +368,7 @@ mado-tracking-worker status --worker-id gpu-host-1     # unit状態、worker loc
 journalctl --user -u mado-tracking-worker@gpu-host-1 -f
 ```
 
-doctorは、env fileとstate directoryのmode、APIへの到達（`/healthz`）、tokenのscope（`GET /api/auth/token`。Job tokenは不可）、`~/.ssh`・秘密鍵（group/otherの権限なし）・known_hosts（group/other書き込み不可）を確かめる。errorがあれば終了コード1。Compute画面の「Workers」にバージョンとホスト名が出ることも確認する。
+doctorは、env fileとstate directoryのmode、APIへの到達（`/healthz`）、tokenのscope（`GET /api/auth/token`。Job tokenは不可）、`~/.ssh`・秘密鍵（group/otherの権限なし）・known_hosts（group/other書き込み不可）を確かめる。errorがあれば終了コード1。プロジェクトの「使えるコンピュータ」の画面の「Workers」にバージョンとホスト名が出ることも確認する。
 
 ### 4. 更新する
 
@@ -471,7 +471,7 @@ MMT_SMTP_FROM=mado ML Tracking <mmt@example.com>
 
 ## 運用監視（heartbeat途絶・worker停止）
 
-API serverは30秒ごとに次を確かめ、見つけたらProjectの「運用アラート」（ヘッダのベル）に出し、通知ruleで選んだ通知先へ送ります。複数のAPI processを動かしても判定は1つだけが行います。
+API serverは30秒ごとに次を確かめ、見つけたらProjectの「運用アラート」（上部バーの警告の三角のアイコン）に出し、通知ruleで選んだ通知先へ送ります。複数のAPI processを動かしても判定は1つだけが行います。
 
 | 種別 | 条件 | 閉じる条件 |
 |---|---|---|

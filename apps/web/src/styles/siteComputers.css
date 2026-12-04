@@ -78,3 +78,26 @@
     max-height: 360px;
   }
 }
+/* 全体設定 → コンピュータの一覧の行。種類・所有者・公開範囲は名前の下に小さく添え、
+   スマートフォンで行を開かなくても見えるようにする。 */
+.computer-row-name {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 4px;
+}
+.computer-row-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 10px;
+  color: var(--muted);
+  font-size: var(--font-size-xs);
+}
+.computer-row-usable {
+  white-space: nowrap;
+}
+/* 横に開いた詳細の見出し。狭い幅では名前の下に操作を折り返す。 */
+.computer-details-heading {
+  flex-wrap: wrap;
+}

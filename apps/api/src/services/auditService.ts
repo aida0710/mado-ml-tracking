@@ -6,10 +6,12 @@ import {
   type AuditEventQuery,
   type ProjectAuditEventQuery,
 } from '../domain/auditValidation.js';
+import { collectAuditReferenceIds, withAuditReferenceNames } from '../domain/auditReferences.js';
 import { DomainError, notFound } from '../domain/errors.js';
 import type { RequestMetadata } from '../http/requestMetadata.js';
 import {
   auditCursorExists,
+  findAuditReferenceNames,
   listAuditEvents,
   writeAuditEvent,
   type AuditEventFilter,
@@ -90,7 +92,15 @@ export class AuditService {
       notFound('audit event cursor');
     // 件数のクエリを使わずに次のページの有無を知るため、1行多く取る。
     const events = await listAuditEvents(this.database, { ...filter, limit: filter.limit + 1 });
-    const items = events.slice(0, filter.limit);
-    return { items, nextCursor: events.length > filter.limit ? items.at(-1)!.id : null };
+    const pageEvents = events.slice(0, filter.limit);
+    const names = await findAuditReferenceNames(
+      this.database,
+      collectAuditReferenceIds(pageEvents),
+      { projectId: filter.projectId },
+    );
+    return {
+      items: pageEvents.map((event) => withAuditReferenceNames(event, names)),
+      nextCursor: events.length > filter.limit ? pageEvents.at(-1)!.id : null,
+    };
   }
 }

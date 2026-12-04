@@ -15,7 +15,7 @@ function alert(id: string, projectId: string): OperationsAlert {
   };
 }
 
-describe('ベルの運用アラートの並び', () => {
+describe('上部バーの運用アラートの並び', () => {
   it('開いているプロジェクトのアラートを先に、ほかは新しい順のまま後ろに並べる', () => {
     const alerts = [alert('a', 'other'), alert('b', 'open'), alert('c', 'other'), alert('d', 'open')];
     expect(orderAlertsForProject(alerts, 'open').map((item) => item.id)).toEqual([

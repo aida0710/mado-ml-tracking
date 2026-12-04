@@ -305,7 +305,8 @@ const slurm = api.state.targets.find((target) => target.name === 'Slurm cluster'
 
 console.log('Site computers: the new site shows its job shell, shared key and login checks');
 const details = page.getByTestId('site-computer-details');
-await details.getByRole('heading', { name: 'Slurm cluster' }).waitFor();
+// 名前は、横に開いた詳細の見出しにある（siteの詳細の外）。
+await page.getByRole('heading', { name: 'Slurm cluster', level: 2 }).waitFor();
 await details.getByText('バージョン1を表示しています').waitFor();
 await details.getByText('自分の設定はありません', { exact: false }).waitFor();
 // siteと一緒に要求した鍵は、ランチャーが作ると（次のポーリングで）表示される。
@@ -365,7 +366,7 @@ await computerRow('Alice PC').getByText('Private').waitFor();
 
 console.log('Site computers: its owner waits with --watch, takes everyone\'s Jobs with --all');
 const pcDetails = page.getByTestId('site-computer-details');
-await pcDetails.getByRole('heading', { name: 'Alice PC' }).waitFor();
+await page.getByRole('heading', { name: 'Alice PC', level: 2 }).waitFor();
 await pcDetails.getByText(`mado-tracking submit --site ${pc.id} --watch`, { exact: true }).waitFor();
 await pcDetails.getByText(`mado-tracking submit --site ${pc.id} --watch --all`, { exact: true }).waitFor();
 assert.equal(await pcDetails.getByLabel('あなたのアカウント名').count(), 0);
@@ -384,6 +385,8 @@ await personalList.getByText('GROUP=lab').waitFor();
 await screenshot('site-computers-owned-pc');
 
 console.log('Site computers: the owner opens the PC to everyone; the edit PATCHes its visibility');
+// 編集は、一覧で選んで横に開いた詳細の見出しにある。
+await page.getByTestId(`target-details-${pc.id}`).click();
 await page.getByTestId(`target-edit-${pc.id}`).click();
 assert.equal(await dialog().getByLabel('Executor').count(), 0);
 await visibilityChoice('Public').check();
@@ -417,6 +420,8 @@ console.log("Site computers: a global administrator manages someone else's priva
 api.state.user.isAdmin = true;
 await page.goto(computersPage);
 await computerRow('Bob PC').getByText('使えない').waitFor();
+// 編集は、一覧で選んで横に開いた詳細の見出しにある。
+await page.getByTestId(`target-details-${bobPc.id}`).click();
 await page.getByTestId(`target-edit-${bobPc.id}`).click();
 assert.equal(await visibilityChoice('Private').isChecked(), true);
 await dialog().getByRole('button', { name: 'キャンセル', exact: true }).click();
@@ -522,6 +527,8 @@ await page.getByRole('row').filter({ hasText: 'main' }).getByText('失効', { ex
 assert.equal(await page.getByRole('button', { name: 'tokenを作り直す', exact: true }).count(), 0);
 await page.goto(computersPage);
 await computerRow('Slurm cluster').getByText('ランチャーは失効').waitFor();
+// 編集は、一覧で選んで横に開いた詳細の見出しにある。
+await page.getByTestId(`target-details-${slurm.id}`).click();
 await page.getByTestId(`target-edit-${slurm.id}`).click();
 const launcherSelect = dialog().getByLabel('ランチャー');
 assert.equal(await launcherSelect.inputValue(), mainLauncher.id);

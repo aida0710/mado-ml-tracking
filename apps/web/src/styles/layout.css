@@ -179,6 +179,16 @@
 .sidebar-project .project-switcher-trigger[aria-expanded='true'] {
   background: var(--header-control-hover);
 }
+/* サイドバーの幅（既定192px）では、日本語の名前が10文字ほどで切れる。2行まで折り返して見分けやすく
+   し、それでも収まらない分だけを省略する（全文はボタンのツールチップ）。 */
+.sidebar-project .project-switcher-value {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
 /* サイドバーのフォーカスの印は上部バーの青緑で、ドロップダウンのページの地の上では薄すぎる。 */
 .project-switcher-popover :focus-visible {
   outline-color: var(--accent);

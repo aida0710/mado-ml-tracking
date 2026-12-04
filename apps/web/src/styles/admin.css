@@ -26,9 +26,29 @@
 }
 .settings-stack .access-actions .button,
 .settings-stack .member-sources li,
-.settings-stack /* 監査ログの名前は1行に収め、折り返しは対象と詳細の列で受け持つ。 */
+.settings-stack /* 監査ログの名前は1行に収め、折り返しは対象の列で受け持つ。 */
 .audit-label {
   white-space: nowrap;
+}
+/* 監査ログの対象。種類を小さく上に添え、名前は長くても列の中で折り返す。 */
+.audit-resource {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.audit-resource-type {
+  color: var(--muted);
+  font-size: var(--font-size-xs);
+}
+/* 期間の日付は帯の選択欄と同じく、枠を持たせず地になじませる。 */
+.audit-period input[type='date'] {
+  padding: 4px;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font-size: var(--font-size-sm);
 }
 .member-name {
   white-space: nowrap;
@@ -44,9 +64,6 @@
 }
 .member-name .user-status {
   font-size: var(--font-size-xs);
-}
-.plugin-section {
-  max-width: 960px;
 }
 .plugin-actions {
   flex-wrap: wrap;
@@ -121,15 +138,16 @@
   align-items: center;
   gap: 4px;
   color: var(--muted);
+  white-space: nowrap;
 }
+/* 行ごとにボタンの数が違っても、［接続テスト］がどの行でも同じ位置に来るよう左から並べる。 */
 .storage-row-actions {
   display: inline-flex;
-  flex-wrap: wrap;
+  flex-wrap: nowrap;
   gap: 6px;
-  justify-content: flex-end;
 }
 .storage-actions {
-  text-align: right;
+  white-space: nowrap;
 }
 .storage-test-result {
   border-top: 1px solid var(--border);
@@ -261,11 +279,12 @@
   user-select: all;
   overflow-wrap: anywhere;
 }
+/* 全体設定・全体管理の画面は、どれも本文を見出しの右端（更新のボタン）まで使い、画面ごとに幅を
+   変えない。入力欄だけは長くなりすぎないよう、フォームの幅で止める。 */
 .account-page {
   display: flex;
   flex-direction: column;
   gap: 28px;
-  max-width: 960px;
 }
 .account-section {
   border-top: 1px solid var(--border);

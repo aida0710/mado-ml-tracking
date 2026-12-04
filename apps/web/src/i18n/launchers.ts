@@ -4,9 +4,12 @@ import { localized } from './localized';
 export const launchersText = localized({
   launchers: 'ランチャー',
   launchersDescription:
-    'ランチャーは、自動投入のコンピュータへSSHで入ってJobを投入します。ランチャーごとにtokenを1本発行し、ランチャーのホストのtoken_fileに置きます。コンピュータ・鍵・job shellの設定は、ランチャーがWebから読みます。',
+    'ランチャーは、自動投入のコンピュータへSSHで入ってJobを投入する常駐のプログラムです。ランチャーごとにtokenを発行し、ランチャーのホストに置きます。担当するコンピュータ・鍵・job shellは、ランチャーがこのアプリから読みます。',
+  launcherSetupGuide: 'ランチャーの導入手順（ドキュメント）',
   newLauncher: 'ランチャーを登録',
   noLaunchers: 'ランチャーはまだ登録されていません。',
+  launchersEmptyNextStep:
+    '自動投入のコンピュータへSSHで入れるホストを用意し、［ランチャーを登録］で発行したtokenとlauncher.tomlでランチャーを起動してください。',
   launcherActive: '有効',
   launcherRevoked: '失効',
   launcherLastSeen: '最後の応答',

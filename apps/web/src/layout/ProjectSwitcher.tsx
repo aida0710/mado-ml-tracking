@@ -149,6 +149,8 @@ export function ProjectSwitcher({
         aria-expanded={isOpen}
         aria-controls={isOpen ? listboxId : undefined}
         aria-labelledby={`${labelId} ${valueId}`}
+        // 狭い幅では名前が省略されるので、全文をツールチップで読めるようにする。
+        title={project?.name}
         onClick={() => (isOpen ? close() : open())}
         onKeyDown={(event) => {
           if (!isOpen && (event.key === 'ArrowDown' || event.key === 'ArrowUp')) {

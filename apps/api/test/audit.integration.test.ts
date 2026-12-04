@@ -1,8 +1,18 @@
-import type { AuditEvent, AuditEventPage, Project, TokenSummary } from '@mmt/contracts';
+import type {
+  AuditEvent,
+  AuditEventPage,
+  ComputeTargetDetails,
+  LauncherCreated,
+  Project,
+  TokenSummary,
+} from '@mmt/contracts';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
+import { randomUUID } from 'node:crypto';
 import { hashSecret } from '../src/auth/secrets.js';
+import { writeAuditEvent } from '../src/repositories/auditRepository.js';
 import { projectFixture } from './fixtures.js';
 import { createHarness, entity, request, testDatabaseUrl, type Harness } from './harness.js';
+import { siteTargetInput, TEST_JOB_SHELL } from './siteFixtures.js';
 
 describe.skipIf(!testDatabaseUrl)('監査ログの記録と参照（独立PostgreSQL）', () => {
   let harness: Harness;
@@ -427,5 +437,141 @@ describe.skipIf(!testDatabaseUrl)('監査ログの記録と参照（独立Postgr
         })
       ).status,
     ).toBe(404);
+  });
+
+  async function listedPage(path: string): Promise<AuditEventPage> {
+    return entity<AuditEventPage>(
+      await request(harness.app, path, { cookie: fixture.administrator.cookie }),
+      200,
+    );
+  }
+
+  it('actorで、操作者の名前・メールアドレスの一部に当たるものだけに絞る（大文字と小文字を区別しない）', async () => {
+    await createOtherProject();
+    const byOutsider = await listedPage('/api/audit-events?limit=200&actor=OUTSIDER');
+    expect(byOutsider.items.map((event) => event.action)).toContain('project.create');
+    expect(byOutsider.items.every((event) => event.actorUserId === fixture.outsider.userId)).toBe(
+      true,
+    );
+    // `%`と`_`は文字どおりに探す。名前に`%`を含むユーザーはいない。
+    expect((await listedPage('/api/audit-events?limit=200&actor=%25')).items).toEqual([]);
+    expect((await listedPage('/api/audit-events?limit=200&actor=_')).items).toEqual([]);
+    const inProject = await listedPage(`${fixture.basePath}/audit-events?limit=200&actor=outsider`);
+    expect(inProject.items).toEqual([]);
+  });
+
+  it('occurredFromは含み、occurredToは含まない期間で絞り、形の違う時刻は422にする', async () => {
+    const all = (await listedPage('/api/audit-events?limit=200')).items;
+    expect(all.length).toBeGreaterThan(2);
+    const boundary = all[Math.floor(all.length / 2)]!.occurredAt;
+    const query = (name: string, value: string) => `${name}=${encodeURIComponent(value)}`;
+    const from = (
+      await listedPage(`/api/audit-events?limit=200&${query('occurredFrom', boundary)}`)
+    ).items;
+    const before = (
+      await listedPage(`/api/audit-events?limit=200&${query('occurredTo', boundary)}`)
+    ).items;
+    expect(from.length).toBeGreaterThan(0);
+    expect(from.every((event) => event.occurredAt >= boundary)).toBe(true);
+    expect(before.every((event) => event.occurredAt < boundary)).toBe(true);
+    expect(from.length + before.length).toBe(all.length);
+    const later = new Date(Date.parse(boundary) + 60_000).toISOString();
+    expect(
+      (await listedPage(`/api/audit-events?${query('occurredFrom', later)}`)).items,
+    ).toEqual([]);
+    for (const invalid of ['occurredFrom=2026-01-01', 'occurredTo=yesterday'])
+      expect(
+        (
+          await request(harness.app, `${fixture.basePath}/audit-events?${invalid}`, {
+            cookie: fixture.administrator.cookie,
+          })
+        ).status,
+      ).toBe(422);
+  });
+
+  it('対象とdetailsのIDに今の名前を付け、Projectの一覧ではほかのProjectの名前を出さない', async () => {
+    const { item: token } = await mintToken(fixture.administrator.cookie, {
+      name: 'Nightly import',
+      projectId: fixture.project.id,
+      scopes: ['read'],
+    });
+    const [tokenEvent] = await storedEvents('token.create');
+    expect(tokenEvent).toMatchObject({ resourceId: token.id, resourceName: 'Nightly import' });
+    const viewerName = (
+      await harness.database.query('SELECT display_name FROM users WHERE id=$1', [
+        fixture.viewer.userId,
+      ])
+    ).rows[0].display_name as string;
+    const memberEvent = (await storedEvents('project.member.set')).find(
+      (event) => event.resourceId === fixture.viewer.userId,
+    );
+    expect(memberEvent).toMatchObject({
+      resourceName: viewerName,
+      detailNames: { [fixture.viewer.userId]: viewerName },
+    });
+
+    const other = await createOtherProject();
+    const missingId = randomUUID();
+    await writeAuditEvent(harness.database, {
+      actorType: 'system',
+      action: 'test.references',
+      outcome: 'success',
+      resourceType: 'experiment',
+      resourceId: fixture.experiment.id,
+      projectId: fixture.project.id,
+      details: {
+        nested: { experimentId: fixture.experiment.id },
+        otherProjectId: other.id,
+        missingId,
+      },
+    });
+    const [projectEvent] = (
+      await listedPage(`${fixture.basePath}/audit-events?action=test.references`)
+    ).items;
+    expect(projectEvent).toMatchObject({
+      resourceName: 'Test Experiment',
+      detailNames: { [fixture.experiment.id]: 'Test Experiment' },
+    });
+    expect(projectEvent!.detailNames).not.toHaveProperty(other.id);
+    expect(projectEvent!.detailNames).not.toHaveProperty(missingId);
+    const [globalEvent] = await storedEvents('test.references');
+    expect(globalEvent!.detailNames).toMatchObject({ [other.id]: 'Other Project' });
+    expect(globalEvent!.detailNames).not.toHaveProperty(missingId);
+  });
+
+  it('ランチャーの名前は全体のログでだけ付け、コンピュータの名前はProjectのログにも付ける', async () => {
+    const { launcher } = await entity<LauncherCreated>(
+      await request(harness.app, '/api/launchers', {
+        method: 'POST',
+        cookie: fixture.administrator.cookie,
+        body: { name: 'launcher-1' },
+      }),
+    );
+    const computer = await entity<ComputeTargetDetails>(
+      await request(harness.app, '/api/targets', {
+        method: 'POST',
+        cookie: fixture.administrator.cookie,
+        body: {
+          ...siteTargetInput({ name: 'Admin PC', submissionMode: 'manual', runtimeKinds: ['docker'] }),
+          site: { workDirectory: '/home/admin/mmt', gpuAssignment: 'lease' },
+          jobShell: TEST_JOB_SHELL,
+        },
+      }),
+    );
+    await writeAuditEvent(harness.database, {
+      actorType: 'system',
+      action: 'test.shared_references',
+      outcome: 'success',
+      resourceType: 'compute_target',
+      resourceId: computer.id,
+      projectId: fixture.project.id,
+      details: { launcherId: launcher.id },
+    });
+    const [projectEvent] = (
+      await listedPage(`${fixture.basePath}/audit-events?action=test.shared_references`)
+    ).items;
+    expect(projectEvent).toMatchObject({ resourceName: 'Admin PC', detailNames: {} });
+    const [globalEvent] = await storedEvents('test.shared_references');
+    expect(globalEvent!.detailNames).toEqual({ [launcher.id]: 'launcher-1' });
   });
 });
