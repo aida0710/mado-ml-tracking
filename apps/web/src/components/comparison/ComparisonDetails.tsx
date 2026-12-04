@@ -3,6 +3,7 @@ import type { RunComparison } from '@mmt/contracts';
 import { Empty } from '../Feedback';
 import { ListFilterBar, ListFilterCheckbox, ListFilterSelect } from '../ListFilters';
 import { buildComparisonTableRows, filterComparisonRows } from '../../lib/comparisonRows';
+import { useDatasetVersionRunNames } from '../../hooks/useDatasetVersionRunNames';
 import { ComparisonCharts } from './ComparisonCharts';
 import { ComparisonTable } from './ComparisonTable';
 import { useLocale } from '../../i18n/useLocale';
@@ -30,7 +31,13 @@ export function ComparisonDetails({
   useLocale();
   const chartsHeadingId = useId();
   const { runs, baselineRunId } = comparison;
-  const rows = filterComparisonRows(buildComparisonTableRows(comparison), onlyDifferences);
+  // 評価データセットが推論の出力（`run-<Run id>`のバージョン）なら、それを作ったRunの名前で呼ぶ。
+  // 作ったRunは比べているRunとは別なので、ここで読む。
+  const runNames = useDatasetVersionRunNames(
+    projectId,
+    comparison.datasetVersions.map((version) => version.version),
+  );
+  const rows = filterComparisonRows(buildComparisonTableRows(comparison, runNames), onlyDifferences);
   return (
     <>
       <ListFilterBar label={text.comparisonFilters}>

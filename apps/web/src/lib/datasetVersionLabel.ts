@@ -5,7 +5,8 @@ import { shortRunId } from './format';
 /** Runのidからその名前を引く表。読んでいないRun・見えないRunは入っていない。 */
 export type RunNames = ReadonlyMap<string, string>;
 
-const NO_RUN_NAMES: RunNames = new Map();
+/** 名前を読んでいないとき。 */
+export const NO_RUN_NAMES: RunNames = new Map();
 
 export function runNamesOf(runs: readonly Pick<Run, 'id' | 'name'>[]): RunNames {
   return new Map(runs.map((run) => [run.id, run.name]));
@@ -34,12 +35,22 @@ export function displayDatasetVersionName(versionName: string, runNames: RunName
   });
 }
 
+type QualifiedVersion = Pick<DatasetVersion, 'namespace' | 'name' | 'version'>;
+
+const withDatasetName = (version: QualifiedVersion, versionName: string) =>
+  `${version.namespace}/${version.name} / ${versionName}`;
+
 /** データセットの名前を付けたバージョン名。選択欄で複数のデータセットのバージョンを並べるときの形。 */
-export function qualifiedDatasetVersionLabel(
-  version: Pick<DatasetVersion, 'namespace' | 'name' | 'version'>,
-  runNames: RunNames = NO_RUN_NAMES,
-): string {
-  return `${version.namespace}/${version.name} / ${displayDatasetVersionName(version.version, runNames)}`;
+export function qualifiedDatasetVersionLabel(version: QualifiedVersion, runNames: RunNames = NO_RUN_NAMES): string {
+  return withDatasetName(version, displayDatasetVersionName(version.version, runNames));
+}
+
+/**
+ * `qualifiedDatasetVersionLabel`と同じ形で、バージョン名を保存したままにしたもの。来歴の図のように、
+ * 項目を組み立ててから図に無いRunの名前を読み、あとで`displayDatasetVersionName`をかける所が使う。
+ */
+export function storedQualifiedDatasetVersionName(version: QualifiedVersion): string {
+  return withDatasetName(version, version.version);
 }
 
 /**

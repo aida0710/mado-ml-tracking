@@ -3,8 +3,9 @@ import { trainingApi } from '../api/training';
 import { FormDialog } from '../components/FormDialog';
 import { QueryDialog } from '../components/QueryDialog';
 import { useProjectDatasetVersions } from '../hooks/useProjectDatasetVersions';
+import { useQualifiedDatasetVersionLabel } from '../hooks/useQualifiedDatasetVersionLabel';
 import { getFieldValue, getSelectedValues } from '../lib/formValues';
-import { qualifiedDatasetVersionLabel } from '../lib/datasetVersionLabel';
+import { useLocale } from '../i18n/useLocale';
 import { trainingText } from '../i18n/training';
 
 export function TrainingDataStageDialog({
@@ -20,7 +21,9 @@ export function TrainingDataStageDialog({
   onClose: () => void;
   onSaved: () => void;
 }) {
+  useLocale();
   const versions = useProjectDatasetVersions(run.projectId);
+  const choiceLabel = useQualifiedDatasetVersionLabel(run.projectId, versions.value);
   const previous = history.items.at(-1);
   const note = (values: Parameters<typeof getFieldValue>[0]) =>
     getFieldValue(values, 'note').trim();
@@ -48,7 +51,7 @@ export function TrainingDataStageDialog({
               defaultValue: previous?.inputDatasetVersionIds ?? history.initialDatasetVersionIds,
               options: choices.map((version) => ({
                 value: version.id,
-                label: qualifiedDatasetVersionLabel(version),
+                label: choiceLabel(version),
               })),
             },
             { name: 'note', label: trainingText.trainingDataNote, type: 'textarea' },

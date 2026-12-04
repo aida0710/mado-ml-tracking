@@ -6,6 +6,7 @@ import {
   qualifiedDatasetVersionLabel,
   runIdsInVersionNames,
   runNamesOf,
+  storedQualifiedDatasetVersionName,
 } from './datasetVersionLabel';
 
 const version = { id: 'v1', datasetId: 'corpus', namespace: 'speech', name: 'vowels', version: '1' } as DatasetVersion;
@@ -38,6 +39,12 @@ describe('データセットのバージョンの呼び方', () => {
     expect(
       qualifiedDatasetVersionLabel({ namespace: 'voice', name: '推論出力の音声', version: `run-${runId}` }, runNames),
     ).toBe('voice/推論出力の音声 / Run「登録時に推論: 1」');
+  });
+
+  it('保存したままの名前は、選択欄と同じ形でrun-<Run id>を縮めずに残す', () => {
+    const stored = storedQualifiedDatasetVersionName({ namespace: 'voice', name: '推論出力の音声', version: `run-${runId}` });
+    expect(stored).toBe(`voice/推論出力の音声 / run-${runId}`);
+    expect(displayDatasetVersionName(stored, runNames)).toBe('voice/推論出力の音声 / Run「登録時に推論: 1」');
   });
 
   it('文の中のrun-<Run id>からもRunのidを拾う', () => {

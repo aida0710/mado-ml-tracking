@@ -1,8 +1,6 @@
 import { runsByIds } from '../api/runsByIds';
-import { runIdsInVersionNames, runNamesOf, type RunNames } from '../lib/datasetVersionLabel';
+import { NO_RUN_NAMES, runIdsInVersionNames, runNamesOf, type RunNames } from '../lib/datasetVersionLabel';
 import { useQuery } from './useQuery';
-
-const NO_RUN_NAMES: RunNames = new Map();
 
 /**
  * `run-<Run id>`と名付けたバージョン名に入っているRunの名前。画面でそのRunの名前で呼ぶのに使う。
