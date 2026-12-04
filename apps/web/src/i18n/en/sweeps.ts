@@ -85,8 +85,6 @@ export const sweepsText = {
   sweepTrialObjective: 'Trial objective value',
   sweepTrialIndex: 'Trial',
   sweepObjectiveValue: 'Objective value',
-  sweepTrialRun: 'Run',
-  sweepTrialJob: 'Job',
   sweepSortByTrial: 'Trial order',
   sweepTrialsOrder: 'Trial order',
   sweepSortByObjective: 'Best objective first',
@@ -113,6 +111,7 @@ export const sweepsTextTemplates = {
   sweepGridTooMany: (count: number, limit: number) =>
     `Grid combinations are limited to ${limit} (requested: ${count}). Reduce values or use random or Bayesian search.`,
   sweepTrialRunName: (trialIndex: number) => `#${trialIndex}`,
+  sweepTrialOpenRun: (trialIndex: number) => `#${trialIndex}: open run`,
   sweepEarlyStoppedReason: (stopReason: string) => `Stopped: ${stopReason}`,
   sweepSeriesLimited: (shown: number, total: number) =>
     `Showing the ${shown} newest trials (total: ${total}).`,
