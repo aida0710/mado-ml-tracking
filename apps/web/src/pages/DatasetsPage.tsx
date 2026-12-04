@@ -14,6 +14,7 @@ import { FormDialog } from '../components/FormDialog';
 import { ConfirmDialog } from '../components/ConfirmDialog';
 import { DatasetVersionDialog, type DatasetVersionSource } from '../dialogs/DatasetVersionDialog';
 import { DatasetActionsMenu } from '../components/DatasetActionsMenu';
+import { DatasetVersionCreateMenu } from '../components/DatasetVersionCreateMenu';
 import { DatasetVersionDetail } from '../components/DatasetVersionDetail';
 import { DatasetVersionName } from '../components/DatasetVersionName';
 import { DatasetVersionTable } from '../components/DatasetVersionTable';
@@ -130,12 +131,7 @@ export function DatasetsPage() {
                   </h2>
                   {canEdit && (
                     <div className="section-heading-actions">
-                      <button className="button small" onClick={() => setDialog('folder')}>
-                        {text.datasetVersionFromFolder}
-                      </button>
-                      <button className="button small" onClick={() => setDialog('reference')}>
-                        {text.newVersion}
-                      </button>
+                      <DatasetVersionCreateMenu onChoose={setDialog} />
                       <DatasetActionsMenu
                         dataset={registry.selected}
                         onChanged={(updated) => {

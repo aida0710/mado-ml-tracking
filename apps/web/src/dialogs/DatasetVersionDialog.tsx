@@ -6,6 +6,7 @@ import { QueryDialog } from '../components/QueryDialog';
 import { DataCatalogUrlSuggestion } from '../components/DataCatalogUrlSuggestion';
 import { ErrorNotice } from '../components/Feedback';
 import { FormDialog } from '../components/FormDialog';
+import { DatasetDigestFromFile } from '../components/DatasetDigestFromFile';
 import { DatasetFolderVersionDialog } from './DatasetFolderVersionDialog';
 import { buildCatalogOptions, withEmptyOption } from '../lib/catalogOptions';
 import { datasetParentChoices } from '../lib/datasetParentChoices';
@@ -41,7 +42,7 @@ export function DatasetVersionDialog({
   const catalog = useExecutionCatalog(project.id);
   const dataCatalogQuery = useDataCatalogReference(project.id);
   const dataCatalog = dataCatalogQuery.reference;
-  const title = `${dataset.name} · ${source === 'folder' ? text.datasetVersionFromFolder : text.newVersion}`;
+  const title = `${dataset.name} · ${source === 'folder' ? text.datasetVersionFromFolder : text.datasetVersionFromUri}`;
   return (
     <QueryDialog title={title} onClose={onClose} query={catalog}>
       {(choices) => {
@@ -102,6 +103,7 @@ export function DatasetVersionDialog({
                 required: true,
                 placeholder: text.datasetVersionDigestPlaceholder,
                 hint: text.datasetVersionDigestHint,
+                notice: (values, onChange) => <DatasetDigestFromFile values={values} onChange={onChange} />,
               },
               {
                 name: 'parents',

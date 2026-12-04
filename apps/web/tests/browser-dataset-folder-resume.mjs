@@ -201,7 +201,8 @@ try {
   const dialog = page.getByRole('dialog');
   const openFolderDialog = async () => {
     await page.goto(datasetsUrl);
-    await page.getByRole('button', { name: 'フォルダから作る' }).click();
+    await page.getByRole('button', { name: 'バージョンを作成', exact: true }).click();
+    await page.getByRole('menuitem', { name: 'フォルダから作る', exact: true }).click();
     await dialog.waitFor();
   };
 
@@ -322,7 +323,8 @@ try {
   const editor = await devLogin(editorPage, 'editor@example.test', '検証editor');
   await api(`/projects/${project.id}/members/${editor.id}`, { method: 'put', body: { role: 'editor' } });
   await editorPage.goto(datasetsUrl);
-  await editorPage.getByRole('button', { name: 'フォルダから作る' }).click();
+  await editorPage.getByRole('button', { name: 'バージョンを作成', exact: true }).click();
+  await editorPage.getByRole('menuitem', { name: 'フォルダから作る', exact: true }).click();
   const editorRow = editorPage.getByRole('dialog').getByTestId('unfinished-folder-upload');
   await editorRow.getByText('保存済みのファイルを消せるのは Project admin です').waitFor();
   assert.equal(await editorRow.getByRole('button', { name: '破棄' }).count(), 0);

@@ -85,6 +85,7 @@ try {
     });
     await page.goto(`${projectBase}/datasets`);
     await page.getByRole('button', { name: 'バージョンを作成', exact: true }).click();
+    await page.getByRole('menuitem', { name: 'URIから作る', exact: true }).click();
     await openDialog.waitFor();
     await openDialog.getByRole('textbox', { name: /^バージョン/ }).fill('v-enter');
     await openDialog.getByRole('textbox', { name: /^URI/ }).fill('s3://bucket/enter/');

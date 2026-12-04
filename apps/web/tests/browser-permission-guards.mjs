@@ -339,6 +339,7 @@ try {
     const version = api.state.datasetVersions[0];
     await page.goto(`${base}/projects/${api.state.project.id}/datasets?id=${dataset.id}&version=${version.id}`);
     await page.getByRole('button', { name: 'バージョンを作成', exact: true }).click();
+    await page.getByRole('menuitem', { name: 'URIから作る', exact: true }).click();
     const create = page.getByRole('dialog');
     await create.getByText(/「sha256:」と64桁の小文字の16進数で書きます/).waitFor();
     await screenshot('11-dataset-version-digest-hint');

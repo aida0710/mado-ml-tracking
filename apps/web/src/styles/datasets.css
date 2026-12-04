@@ -1,4 +1,4 @@
-/* Datasetsの画面。選んだデータセットの見出しと、バージョンの表・詳細。 */
+/* Datasetsの画面。選んだデータセットの見出しと、バージョンの表・詳細・作成の入口。 */
 /* バージョンが多くても、選んだバージョンの詳細が表のすぐ下に見えるよう、表は約6行で止めて中を
    スクロールさせる。見出しの行は残す。 */
 .dataset-version-table .table-scroll {
@@ -30,6 +30,49 @@
   flex-wrap: wrap;
   align-items: center;
   gap: 6px 10px;
+}
+.dataset-version-create {
+  position: relative;
+  flex: none;
+}
+.dataset-version-create-popover {
+  top: calc(100% + 4px);
+  right: 0;
+  z-index: 20;
+  width: max-content;
+  max-width: min(22rem, 80vw);
+}
+/* 作り方ごとの1行の説明。名前の下に置く。 */
+.dataset-version-create-popover .menu-item {
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+}
+.dataset-version-create-hint {
+  color: var(--muted);
+  font-size: var(--font-size-sm);
+}
+.dataset-digest-from-file {
+  display: grid;
+  justify-items: start;
+  gap: 6px;
+  margin-top: 6px;
+}
+.dataset-digest-from-file p {
+  margin: 0;
+}
+.dataset-digest-progress {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 10px;
+  width: 100%;
+  font-size: var(--font-size-sm);
+}
+.dataset-digest-progress progress {
+  flex: 1 1 10rem;
+  height: 8px;
+  accent-color: var(--accent);
 }
 @media (width < 640px) {
   .datasets-page .section-heading {

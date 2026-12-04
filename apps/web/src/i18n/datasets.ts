@@ -5,6 +5,9 @@ import { localized } from './localized';
 
 export const datasetsText = localized({
   datasetVersionFromFolder: 'フォルダから作る',
+  datasetVersionFromFolderHint: 'ファイルをアップロードして、Artifactとして保存します。',
+  datasetVersionFromUri: 'URIから作る',
+  datasetVersionFromUriHint: 'S3などに置いたデータの場所を登録します。',
   datasetVersionOptional: 'バージョン（空なら自動採番）',
   datasetFolderHint:
     'フォルダを選ぶと、中のファイルをArtifactとしてアップロードし、全部の保存が終わったらバージョンを作ります。',
@@ -44,6 +47,8 @@ export const datasetsText = localized({
   datasetVersionDigestPlaceholder: 'sha256:0123…（64桁）',
   datasetVersionDigestHint:
     'データのSHA-256を「sha256:」と64桁の小文字の16進数で書きます。「sha256:」は省けるので、sha256sum data.tar の結果の64桁をそのまま貼っても構いません。https://のデータは実行前にこの値と照合します。',
+  datasetDigestFromFile: '手元のファイルから計算',
+  datasetDigestProgress: 'SHA-256の計算の進み具合',
   datasetActions: 'データセットの操作',
   datasetEditDescription: '説明を変更',
   datasetArchive: 'アーカイブ',
@@ -55,7 +60,7 @@ export const datasetsText = localized({
     'アーカイブ済みです。新しいRun・Task・自動実行ルール・フックの入力には選べません。今あるバージョンとRunはそのまま使えます。',
   datasetNoVersions: 'まだバージョンがありません。',
   datasetNoVersionsEditor:
-    'まだバージョンがありません。［フォルダから作る］でファイルをアップロードするか、［バージョンを作成］でS3などにあるデータのURIを登録してください。',
+    'まだバージョンがありません。［バージョンを作成］から、フォルダのファイルをアップロードするか、S3などにあるデータのURIを登録してください。',
   datasetVersionInputRuns: 'このバージョンを入力にしたRun',
   datasetVersionShowLineage: 'Lineageで見る',
   datasetVersionDelete: 'このバージョンを削除',
@@ -112,6 +117,9 @@ export const datasetsTextTemplates = localized({
   datasetArchivedDone: (name: string) =>
     `「${name}」をアーカイブしました。一覧には、開いている間と［アーカイブ済みも表示］を付けたときに出ます。`,
   datasetUnarchivedDone: (name: string) => `「${name}」のアーカイブを解除しました。`,
+  datasetDigestHashing: (fileName: string) => `「${fileName}」のSHA-256を計算しています`,
+  datasetDigestFilled: (fileName: string) => `「${fileName}」のSHA-256を入れました。`,
+  datasetDigestFailed: (fileName: string) => `「${fileName}」を読めませんでした。もう一度選んでください。`,
   // `run-<Run id>`と名付けたバージョンを、そのRunの名前で呼ぶ。
   datasetVersionOfRun: (runName: string) => `Run「${runName}」`,
   datasetVersionNoInputRuns: (version: string) => `バージョン「${version}」を入力にしたRunはまだありません。`,

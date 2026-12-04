@@ -15,6 +15,13 @@ describe('sha256OfFile', () => {
     expect(await sha256OfFile(new Blob([bytes]))).toBe(createHash('sha256').update(bytes).digest('hex'));
   });
 
+  it('切り分けて読むと、読み終えたバイト数を切れごとに知らせる', async () => {
+    vi.stubGlobal('crypto', {});
+    const progress: number[] = [];
+    await sha256OfFile(new Blob([randomBytes(16 * MIB + 5)]), undefined, (hashedBytes) => progress.push(hashedBytes));
+    expect(progress).toEqual([16 * MIB, 16 * MIB + 5]);
+  });
+
   it('取り消すと、読み終える前に止まる', async () => {
     vi.stubGlobal('crypto', {});
     const controller = new AbortController();

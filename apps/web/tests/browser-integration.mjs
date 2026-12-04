@@ -166,6 +166,7 @@ try {
   await fill('Namespace', 'verification');
   await submit();
   await page.getByRole('button', { name: 'バージョンを作成', exact: true }).click();
+  await page.getByRole('menuitem', { name: 'URIから作る', exact: true }).click();
   await fill('バージョン', 'v1');
   await fill('URI', `artifact://${pointsArtifact.id}`);
   await fill('Digest', `sha256:${pointsArtifact.sha256}`);
