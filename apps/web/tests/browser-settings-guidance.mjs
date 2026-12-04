@@ -146,7 +146,8 @@ try {
     });
     const channels = [
       channel('00000000-0000-4000-8000-00000000c001', 'ml-alerts'),
-      channel('00000000-0000-4000-8000-00000000c002', 'ops-alerts'),
+      // API serverに送信設定が無い。有効でも届かない。
+      channel('00000000-0000-4000-8000-00000000c002', 'ops-alerts', { configured: false }),
     ];
     const rule = {
       id: '00000000-0000-4000-8000-00000000c101',
@@ -192,6 +193,14 @@ try {
       { channelId: channels[1].id, eventTypes: ['run.failed', 'run.finished'], filter: {} },
     ]);
     await page.getByRole('button', { name: '「ops-alerts」への通知ルールを無効にする', exact: true }).waitFor();
+    // 有効でも送れない通知先と、それを使うルールは「有効」と出さない。
+    const notifications = page.locator('#settings-notifications');
+    const channelRow = notifications.getByRole('row').filter({ hasText: 'ops-alerts' }).first();
+    await channelRow.getByText('送信不可', { exact: true }).waitFor();
+    assert.equal(await channelRow.getByText('有効', { exact: true }).count(), 0);
+    const ruleTable = notifications.locator('table').filter({ hasText: '通知するイベント' });
+    await ruleTable.getByText('通知先に送信設定がありません', { exact: true }).waitFor();
+    await screenshot('03b-notification-unsendable');
     await context.close();
   }
 

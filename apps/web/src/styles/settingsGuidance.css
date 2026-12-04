@@ -10,6 +10,13 @@
 .admin-audit .audit-label {
   white-space: nowrap;
 }
+/* プロジェクト設定の通知ルールの状態。送信不可のときはバッジの下に理由を添える。 */
+.notification-state {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+}
 /* スマートフォンでは名前を再び折り返し、行のイベントを開くボタンを見えたままにする。 */
 @media (width < 900px) {
   .settings-stack .audit-label,

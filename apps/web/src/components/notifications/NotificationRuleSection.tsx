@@ -12,6 +12,7 @@ import type { FormField } from '../../types/form';
 import { ResponsiveTable } from '../ResponsiveTable';
 import { ErrorNotice, Resource } from '../Feedback';
 import { FormDialog } from '../FormDialog';
+import { NotificationRuleStateBadge } from './NotificationStateBadge';
 import { useLocale } from '../../i18n/useLocale';
 import { text, textTemplates } from '../../i18n/catalog';
 import {
@@ -92,7 +93,12 @@ export function NotificationRuleSection({ settings }: { settings: NotificationSe
                 key: 'enabled',
                 priority: 'primary',
                 header: text.status,
-                render: (rule) => (rule.enabled ? text.enabled : text.disabled),
+                render: (rule) => (
+                  <NotificationRuleStateBadge
+                    rule={rule}
+                    channel={channels?.find((channel) => channel.id === rule.channelId)}
+                  />
+                ),
               },
               {
                 key: 'actions',

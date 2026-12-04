@@ -17,6 +17,7 @@ import type { FieldSuggestions, FormField, FormValues } from '../../types/form';
 import { ResponsiveTable } from '../ResponsiveTable';
 import { ErrorNotice, Resource } from '../Feedback';
 import { FormDialog } from '../FormDialog';
+import { NotificationChannelStateBadge } from './NotificationStateBadge';
 import { useLocale } from '../../i18n/useLocale';
 import { text, textTemplates } from '../../i18n/catalog';
 import { notificationChannelKindLabels } from '../../i18n/notifications';
@@ -126,7 +127,7 @@ export function NotificationChannelSection({
                 key: 'enabled',
                 priority: 'primary',
                 header: text.status,
-                render: (channel) => (channel.enabled ? text.enabled : text.disabled),
+                render: (channel) => <NotificationChannelStateBadge channel={channel} />,
               },
               ...(canEditChannels
                 ? [
