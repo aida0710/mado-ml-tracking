@@ -2,6 +2,7 @@ import { useMemo } from 'react';
 import { highlightCode } from '@mado/design-system/code';
 import type { CodeLanguageState } from '@mado/design-system/react';
 import { useCodeLanguage } from '../../hooks/useCodeLanguage';
+import { indentSingleLineJson } from '../../lib/jsonPreviewIndent';
 import { PreviewFormatSelect, TABLE_PREVIEW_FORMAT } from './PreviewFormatSelect';
 import { useLocale } from '../../i18n/useLocale';
 
@@ -9,7 +10,7 @@ import { useLocale } from '../../i18n/useLocale';
 /**
  * 形式に合わせて色を付けたテキストのプレビュー（@mado/design-system/code）。形式はファイル名、
  * メディアタイプ、内容から判定する。同じ拡張子のファイルについては、テキストの上のselectで
- * 上書きできる。
+ * 上書きできる。JSONとして出すとき、1行に詰めたJSONは字下げして出す。
  */
 export function CodeView({
   content,
@@ -22,7 +23,11 @@ export function CodeView({
 }) {
   useLocale();
   const code = useCodeLanguage({ fileName, mimeType, text: content });
-  return <FormattedCode content={content} code={code} />;
+  const shownContent = useMemo(
+    () => (code.language === 'json' ? indentSingleLineJson(content) : content),
+    [content, code.language],
+  );
+  return <FormattedCode content={shownContent} code={code} />;
 }
 
 /**
