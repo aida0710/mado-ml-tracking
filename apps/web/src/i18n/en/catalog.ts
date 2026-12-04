@@ -81,6 +81,7 @@ export const textTemplates = {
   ...computersTextTemplates,
   ...computerSetupTextTemplates,
   runCount: (count: number) => formatEnglishCount(count, 'run'),
+  backToList: (listName: string) => `Back to ${listName}`,
   revokeTokenConfirm: (tokenName: string) =>
     `Revoke “${tokenName}”? Clients using this API token will no longer be able to connect.`,
 };
@@ -157,6 +158,7 @@ export const text = {
   invalidResponse:
     "The server returned a response in an unexpected format. If reloading does not fix it, let an administrator know.",
   retry: "Retry",
+  signInAgain: "Sign in again",
   back: "Back",
   next: "Next",
   search: "Search",

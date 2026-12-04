@@ -1,3 +1,4 @@
+import { BackToListLink } from '../components/BackToListLink';
 import { useEffect, useState } from 'react';
 import { useParams, useSearchParams } from 'react-router-dom';
 import type { WorkflowExecution, WorkflowVersion } from '@mmt/contracts';
@@ -85,7 +86,10 @@ export function WorkflowDetailPage() {
   };
   return (
     <section className="page workflow-detail-page">
-      <Resource query={detail}>
+      <Resource
+        query={detail}
+        notFoundAction={<BackToListLink to={`/projects/${project.id}/workflows`} listName={labels.workflows} />}
+      >
         {({ workflow, versions }) => {
           const choices = mergeVersions(versions, olderVersions.versions);
           const version = choices.find((item) => item.revision === revision) ?? choices[0]!;

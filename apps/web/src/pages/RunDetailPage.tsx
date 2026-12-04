@@ -1,3 +1,4 @@
+import { BackToListLink } from '../components/BackToListLink';
 import { useMemo, useState } from 'react';
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { Play, RefreshCw, Upload } from 'lucide-react';
@@ -121,7 +122,10 @@ export function RunDetailPage() {
   const base = `/projects/${project.id}`;
   return (
     <section className="page">
-      <Resource query={run}>
+      <Resource
+        query={run}
+        notFoundAction={<BackToListLink to={`${base}/experiments`} listName={text.experiments} />}
+      >
         {(item) => (
           <>
             <PageHeader

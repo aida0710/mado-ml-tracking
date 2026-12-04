@@ -83,6 +83,7 @@ export const textTemplates = mergeTranslations([
   computerSetupTextTemplates,
   localized({
     runCount: (count: number) => `${count.toLocaleString('ja-JP')}件のRun`,
+    backToList: (listName: string) => `${listName}の一覧へ戻る`,
     revokeTokenConfirm: (tokenName: string) =>
       `「${tokenName}」を失効させます。このAPI tokenを使うクライアントは、以後APIへ接続できなくなります。`
   } as const, english.textTemplates),
@@ -160,6 +161,7 @@ export const text = mergeTranslations([
     invalidResponse:
       'サーバーから想定と違う形式の応答が返りました。再読み込みしても直らないときは、管理者に知らせてください。',
     retry: '再試行',
+    signInAgain: 'ログインし直す',
     back: '戻る',
     next: '次へ',
     search: '検索',

@@ -1,3 +1,4 @@
+import { BackToListLink } from '../components/BackToListLink';
 import { Link, useParams } from 'react-router-dom';
 import { RefreshCw } from 'lucide-react';
 import type { MetricSeries, SweepTrial } from '@mmt/contracts';
@@ -30,7 +31,10 @@ export function SweepDetailPage() {
   const detail = useSweepDetail(project.id, sweepId);
   return (
     <section className="page sweep-detail-page" data-testid="sweep-detail-page">
-      <Resource query={detail}>
+      <Resource
+        query={detail}
+        notFoundAction={<BackToListLink to={`/projects/${project.id}/sweeps`} listName={text.sweeps} />}
+      >
         {({ sweep, trials }) => (
           <>
             <PageHeader

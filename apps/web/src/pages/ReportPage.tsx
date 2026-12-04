@@ -1,3 +1,4 @@
+import { BackToListLink } from '../components/BackToListLink';
 import { useState } from 'react';
 import { useLocation, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { Archive, ArchiveRestore, History, Pencil, RefreshCw } from 'lucide-react';
@@ -58,7 +59,10 @@ export function ReportPage() {
 
   return (
     <section className="page report-page" data-testid="report-page">
-      <Resource query={document}>
+      <Resource
+        query={document}
+        notFoundAction={<BackToListLink to={`/projects/${project.id}/reports`} listName={text.reports} />}
+      >
         {({ report, revision }) => {
           const isCurrent = revision.revision === report.currentRevision;
           const isArchived = report.archivedAt !== null;

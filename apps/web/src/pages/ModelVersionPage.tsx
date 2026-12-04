@@ -1,3 +1,4 @@
+import { BackToListLink } from '../components/BackToListLink';
 import { useState } from 'react';
 import { Navigate, useParams } from 'react-router-dom';
 import { RefreshCw } from 'lucide-react';
@@ -122,7 +123,10 @@ export function ModelVersionPage() {
           </>
         }
       />
-      <Resource query={detail}>
+      <Resource
+        query={detail}
+        notFoundAction={<BackToListLink to={`/projects/${project.id}/models`} listName={text.models} />}
+      >
         {(value) => (
           <ModelVersionContent
             projectId={project.id}
