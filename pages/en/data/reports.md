@@ -104,6 +104,8 @@ There are no public links for people outside the Project and no embedding in oth
 | Create, edit, restore versions, comment | Editors and above |
 | Archive, unarchive | The creator or a Project admin |
 
+The box above the list finds reports by text in their titles.
+
 Reports cannot be deleted. Use **Archive** for reports you no longer need. Archived reports are hidden from the list (shown with **Include archived reports**) and can no longer be edited or commented on. Their content and history remain, and you can unarchive them later.
 
 ## Limits

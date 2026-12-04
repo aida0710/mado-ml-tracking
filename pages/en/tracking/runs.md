@@ -52,7 +52,7 @@ Select **All experiments** or an Experiment on the left to list its Runs, newest
 - On a phone, **Status**, **Run kind**, and **Sort by** fold into one **Status, run kind, and sort** button that shows how many of them you changed. With the charts open, **Jump to Runs** takes you past the charts to the list
 - Filter by **Status** and **Run kind**
 - **Sort by** offers creation time, name, and ascending or descending order of any metric
-- **Visible columns** chooses which params, metrics, and tags appear. Drag a column edge to resize it; focus a header and press Alt+←/→ to move it
+- **Visible columns** chooses which params, metrics, and tags appear. Drag a column edge to resize it; focus a header and press Alt+←/→ to move it. Metrics, params, and tags used in the filter appear in the table while that filter is active, even if you have not chosen them
 - Selecting rows shows a selection bar above the table. With two or more Runs selected, **Compare** opens the [comparison page](/en/tracking/compare). Editors can tag the selected Runs at once with **Add tag**
 - Click a Run name to open its details (**Metrics**, **Media**, **Artifacts**, **System metrics**, **Logs**, and more). Each tab shows how many items it holds, so empty tabs are visible without opening them. The **Metrics** tab starts with a table of each metric's latest value and its step
 

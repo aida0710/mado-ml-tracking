@@ -212,6 +212,8 @@ Up to v0.5.4, dataset versions could be imported from mado S3 Data Catalog. Thos
 
 Datasets cannot be deleted. A version can be deleted while nothing uses it: to remove one registered with a mistyped URI, select it, click **Delete this version**, and confirm with **Delete** (Editor or higher). While a Run input or output, a child version, or a Task, automation rule, or hook input uses it, the deletion is refused with what uses it, for example "このバージョンは使われているため削除できません（Runの入力 1件）" (in use: 1 Run input). Deleting a version leaves the data at its URI and its Artifacts. The API is `DELETE /api/projects/<Project ID>/datasets/<Dataset ID>/versions/<version ID>`.
 
+When a project has more than 10 datasets, a box above the list searches by name and namespace. The list shows 30 at a time; **Load more** shows the rest.
+
 To retire a dataset, click **⋯** → **Archive** next to its name and confirm (editor or higher). New Runs, Tasks, automation rules, and hooks can no longer take versions of an archived dataset as input; existing Runs and versions stay. The archived dataset stays open with a notice saying it was archived. Archived datasets are hidden from the list (except the one open) unless **Include archived datasets** is checked. Bring one back with **⋯** → **Unarchive**. The API is `PATCH /api/projects/<Project ID>/datasets/<Dataset ID>` with `{"archived": true}` (or `false`).
 
 Artifacts referenced by a version cannot be deleted while the version exists.
