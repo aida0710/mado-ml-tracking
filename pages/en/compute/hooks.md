@@ -106,7 +106,7 @@ Hooks with the manual trigger can be started from **Launch manually** in their d
 
 1. Optionally write a JSON object in **Payload (JSON, optional)**, up to 256 KiB.
 2. Press **Launch manually** and then **Launch** in the confirmation.
-3. When `Launch accepted (Job created).` appears, follow the result in **Execution history** or in **Jobs**.
+3. When `Launch accepted (outcome: Launched).` appears, follow the result in **Execution history** or in **Jobs**.
 
 Inside the Job, the body is readable as `/mmt/context/trigger-payload.json` (environment variable `MMT_TRIGGER_PAYLOAD_FILE`).
 
@@ -198,7 +198,7 @@ The **Execution history** tab (also opened with **View execution history** in th
 
 | Outcome | Meaning |
 | --- | --- |
-| **Job created** | A Job, or the Jobs of an array, was created |
+| **Launched** | A Job, or the Jobs of an array, was created |
 | **Waiting for run to finish** | For a version registered during training, waiting for the training Run to end. Also shown when **Latest only (coalesce new checkpoints during evaluation)** waits for the previous evaluation to end |
 | **Not launched** with a reason | Not started because of a condition. Reasons below |
 | **Launch failed** | The Job or Run could not be created. The reason is in **Job error**. The event itself is not undone |

@@ -35,7 +35,7 @@ const render = (executions: HookExecution[], showHook = true) =>
 describe('フックの実行履歴', () => {
   it('起動したJobとRun、きっかけのRunへのリンクと、フックの名前を表示する', () => {
     const html = render([execution]);
-    expect(html).toContain('Jobを登録');
+    expect(html).toContain('起動済み');
     expect(html).toContain('Evaluate checkpoints');
     expect(html).toContain('href="/projects/project/runs/run-source-0001"');
     expect(html).toContain('href="/projects/project/jobs?job=job-0001"');
