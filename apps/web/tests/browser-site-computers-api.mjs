@@ -278,7 +278,7 @@ try {
   await adminPage.getByText('ランチャーはまだ登録されていません。').waitFor();
   await adminPage.getByRole('button', { name: 'ランチャーを登録', exact: true }).click();
   await openDialog(adminPage).getByLabel('名前').fill('main');
-  await openDialog(adminPage).getByRole('button', { name: '作成', exact: true }).click();
+  await openDialog(adminPage).getByRole('button', { name: '登録', exact: true }).click();
   const firstToken = await readIssuedToken(adminPage);
   const launcherRow = adminPage.getByRole('row').filter({ hasText: 'main' });
   await launcherRow.getByText('有効', { exact: true }).waitFor();
@@ -309,7 +309,7 @@ try {
     runnerPython: '/groups/gaa00000/mmt/python/bin/python3',
   });
   await screenshot(adminPage, 'global-pbs-dialog');
-  await pbsDialog.getByRole('button', { name: '保存', exact: true }).click();
+  await pbsDialog.getByRole('button', { name: '追加', exact: true }).click();
   await waitForNoDialog(adminPage);
   const adminDetails = siteDetails(adminPage);
   await adminDetails.getByRole('heading', { name: 'AHPC' }).waitFor();
@@ -344,7 +344,7 @@ try {
     workDirectory: '/srv/mmt',
     runnerPython: 'python3',
   });
-  await gpuDialog.getByRole('button', { name: '保存', exact: true }).click();
+  await gpuDialog.getByRole('button', { name: '追加', exact: true }).click();
   await waitForNoDialog(adminPage);
   await adminDetails.getByRole('heading', { name: 'GPU server' }).waitFor();
   const sharedKeys = adminDetails.getByRole('region', { name: '鍵と接続確認' });
@@ -466,7 +466,7 @@ try {
   await pcDialog.getByLabel('名前').fill('Alice PC');
   await pcDialog.getByLabel(WORK_DIRECTORY_LABEL).fill('/home/alice/mmt');
   await screenshot(alicePage, 'own-pc-dialog');
-  await pcDialog.getByRole('button', { name: '保存', exact: true }).click();
+  await pcDialog.getByRole('button', { name: '追加', exact: true }).click();
   await waitForNoDialog(alicePage);
   const pc = (await alice.api.get('/targets')).items.find((target) => target.name === 'Alice PC');
   assert.equal(pc.ownerUserId, alice.user.id);

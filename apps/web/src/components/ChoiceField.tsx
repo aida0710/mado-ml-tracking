@@ -1,6 +1,8 @@
 import { useEffect, useId, useRef, useState } from 'react';
 import { ChevronDown } from 'lucide-react';
+import { RequiredMark } from './RequiredMark';
 import { useLocale } from '../i18n/useLocale';
+import { text } from '../i18n/catalog';
 
 export interface ChoiceOption {
   value: string;
@@ -9,22 +11,26 @@ export interface ChoiceOption {
 
 /**
  * ラベル付きで、キーボードで操作でき、長いバージョン名も収まるリストボックス。値がどの選択肢でも
- * ない間は`placeholder`を表示する。
+ * ない間は`placeholder`（既定は必須の選択欄と同じ「選択してください」）を表示する。見た目は
+ * 標準の選択欄にそろえ、同じフォームに並んでも別の種類の部品に見せない。
  */
 export function ChoiceField({
   label,
   value,
   options,
-  placeholder,
+  placeholder = text.selectPrompt,
   onChange,
   disabled = false,
+  required = false,
 }: {
   label: string;
   value: string;
   options: ChoiceOption[];
-  placeholder: string;
+  placeholder?: string;
   onChange: (value: string) => void;
   disabled?: boolean;
+  /** ラベルに必須の印を付け、読み上げにも必須と伝える。値の検査はフォームの側がする。 */
+  required?: boolean;
 }) {
   useLocale();
   const id = useId();
@@ -47,7 +53,10 @@ export function ChoiceField({
         if (!event.currentTarget.contains(event.relatedTarget)) setOpen(false);
       }}
     >
-      <span id={`${id}-label`}>{label}</span>
+      <span id={`${id}-label`}>
+        {label}
+        {required && <RequiredMark />}
+      </span>
       <button
         type="button"
         className="choice-trigger"
@@ -57,6 +66,7 @@ export function ChoiceField({
         aria-expanded={open}
         aria-controls={`${id}-options`}
         aria-haspopup="listbox"
+        aria-required={required || undefined}
         aria-activedescendant={open ? `${id}-${active}` : undefined}
         disabled={disabled}
         onClick={() => {

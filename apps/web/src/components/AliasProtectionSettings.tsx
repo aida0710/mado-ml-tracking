@@ -120,6 +120,7 @@ export function AliasProtectionSettings({ models }: { models: Model[] }) {
       {editing && (
         <FormDialog
           title={editing === 'new' ? text.aliasProtectionAdd : text.aliasProtectionEdit}
+          submitLabel={editing === 'new' ? text.add : text.save}
           onClose={() => setEditing(null)}
           fields={[
             {

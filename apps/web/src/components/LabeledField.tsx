@@ -1,4 +1,5 @@
 import { useId, type ReactNode } from 'react';
+import { RequiredMark } from './RequiredMark';
 
 /**
  * 手で組んだフォームの、ラベル付きの入力（別の欄に依存する欄など、FormFieldsで表せないもの）。
@@ -21,12 +22,7 @@ export function LabeledField({
     <div className="field">
       <label htmlFor={id}>
         {label}
-        {required && (
-          <span className="required" aria-hidden="true">
-            {' '}
-            *
-          </span>
-        )}
+        {required && <RequiredMark />}
       </label>
       {children(id, hint ? hintId : undefined)}
       {hint && (

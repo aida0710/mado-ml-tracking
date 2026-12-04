@@ -24,6 +24,10 @@ export function FormDialog<T>({
   onSubmit: (values: FormValues) => Promise<T>;
   onSaved: (value: T) => void;
   onClose: () => void;
+  /**
+   * 確定のボタンの名前。既定の［保存］は既にあるものを変えるダイアログのもの。新しく作る・登録する・
+   * 発行する・追加するダイアログは、題と同じ動詞（［作成］［登録］［発行］［追加］）を渡す。
+   */
   submitLabel?: string;
   /** 欄の上に出す、フォームの目的と保存した後に起きること。 */
   description?: ReactNode;

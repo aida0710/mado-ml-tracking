@@ -105,7 +105,7 @@ try {
     );
   assert.deepEqual(selected.sort(), RECORDING_SCOPES);
   await dialog.getByLabel('名前').fill('recording-sdk');
-  await dialog.getByRole('button', { name: '保存' }).click();
+  await dialog.getByRole('button', { name: '発行' }).click();
   await dialog.getByText('API tokenは一度だけ表示されます', { exact: false }).waitFor();
   const created = api.state.tokens.at(-1);
   assert.deepEqual([...created.scopes].sort(), RECORDING_SCOPES);

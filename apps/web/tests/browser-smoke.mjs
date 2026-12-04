@@ -153,7 +153,7 @@ try {
   // 'バージョン'は'親のバージョン'と'既定のコードバージョン'にも含まれるので、アクセシブルネームの
   // 完全一致でその欄を選ぶ。
   await page.getByRole('dialog').getByRole('textbox', { name: 'バージョン', exact: true }).fill('v2');
-  await page.getByRole('dialog').getByRole('button', { name: '保存', exact: true }).click();
+  await page.getByRole('dialog').getByRole('button', { name: '作成', exact: true }).click();
   // 一覧の各バージョンは、それぞれのページへのリンクになっている。
   await page.getByRole('link', { name: 'v2', exact: true }).waitFor();
   await page.getByRole('button', { name: 'Aliasを設定' }).click();
@@ -176,7 +176,7 @@ try {
   await page.getByRole('heading', { name: '監査ログ', exact: true }).waitFor();
   await page.getByRole('button', { name: 'API tokenを発行', exact: true }).click();
   await page.getByRole('dialog').getByLabel('名前').fill('browser-test-token');
-  await page.getByRole('dialog').getByRole('button', { name: '保存', exact: true }).click();
+  await page.getByRole('dialog').getByRole('button', { name: '発行', exact: true }).click();
   await page.getByText(/API tokenは一度だけ表示/).waitFor();
   await page
     .getByRole('dialog')

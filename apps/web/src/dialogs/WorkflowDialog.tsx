@@ -6,6 +6,7 @@ import { useUnsavedChanges } from '../hooks/useUnsavedChanges';
 import { useWorkflowOptions } from '../hooks/useWorkflowOptions';
 import { ConfirmDialog } from '../components/ConfirmDialog';
 import { Dialog } from '../components/Dialog';
+import { RequiredMark } from '../components/RequiredMark';
 import { Resource, ErrorNotice } from '../components/Feedback';
 import { UnsavedChangesDialog } from '../components/UnsavedChangesDialog';
 import { WorkflowStepEditor } from '../components/workflows/WorkflowStepEditor';
@@ -91,7 +92,10 @@ export function WorkflowDialog({
               {!previous && (
                 <>
                   <label className="field">
-                    <span>{text.name}</span>
+                    <span>
+                      {text.name}
+                      <RequiredMark />
+                    </span>
                     <input
                       value={name}
                       required
@@ -149,7 +153,7 @@ export function WorkflowDialog({
                   className="button primary"
                   disabled={mutation.pending || !steps.length || !choices.tasks.length}
                 >
-                  {text.save}
+                  {mutation.pending ? text.loading : text.create}
                 </button>
               </footer>
             </form>

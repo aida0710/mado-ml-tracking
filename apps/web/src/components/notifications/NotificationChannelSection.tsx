@@ -158,6 +158,7 @@ export function NotificationChannelSection({
       {editing && (
         <FormDialog
           title={editing === 'new' ? text.newNotificationChannel : text.editNotificationChannel}
+          submitLabel={editing === 'new' ? text.add : text.save}
           fields={channelFields({
             channel: editing === 'new' ? undefined : editing,
             environmentNames: environmentNames.value,

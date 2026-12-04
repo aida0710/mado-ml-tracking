@@ -19,6 +19,7 @@ import {
 } from '../i18n/promotion';
 import { text } from '../i18n/catalog';
 import { formatNote } from '../i18n/textJoining';
+import { RequiredMark } from './RequiredMark';
 
 // 入力した行を「werの基準との差 ≤ -0.01（改善が必要）」のように文で書き出し、しきい値の符号を
 // APIが当てはめるとおりに読めるようにする。メトリクスとしきい値が正しくなるまでは何も出さない。
@@ -60,7 +61,10 @@ function CriterionRow({
     <div>
       <div className="promotion-criterion-row">
         <div className="field">
-          <label htmlFor={`${id}-metric`}>{text.promotionCriterionMetric}</label>
+          <label htmlFor={`${id}-metric`}>
+            {text.promotionCriterionMetric}
+            <RequiredMark />
+          </label>
           <SuggestionInput
             id={`${id}-metric`}
             value={criterion.metric}
@@ -103,7 +107,10 @@ function CriterionRow({
           </select>
         </div>
         <div className="field">
-          <label htmlFor={`${id}-threshold`}>{text.promotionCriterionThreshold}</label>
+          <label htmlFor={`${id}-threshold`}>
+            {text.promotionCriterionThreshold}
+            <RequiredMark />
+          </label>
           <input
             id={`${id}-threshold`}
             className="mono"

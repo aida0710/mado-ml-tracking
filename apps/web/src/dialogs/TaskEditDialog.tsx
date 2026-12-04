@@ -42,7 +42,7 @@ export function TaskEditDialog({ task, experimentId, catalog, targets, onClose, 
         <ErrorNotice message={form.error} />
         <footer>
           <button type="button" className="button" disabled={form.pending} onClick={() => unsaved.requestAction(onClose)}>{text.cancel}</button>
-          <button className="button primary" disabled={form.pending}>{form.pending ? text.loading : text.save}</button>
+          <button className="button primary" disabled={form.pending}>{form.pending ? text.loading : task ? text.save : text.create}</button>
         </footer>
       </form>
     </Dialog>

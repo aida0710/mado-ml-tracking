@@ -141,7 +141,7 @@ try {
   assert.equal(await dialog.getByLabel('署名').isVisible(), false);
   await dialog.getByText('詳細設定（署名・TLS・Checksum・Multipart）').click();
   await dialog.getByLabel('署名').selectOption('v2');
-  await dialog.getByRole('button', { name: '作成' }).click();
+  await dialog.getByRole('button', { name: '追加' }).click();
   await dialog.waitFor({ state: 'detached' });
   // 保存するとすぐ新しい保存先をテストし、失敗したら設定の変更へ進める。
   await page.getByText('接続テストの結果: minio-main').waitFor();

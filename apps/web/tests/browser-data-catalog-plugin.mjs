@@ -364,7 +364,7 @@ try {
   await weightsStorageConnection.waitFor();
   const modelVersionCalls = () =>
     api.state.calls.filter((call) => call.method === 'POST' && /\/models\/[^/]+\/versions$/.test(call.path));
-  await dialog().getByRole('button', { name: '保存', exact: true }).click();
+  await dialog().getByRole('button', { name: '作成', exact: true }).click();
   await page.getByRole('dialog').waitFor({ state: 'hidden' });
   // 選ばずに保存すると、項目ごと送らない。
   assert.equal(modelVersionCalls().at(-1).body.weightsUri, 's3://models/v2.bin');
@@ -380,7 +380,7 @@ try {
   await dialog().getByRole('button', { name: 'S3のURIに直す', exact: true }).click();
   assert.equal(await weightsStorageConnection.inputValue(), 'onprem01');
   await screenshot('model-storage-connection-ja');
-  await dialog().getByRole('button', { name: '保存', exact: true }).click();
+  await dialog().getByRole('button', { name: '作成', exact: true }).click();
   await page.getByRole('dialog').waitFor({ state: 'hidden' });
   assert.deepEqual(
     (({ weightsUri, dataCatalogStorageConnectionId }) => ({ weightsUri, dataCatalogStorageConnectionId }))(

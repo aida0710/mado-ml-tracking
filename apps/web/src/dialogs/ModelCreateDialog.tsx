@@ -21,6 +21,7 @@ export function ModelCreateDialog({
   return (
     <FormDialog
       title={text.newModel}
+      submitLabel={text.register}
       onClose={onClose}
       fields={[
         { name: 'name', label: text.name, required: true },

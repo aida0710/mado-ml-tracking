@@ -25,6 +25,7 @@ export function ServiceAccountDialog({
   return (
     <FormDialog
       title={serviceAccount ? text.editServiceAccount : text.newServiceAccount}
+      submitLabel={serviceAccount ? text.save : text.create}
       onClose={onClose}
       fields={[
         {

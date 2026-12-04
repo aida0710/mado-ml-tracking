@@ -112,7 +112,7 @@ export function MemberDialog({
             {text.cancel}
           </button>
           <button className="button primary" disabled={mutation.pending}>
-            {mutation.pending ? text.loading : text.save}
+            {mutation.pending ? text.loading : member ? text.save : text.add}
           </button>
         </footer>
       </form>

@@ -197,7 +197,7 @@ async function addCodeVersion({ name, version, files, entrypoint, taskType }) {
   await page.goto(`${projectBase}/codes`);
   await page.getByRole('button', { name: 'コードを登録', exact: true }).click();
   await dialog().getByLabel('名前', { exact: false }).fill(name);
-  await dialog().getByRole('button', { name: '保存', exact: true }).click();
+  await dialog().getByRole('button', { name: '登録', exact: true }).click();
   await dialog().waitFor({ state: 'hidden' });
   await page.getByRole('button', { name: 'バージョンを作成', exact: true }).click();
   await dialog().getByLabel('バージョン', { exact: false }).fill(version);
@@ -369,7 +369,7 @@ try {
     await page.getByRole('button', { name: 'Service Accountを作成' }).click();
     await dialog().getByLabel('名前', { exact: false }).fill('browser-worker');
     await dialog().getByLabel('Role', { exact: false }).selectOption('admin');
-    await dialog().getByRole('button', { name: '保存', exact: true }).click();
+    await dialog().getByRole('button', { name: '作成', exact: true }).click();
     await dialog().waitFor({ state: 'hidden' });
     await page.getByRole('row').filter({ hasText: 'browser-worker' }).getByRole('button', { name: 'API tokenを発行' }).click();
     await dialog().getByLabel('名前', { exact: false }).fill('browser worker');
@@ -379,7 +379,7 @@ try {
       .getByRole('group', { name: 'Scope', exact: true })
       .getByRole('checkbox', { name: 'registry:write — モデル・データセットの登録', exact: true })
       .check();
-    await dialog().getByRole('button', { name: '保存', exact: true }).click();
+    await dialog().getByRole('button', { name: '発行', exact: true }).click();
     const tokenField = dialog().getByLabel('API tokenの値', { exact: true });
     await tokenField.waitFor();
     const token = await tokenField.inputValue();
@@ -479,7 +479,7 @@ try {
     await output.getByLabel('成功時にモデルバージョンを登録').check();
     await output.getByLabel('登録先のモデル', { exact: false }).selectOption(modelId);
     await output.getByLabel('Artifactのパス', { exact: false }).fill('model/weights.json');
-    await dialog().getByRole('button', { name: '保存', exact: true }).click();
+    await dialog().getByRole('button', { name: '作成', exact: true }).click();
     await dialog().waitFor({ state: 'hidden' });
     const tasks = (await api('GET', `/projects/${projectId}/tasks`)).items;
     const task = tasks.find((item) => item.name === taskName);
@@ -539,7 +539,7 @@ try {
     await page.getByRole('button', { name: 'groupを追加' }).click();
     await dialog().getByLabel('group名', { exact: false }).fill(users.viewerGroup);
     await dialog().getByLabel('Role', { exact: false }).selectOption('viewer');
-    await dialog().getByRole('button', { name: '保存', exact: true }).click();
+    await dialog().getByRole('button', { name: '追加', exact: true }).click();
     await dialog().waitFor({ state: 'hidden' });
     await logout();
     await login(users.viewer.username, passwords.viewer);

@@ -322,6 +322,7 @@ export function DatasetsPage() {
       {dialog === 'dataset' && (
         <FormDialog
           title={text.newDataset}
+          submitLabel={text.register}
           onClose={() => setDialog(null)}
           fields={[
             { name: 'name', label: text.name, required: true },

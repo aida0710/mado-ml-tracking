@@ -36,7 +36,7 @@ To add S3-compatible storage:
 1. Open **Global settings** from the user menu, then **Storage** under **Administration** in the sidebar.
 2. Click **Add storage backend**.
 3. Set **Type** to S3 and fill in the fields below. Signing, TLS verification, the CA certificate, checksums, and multipart are under **Advanced settings (signature, TLS, checksum, multipart)**; most storage keeps their defaults.
-4. Click **Create**. Saving runs a connection test right away and shows the result below the list (see [Connection test](#connection-test)).
+4. Click **Add**. Saving runs a connection test right away and shows the result below the list (see [Connection test](#connection-test)).
 
 | Field | Value | Example |
 | --- | --- | --- |

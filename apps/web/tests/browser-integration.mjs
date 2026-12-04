@@ -231,7 +231,7 @@ try {
   // 開発用のアプリには前の実行のtokenが残るので、この実行のtokenを名前で見分ける。
   const tokenName = `UI verification token ${new Date().toISOString()}`;
   await fill('名前', tokenName);
-  await page.getByRole('dialog').getByRole('button', { name: '保存', exact: true }).click();
+  await page.getByRole('dialog').getByRole('button', { name: '発行', exact: true }).click();
   await page.getByText(/API tokenは一度だけ表示/).waitFor();
   await page
     .getByRole('dialog')

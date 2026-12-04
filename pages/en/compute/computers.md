@@ -54,7 +54,7 @@ Anyone can add their own computers. Whoever adds a computer becomes its owner.
 2. Enter a name and choose **Visibility**. The default is Private. Global administrators also choose **Type**: SSH or Site, plus Local in development mode.
 3. Fill in the settings for the kind and save.
    - SSH and Local are added in two steps. In step 1, **Connection**, enter the destination, choose the worker that checks it, and press **Check connection and continue**. In step 2, **Settings after connecting**, review the working directory and the other settings and press **Save**. See [Compute targets](/en/compute/targets#register-a-target).
-   - A site is added on one screen: fill in the settings and press **Save**. See [External computers (sites)](/en/compute/sites#add-a-computer).
+   - A site is added on one screen: fill in the settings and press **Add**. See [External computers (sites)](/en/compute/sites#add-a-computer).
 
 After saving, the computer's details open below the list. An SSH or Local computer is listed, disabled, as soon as step 1 is done, and becomes usable when you save step 2 with **Enabled** on.
 

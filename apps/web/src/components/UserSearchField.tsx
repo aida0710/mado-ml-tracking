@@ -3,6 +3,7 @@ import type { UserSearchResult } from '@mmt/contracts';
 import { useUserSearch } from '../hooks/useUserSearch';
 import { isEnterOutsideComposition } from '../lib/imeComposition';
 import { ErrorNotice } from './Feedback';
+import { RequiredMark } from './RequiredMark';
 import { UserSummary } from './UserSummary';
 import { useLocale } from '../i18n/useLocale';
 import { text } from '../i18n/catalog';
@@ -60,12 +61,7 @@ export function UserSearchField({
     <div className="field">
       <label htmlFor={inputId}>
         {label}
-        {isRequired && (
-          <span className="required" aria-hidden="true">
-            {' '}
-            *
-          </span>
-        )}
+        {isRequired && <RequiredMark />}
       </label>
       <input
         ref={inputRef}

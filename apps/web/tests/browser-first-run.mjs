@@ -109,7 +109,7 @@ try {
     await header.getByRole('button', { name: '最初の実験を作成' }).click();
     const dialog = empty.page.getByRole('dialog', { name: '実験を作成' });
     await dialog.getByLabel('名前').fill('whisper-small-finetune');
-    await dialog.getByRole('button', { name: '保存' }).click();
+    await dialog.getByRole('button', { name: '作成' }).click();
     await dialog.waitFor({ state: 'detached' });
     await empty.page.waitForURL(/experiment=/);
     // 新しいExperimentにはRunが無いので、SDKで記録する案内が自動で開く。
@@ -223,7 +223,7 @@ try {
   await screenshot(settings.page, '06-token-purpose');
   await tokenDialog.getByRole('radio', { name: 'SDKから記録する' }).check();
   await tokenDialog.getByLabel('名前').fill('laptop-sdk');
-  await tokenDialog.getByRole('button', { name: '保存' }).click();
+  await tokenDialog.getByRole('button', { name: '発行' }).click();
   await tokenDialog.getByText('API tokenは一度だけ表示されます', { exact: false }).waitFor();
   assert.deepEqual(
     [...settings.api.state.tokens.at(-1).scopes].sort(),

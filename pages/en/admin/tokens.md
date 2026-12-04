@@ -63,7 +63,7 @@ An expired token returns 401. Issue a new token and replace the old one before i
 ## Issue a personal API token
 
 1. Open **Account** from the user menu and click **Issue API token** at the top right of **My API tokens**. Choose the Project and click **Next**. You can also issue a token from the same button in **Project settings**.
-2. Enter a name, choose the purpose and expiry, and click **Save**. Choosing a purpose checks the scopes it needs. Changing a scope's checkbox moves the purpose to **Choose scopes manually**.
+2. Enter a name, choose the purpose and expiry, and click **Issue**. Choosing a purpose checks the scopes it needs. Changing a scope's checkbox moves the purpose to **Choose scopes manually**.
 
 | Field | Example |
 | --- | --- |
