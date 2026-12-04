@@ -790,7 +790,7 @@ NotificationEvent（Webhookの本文、Slackとメールの元）`{schemaVersion
 
 OperationsAlert `{id,projectId,kind:'job.heartbeat_stale'|'worker.offline'|'plugin.delivery_stalled',subjectId,openedAt,resolvedAt:string|null,resolution:'recovered'|'inactive'|null,detail}`。`detail`は開いた時点のスカラー値（Job: `jobId,runId,runName,workerId,heartbeatAt`。worker: `workerId,hostname,tokenName,lastSeenAt,activeJobCount`）。tokenの値・URL・相手の応答本文は入れない。`plugin.delivery_stalled`は、連携がRunの記録をMadoへ送っていた版（v0.5.4まで）が開いたアラートの種別で、今の監視は開かない。過去のアラート（`detail`は`pluginId,pluginName,undelivered,oldestPendingAt,maxAttempts,lastError`）を`state=all`で読めるように残している。
 
-- `GET /operations-alerts?state=open|all&limit=` → `{items:OperationsAlert[]}`。ログインしていれば使える（tokenは`read` scope）。メンバーになっている有効なProject（直接の付与かグループの割り当て。publicによる実効roleは含めない）のアラートを新しい順に返し、全体管理者のsessionにはすべての有効なProjectのものを返す。全体管理者のtokenもメンバーのProjectだけ。Project限定tokenはそのProjectだけ。アーカイブしたProjectのものは含めない。`state`・`limit`は下と同じ。Webのベルはこれを`limit`の最大（`OPERATIONS_ALERT_MAX_PAGE_SIZE`=200）で使い、Projectの画面でも全体設定でも出す。最大まで返ったら「200+」と出す。
+- `GET /operations-alerts?state=open|all&limit=` → `{items:OperationsAlert[]}`。ログインしていれば使える（tokenは`read` scope）。メンバーになっている有効なProject（直接の付与かグループの割り当て。publicによる実効roleは含めない）のアラートを新しい順に返し、全体管理者のsessionにはすべての有効なProjectのものを返す。全体管理者のtokenもメンバーのProjectだけ。Project限定tokenはそのProjectだけ。アーカイブしたProjectのものは含めない。`state`・`limit`は下と同じ。Webの上部バーの運用アラートはこれを`limit`の最大（`OPERATIONS_ALERT_MAX_PAGE_SIZE`=200）で使い、Projectの画面でも全体設定でも出す。最大まで返ったら「200+」と出す。
 - `GET /projects/:p/operations-alerts?state=open|all&limit=` → `{items:OperationsAlert[]}`。Project viewer以上（tokenは`read` scope）。新しい順。`state`は既定`open`（未解消だけ）、`all`は解消済みも含む。`limit`は既定50・最大200。
 
 ## Platform保存API（親担当）

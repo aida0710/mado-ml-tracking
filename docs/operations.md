@@ -471,7 +471,7 @@ MMT_SMTP_FROM=mado ML Tracking <mmt@example.com>
 
 ## 運用監視（heartbeat途絶・worker停止）
 
-API serverは30秒ごとに次を確かめ、見つけたらProjectの「運用アラート」（ヘッダのベル）に出し、通知ruleで選んだ通知先へ送ります。複数のAPI processを動かしても判定は1つだけが行います。
+API serverは30秒ごとに次を確かめ、見つけたらProjectの「運用アラート」（上部バーの警告の三角のアイコン）に出し、通知ruleで選んだ通知先へ送ります。複数のAPI processを動かしても判定は1つだけが行います。
 
 | 種別 | 条件 | 閉じる条件 |
 |---|---|---|
