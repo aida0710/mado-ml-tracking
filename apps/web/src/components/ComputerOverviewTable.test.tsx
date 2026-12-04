@@ -31,6 +31,8 @@ describe('全体設定のコンピュータ一覧', () => {
     expect(html).toContain('使えない');
     expect(html).not.toContain('data-testid="target-details-pc"');
     expect(html).toContain('data-testid="target-details-target"');
+    // 開けない行は、押せる見た目にもしない。
+    expect(html.match(/class="clickable-row"/g)).toHaveLength(1);
   });
 
   it('使えるものと管理するものは詳細を開け、行には編集・切り替え・確認のボタンを並べない', () => {

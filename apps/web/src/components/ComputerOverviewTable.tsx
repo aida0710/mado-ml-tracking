@@ -33,9 +33,8 @@ export function ComputerOverviewTable({
       rows={targets}
       rowKey={(target) => target.id}
       selectedKey={selectedTargetId ?? undefined}
-      onRowClick={(target) => {
-        if (canOpenTargetDetails(target)) onOpen(target);
-      }}
+      onRowClick={onOpen}
+      isRowClickable={canOpenTargetDetails}
       empty={joinSentences([text.noComputers, text.noComputersNextStep])}
       columns={[
         {

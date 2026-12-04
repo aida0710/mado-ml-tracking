@@ -25,6 +25,8 @@ export interface ResponsiveTableProps<T> {
   rowKey: (row: T) => string;
   /** ポインタ向けの近道。キーボードの利用者のため、primaryの列にリンクかボタンを置いておく。 */
   onRowClick?: (row: T) => void;
+  /** onRowClickを受け取る行を絞る。開けない行に、押せる見た目と働きを付けないため。既定はすべての行。 */
+  isRowClickable?: (row: T) => boolean;
   /** 画面が選んでいる行のkey（たとえば横のパネルに出している行）。 */
   selectedKey?: string;
   /** まとめて選んだ行（一括操作でチェックした行など）に、selectedKeyと同じ印を付ける。 */
@@ -63,6 +65,7 @@ export function ResponsiveTableView<T>({
   rows,
   rowKey,
   onRowClick,
+  isRowClickable,
   selectedKey,
   isSelected,
   empty,
@@ -103,17 +106,18 @@ export function ResponsiveTableView<T>({
             const key = rowKey(row);
             const isOpen = hasDetails && openRowKeys.has(key);
             const detailId = `${detailIdPrefix}-${index}`;
+            const rowClickHandler = onRowClick && (isRowClickable?.(row) ?? true) ? onRowClick : undefined;
             return [
               <tr
                 key={key}
                 className={rowClassName({
-                  isClickable: Boolean(onRowClick),
+                  isClickable: Boolean(rowClickHandler),
                   isSelected: key === selectedKey || Boolean(isSelected?.(row)),
                 })}
                 onClick={
-                  onRowClick &&
+                  rowClickHandler &&
                   ((event) => {
-                    if (!isFromCellControl(event)) onRowClick(row);
+                    if (!isFromCellControl(event)) rowClickHandler(row);
                   })
                 }
               >
