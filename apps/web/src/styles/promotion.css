@@ -42,6 +42,22 @@
   margin: -8px 0 4px;
   font-size: var(--font-size-sm);
 }
+/* 昇格policyの一覧。名前・モデル・評価ルールは利用者が付けた名前なので折り返しは残し、数文字
+   ずつの細い列にならない幅を保つ。操作の2つのボタンは横に並べる。 */
+.promotion-policy-name {
+  min-width: 12em;
+}
+.promotion-policy-model,
+.promotion-policy-rule {
+  min-width: 9em;
+}
+.promotion-policy-actions {
+  flex-wrap: nowrap;
+}
+/* 判定の履歴の評価Run。「候補 <Run名>」を1行に収める幅を保ち、長い基準の文はその右の列で折り返す。 */
+.promotion-evaluation-runs {
+  min-width: 15em;
+}
 /* モデルバージョンの画面の、昇格の判定のカード。policyごとに枠付きのかたまりを1つ置く。 */
 .promotion-check-list {
   margin: 0;

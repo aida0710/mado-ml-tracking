@@ -376,13 +376,13 @@ try {
       const table = page.locator('.automation-panel table.responsive-table').first();
       if (viewport === WIDE) {
         await table.getByRole('button', { name: /所有者を移管/ }).waitFor();
-        await table.getByText('promotion-bot（Service Account）', { exact: true }).waitFor();
         await assertLastColumnVisible(page, table, '操作');
         const transfer = await table.getByRole('button', { name: /所有者を移管/ }).boundingBox();
         assert.ok(transfer.x + transfer.width <= WIDE.width, 'the transfer button is inside the window');
-        // 長い条件は、行を開いて読む。
+        // 長い条件と所有者は、行を開いて読む。
         await table.getByRole('button', { name: '詳細を表示' }).first().click();
         await table.getByText('evaluation.duration_match_rate ≥ 0.99', { exact: false }).waitFor();
+        await table.getByText('promotion-bot（Service Account）', { exact: true }).waitFor();
       } else {
         await table.getByRole('button', { name: '詳細を表示' }).first().click();
         await table.getByText('promotion-bot（Service Account）', { exact: true }).waitFor();
