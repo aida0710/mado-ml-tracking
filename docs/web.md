@@ -133,6 +133,8 @@ Artifactのテキストのプレビュー（`components/preview/CodeView.tsx`）
 
 `LineageGraph`は全体画面とモデルバージョンの詳細で共用します。`@xyflow/react`と`@dagrejs/dagre`はData Catalogと同じ構成です。APIの`LineageGraph`から全種類の項目・関係を`lib/lineageGraphModel.ts`で変換し、`lib/lineageLayout.ts`で左から右へ配置します。複数の関係は別の辺として残し、列を飛ばす辺もDagreの通り道を`LineageFlowEdge`で描きます。
 
-検索・選択・方向は`hooks/useLineageInteraction.ts`、選択した項目への表示移動は`hooks/useLineageViewport.ts`、検索と前後の経路の計算は`lib/lineageInteraction.ts`です。前後は生成元・生成先をそれぞれ独立に辿り、共通の生成元から分かれた兄弟を強調しません。描画は`LineageCanvas`、項目は`LineageFlowNode`、検索と方向の操作は`LineageGraphTools`、表示用の型は`types/lineage.ts`に分けています。項目の移動・接続・削除は無効です。名前のリンクと選択した項目の［詳細を開く］は、既存のRun・バージョン・ArtifactsへのURLを使います。
+検索・選択・方向は`hooks/useLineageInteraction.ts`、開いた直後の表示と選択した項目への表示移動は`hooks/useLineageViewport.ts`、検索と前後の経路の計算は`lib/lineageInteraction.ts`です。前後は生成元・生成先をそれぞれ独立に辿り、共通の生成元から分かれた兄弟を強調しません。描画は`LineageCanvas`、項目は`LineageFlowNode`、検索と方向の操作は`LineageGraphTools`、表示用の型は`types/lineage.ts`に分けています。項目の移動・接続・削除は無効です。項目の名前はリンクにせず、押すと選択します。元の画面へは選択した項目の［詳細を開く］から移り、既存のRun・バージョン・ArtifactsへのURLを使います。
+
+開いた直後は、全体が読める倍率（`lib/lineageInitialViewport.ts`の`LINEAGE_READABLE_ZOOM`）で収まれば全体を、収まらなければその倍率のまま起点の項目のまわりを表示します。起点は`lib/lineageStartNode.ts`が、Runの検索（新しい順、`hooks/useLineageNewestRuns.ts`）からつながりのある最初のRunを選びます。図全体は［全体を表示］で見ます。全体図（MiniMap）は図の上に重ねず、`.lineage-canvas-overview`の列（狭い画面では行）に置きます。線の太さは、`LineageCanvas`が枠に書く`--lineage-zoom`で割り、倍率によらず画面の上で同じに保ちます。React Flowの帰属表示は、ライブラリが有料プランの利用者だけに非表示を求めているので残しています。
 
 言語変更では表示ラベルだけを更新し、検索文字・選択・拡大率を保持します。操作ボタンと読み上げの説明も日英カタログから渡します。`focus`付きURLとモデルバージョンの切替では、画面の対象ごとに選択を初期化します。図の高さは内容に合わせ、小さいモデルの図に大きな空白を作りません。狭い画面では既存の関係一覧を先に開き、図・検索・方向をページ幅に収めます。

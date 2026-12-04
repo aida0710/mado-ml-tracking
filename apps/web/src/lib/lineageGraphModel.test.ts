@@ -22,7 +22,7 @@ describe('MMTの関係と詳細へのリンク', () => {
       ],
     };
     const before = structuredClone(graph);
-    const elements = toLineageFlowElements({ graph, projectId: 'project' });
+    const elements = toLineageFlowElements({ graph });
     expect(elements.nodes.map((node) => node.data.node.kind)).toEqual(kinds);
     expect(elements.edges).toHaveLength(2);
     expect(new Set(elements.edges.map((edge) => edge.id)).size).toBe(2);

@@ -91,14 +91,43 @@
 .lineage-selection .link-button {
   flex-shrink: 0;
 }
+/* 図の枠。図を動かす領域と、その右の全体図の列。全体図を図の上に重ねるとカードを隠すため、
+   列を分ける。 */
 .lineage-canvas {
   --lineage-content-height: 180px;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  width: 100%;
+}
+.lineage-canvas-pane {
+  min-width: 0;
   /* 小さなモデルのグラフは要約の場所を残す。大きなグラフは同じ上限のある表示領域を使う。 */
   height: clamp(180px, var(--lineage-content-height), 640px);
-  width: 100%;
+}
+.lineage-canvas-overview {
+  padding: 12px;
+  border-left: 1px solid var(--border);
+  background: var(--background);
+}
+/* React Flowは全体図を図の隅に浮かべる（.react-flow__panel）。列の中ではそのまま置く。 */
+.lineage-canvas-overview .react-flow__panel {
+  position: static;
+  margin: 0;
 }
 .lineage-canvas .react-flow__node {
   cursor: pointer;
+}
+/* 線の太さを、図の倍率によらず画面の上で同じに保つ。倍率に合わせて細くすると、全体を縮めて
+   見たときに線が1pxを切り、特にダークの地に溶けて見えなくなる。--lineage-zoomは図の今の倍率で、
+   LineageCanvasが書く。 */
+.lineage-canvas {
+  --lineage-zoom: 1;
+  --lineage-edge-width: 1.5;
+  --lineage-path-edge-width: 2.2;
+  --xy-edge-stroke-width: calc(var(--lineage-edge-width) / var(--lineage-zoom));
+}
+.lineage-canvas .react-flow__edge.lineage-flow-edge--path .react-flow__edge-path {
+  stroke-width: calc(var(--lineage-path-edge-width) / var(--lineage-zoom));
 }
 /* 項目の種類の色。カードの左の線（デザインシステムの--lineage-kind-color）とミニマップで同じ色を使う。
    Runは強調色、データセットとモデルはデザインシステムの来歴の色、コードは灰色。 */
@@ -138,11 +167,19 @@
   overflow-wrap: anywhere;
 }
 @media (width < 900px) {
-  .lineage-canvas { height: clamp(180px, var(--lineage-content-height), 360px); }
+  /* 狭い画面では全体図を図の下の行に移し、図に幅を残す。 */
+  .lineage-canvas { grid-template-columns: minmax(0, 1fr); }
+  .lineage-canvas-pane { height: clamp(180px, var(--lineage-content-height), 360px); }
+  .lineage-canvas-overview {
+    display: flex;
+    justify-content: center;
+    padding: 8px;
+    border-left: 0;
+    border-top: 1px solid var(--border);
+  }
   .lineage-canvas .react-flow__controls-button {
     min-width: var(--tap-target);
     min-height: var(--tap-target);
   }
-  .lineage-canvas .react-flow__minimap { width: 120px; height: 84px; }
   .lineage-direction button { min-height: var(--tap-target); }
 }

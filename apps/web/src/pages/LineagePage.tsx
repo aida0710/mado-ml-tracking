@@ -4,9 +4,11 @@ import { trackingApi } from '../api/tracking';
 import { useProject } from '../hooks/useProject';
 import { useQuery } from '../hooks/useQuery';
 import { PageHeader } from '../components/PageHeader';
-import { Resource } from '../components/Feedback';
+import { Loading, Resource } from '../components/Feedback';
 import { LineageGraph } from '../components/LineageGraph';
+import { useLineageNewestRuns } from '../hooks/useLineageNewestRuns';
 import { focusLineage, LINEAGE_FOCUS_PARAMETER } from '../lib/lineageFocus';
+import { lineageStartNodeId } from '../lib/lineageStartNode';
 import { useLocale } from '../i18n/useLocale';
 import { text } from '../i18n/catalog';
 import { lineageText, lineageTextTemplates } from '../i18n/lineage';
@@ -22,6 +24,9 @@ export function LineagePage() {
   const graph = useQuery({ key: `${project.id}:lineage`, load: (signal) =>
     trackingApi.lineage(project.id, signal),
   });
+  // 全体の図は、開いた直後に新しいRunのまわりを見せる。読めなくても図は出す（左上から見せる）。
+  const newestRuns = useLineageNewestRuns(project.id, !focusId);
+  const isWaitingForNewestRuns = !focusId && newestRuns.value === undefined && !newestRuns.error;
   function showWholeGraph() {
     setParams((previous) => {
       const updated = new URLSearchParams(previous);
@@ -42,6 +47,8 @@ export function LineagePage() {
       />
       <Resource query={graph}>
         {(value) => {
+          // 起点が分かってから図を描く。先に描くと、起点が届いたときに表示が跳ぶ。
+          if (isWaitingForNewestRuns) return <Loading />;
           const isModelFocus = value.nodes.some((node) => node.id === focusId && node.kind === 'modelVersion');
           const focused = focusId ? focusLineage(value, {
             nodeId: focusId,
@@ -65,7 +72,8 @@ export function LineagePage() {
                 </div>
               )}
               <LineageGraph key={`${project.id}:${focusId ?? ''}`} graph={focused ?? value}
-                projectId={project.id} initialSelectedNodeId={focused ? focusId : null} />
+                projectId={project.id} initialSelectedNodeId={focused ? focusId : null}
+                startNodeId={focused ? null : lineageStartNodeId(value, newestRuns.value ?? [])} />
             </>
           );
         }}

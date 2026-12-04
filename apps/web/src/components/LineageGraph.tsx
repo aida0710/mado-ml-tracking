@@ -9,6 +9,7 @@ import { LineageGraphTools } from './LineageGraphTools';
 import { LineageRelationsTable } from './LineageRelationsTable';
 import { useLocale } from '../i18n/useLocale';
 import { text } from '../i18n/catalog';
+import { lineageText } from '../i18n/lineage';
 
 /**
  * 来歴の図と関係の表。900px未満では図が小さすぎて最初に読むには向かないので、関係の表を先に
@@ -18,15 +19,18 @@ export function LineageGraph({
   graph,
   projectId,
   initialSelectedNodeId,
+  startNodeId = null,
 }: {
   graph: Graph;
   projectId: string;
   initialSelectedNodeId?: string | null;
+  /** 全体が読める倍率で収まらないとき、開いた直後に寄せる項目（Projectの新しいRunなど）。 */
+  startNodeId?: string | null;
 }) {
   useLocale();
   const isNarrow = useMediaQuery(narrowerThan('md'));
   const interaction = useLineageInteraction({ graph, initialSelectedNodeId });
-  if (!graph.nodes.length) return <Empty>{text.graphEmpty}</Empty>;
+  if (!graph.nodes.length) return <Empty>{lineageText.lineageEmpty}</Empty>;
   return (
     <LineageGraphLayout
       isNarrow={isNarrow}
@@ -35,7 +39,7 @@ export function LineageGraph({
           <LineageGraphTools interaction={interaction} projectId={projectId} />
           <LineageCanvas
             graph={graph}
-            projectId={projectId}
+            startNodeId={startNodeId}
             isNarrow={isNarrow}
             selectedId={interaction.selectedId}
             direction={interaction.direction}
