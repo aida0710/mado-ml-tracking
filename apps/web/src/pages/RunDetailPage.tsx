@@ -51,28 +51,18 @@ import { useChartDistributionOptions } from '../hooks/useChartDistributionOption
 import { useChartPanelLayout } from '../hooks/useChartPanelLayout';
 import { useRunResumeEvents } from '../hooks/useRunResumeEvents';
 import { useRunJob } from '../hooks/useRunJob';
+import { useRunTabCounts } from '../hooks/useRunTabCounts';
 import { useRunLogs } from '../hooks/useRunLogs';
 import { getResumeCheckpointRecord } from '../lib/checkpointResume';
 import { canControlJob } from '../lib/permissions';
 import { workflowIdOfRun } from '../lib/workflowRunTags';
+import { RUN_DETAIL_TABS, type RunDetailTab } from '../lib/runDetailTabs';
 import { isTerminalRun } from '../lib/runOutputRegistrationState';
 import { useLocale } from '../i18n/useLocale';
 import { text, textTemplates } from '../i18n/catalog';
 import { systemMetricCategoryLabels, systemMetricUnitLabels } from '../i18n/runs';
 
-const tabs = [
-  'metrics',
-  'media',
-  'artifacts',
-  'checkpoints',
-  'trainingData',
-  'systemMetrics',
-  'logs',
-  'details',
-  'executionSnapshot',
-] as const;
-type RunTab = (typeof tabs)[number];
-const tabLabels: Record<RunTab, string> = {
+const tabLabels: Record<RunDetailTab, string> = {
   get metrics() { return text.metrics; },
   get media() { return text.mediaTab; },
   get artifacts() { return text.artifacts; },
@@ -92,7 +82,7 @@ export function RunDetailPage() {
   const { runId = '' } = useParams();
   const [params, setParams] = useSearchParams();
   const requestedTab = params.get('tab');
-  const tab = tabs.find((key) => key === requestedTab) ?? 'metrics';
+  const tab = RUN_DETAIL_TABS.find((key) => key === requestedTab) ?? 'metrics';
   const [dialog, setDialog] = useState<'edit' | 'upload' | 'launch' | null>(null);
   const run = useQuery({
     key: `${project.id}:run:${runId}`,
@@ -100,6 +90,7 @@ export function RunDetailPage() {
     pollMs: EXECUTION_POLL_MS,
   });
   const resumeEvents = useRunResumeEvents(project.id, runId, run.value?.status);
+  const tabCounts = useRunTabCounts(run.value);
   const logs = useRunLogs({
     projectId: project.id,
     run: run.value,
@@ -124,6 +115,7 @@ export function RunDetailPage() {
     logs.lines.reload();
     runJob.reload();
     artifacts.reload();
+    tabCounts.reload();
     setArtifactRevision((value) => value + 1);
   }
   const base = `/projects/${project.id}`;
@@ -185,9 +177,9 @@ export function RunDetailPage() {
               <RunResumeTimeline segments={resumeEvents.value.segments} now={resumeEvents.value.readAt} />
             )}
             <Tabs
-              tabs={tabs
+              tabs={RUN_DETAIL_TABS
                 .filter((key) => key !== 'trainingData' || isTrainingRunKind(item.kind))
-                .map((key) => ({ key, label: tabLabels[key] }))}
+                .map((key) => ({ key, label: tabLabels[key], count: tabCounts.counts[key] }))}
               selected={tab}
               onSelect={(key) => setParams({ tab: key })}
             />
@@ -290,6 +282,7 @@ export function RunDetailPage() {
           onClose={() => setDialog(null)}
           onSaved={() => {
             artifacts.reload();
+            tabCounts.reload();
             setArtifactRevision((value) => value + 1);
           }}
         />
