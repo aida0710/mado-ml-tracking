@@ -142,11 +142,7 @@
   padding-left: 16px;
   padding-right: 4px;
 }
-/* Run名の列の幅。長い名前は1行で切ってtitleで読ませ、残りの幅を数値の列に回す。 */
-.runs-page th:nth-child(2),
-.runs-page td:nth-child(2) {
-  min-width: 150px;
-}
+/* 長いRun名は1行で切ってtitleで読ませる。 */
 .run-name {
   display: block;
   width: 150px;
@@ -154,14 +150,16 @@
   text-overflow: ellipsis;
   white-space: nowrap;
 }
-/* Experimentsの一覧を畳むなどして表の幅に余裕があれば、Run名を長めに見せる。 */
-.runs-page .table-scroll {
-  container-type: inline-size;
+/* ExperimentsのRunの表では、Run名の列がほかの列に幅を譲る。表の幅の2割を取り、足りなければ112pxまで
+   狭まる。英語の状態（Completed）のように幅を取る列があっても、1440pxで実験の一覧を開いたまま作成者の
+   列まで入る。名前は列の幅で切り、名前の長さで列を広げない。 */
+.runs-page .run-table :is(th, td):nth-child(2) {
+  width: 20%;
+  min-width: 112px;
 }
-@container (width >= 1100px) {
-  .run-name {
-    width: 220px;
-  }
+.runs-page .run-table .run-name {
+  width: 0;
+  min-width: 100%;
 }
 .compact-value,
 .run-user {
