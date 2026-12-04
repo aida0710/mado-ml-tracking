@@ -29,6 +29,17 @@ siteは誰でも足せます。足した人が、そのコンピュータの所�
 
 Jobを作る画面の実行先には、自分が使えるコンピュータだけが出ます。公開範囲が入る前に研究者が足したsiteはPrivateになり、Projectへの共有はなくなりました。ほかの人にも使ってもらうときは、所有者がPublicにします。
 
+## ランチャーを用意する {#prepare-a-launcher}
+
+自動投入のsiteには、siteへSSHで入ってJobを投入するランチャーが要ります。手動投入のsiteだけを使うなら要りません。ランチャーの登録は全体管理者が行います。
+
+1. ランチャーを動かすホストを用意します。siteのログインノードへSSHで入れて、このアプリのURLに届くLinuxのホストです。Python 3.11以上（`mado-tracking`を入れる）か、Docker composeを使います。
+2. 右上のユーザーメニューの［全体設定］から、サイドバーの［ランチャー］を開き（`/settings/launchers`）、［ランチャーを登録］で名前を入れて登録します。
+3. ランチャーのtoken、`launcher.toml`の例、ランチャーのホストで実行するコマンドが一度だけ出ます。tokenだけを書いたファイル（mode 600）を`token_file`のパスに置き、`launcher.toml`を置いてからコマンドを実行します。Docker composeで動かすときは`docker compose --profile launcher up -d launcher`です。
+4. 一覧の「最後の応答」が更新されれば動いています。コンピュータを足すときに、投入方式「自動」でこのランチャーを選びます。
+
+`launcher.toml`の項目とcomposeでの置き場所は、リポジトリの[deploy/sites/README.md](https://github.com/aida0710/mado-ml-tracking/blob/main/deploy/sites/README.md)にあります。
+
 ## コンピュータを足す {#add-a-computer}
 
 1. 右上のユーザーメニューの［全体設定］から、サイドバーの［コンピュータ］を開き（`/settings/computers`）、［コンピュータを追加］を押します。全体管理者は［種類］で「Site」を選びます。研究者のダイアログはsite用だけです。

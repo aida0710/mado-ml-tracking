@@ -3,6 +3,7 @@ import { ResponsiveTable } from '../ResponsiveTable';
 import { formatDate } from '../../lib/format';
 import { useLocale } from '../../i18n/useLocale';
 import { text } from '../../i18n/catalog';
+import { joinSentences } from '../../i18n/textJoining';
 
 /** ランチャーの一覧。最後の応答とtokenの先頭を出す。失効したものには操作を残さない。 */
 export function LaunchersTable({
@@ -20,7 +21,7 @@ export function LaunchersTable({
       rows={launchers}
       rowKey={(launcher) => launcher.id}
       label={text.launchers}
-      empty={text.noLaunchers}
+      empty={joinSentences([text.noLaunchers, text.launchersEmptyNextStep])}
       columns={[
         { key: 'name', priority: 'primary', header: text.name, render: (launcher) => launcher.name },
         {
