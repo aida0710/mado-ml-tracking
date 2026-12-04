@@ -36,11 +36,11 @@ export function WorkflowsPage() {
           )
         }
       />
-      <p className="muted">{labels.workflowCatalogBoundary}</p>
       <Resource query={workflows}>
         {(items) => (
           <ResponsiveTable
             rows={items}
+            empty={labels.workflowsEmpty}
             rowKey={(workflow) => workflow.id}
             columns={[
               {

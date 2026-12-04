@@ -97,47 +97,51 @@ export function WorkflowDetailPage() {
                 description={workflow.description}
                 actions={
                   canEdit && (
-                    <button className="button" onClick={() => setEditing(true)}>
-                      {labels.workflowNewVersion}
-                    </button>
+                    <>
+                      {/* 実行するのは下で選んでいるバージョン。確認にそのバージョンを出す。 */}
+                      <button className="button primary" onClick={() => setLaunching(true)}>
+                        {labels.workflowStart}
+                      </button>
+                      <button className="button" onClick={() => setEditing(true)}>
+                        {labels.workflowNewVersion}
+                      </button>
+                    </>
                   )
                 }
               />
-              <div className="workflow-toolbar">
-                <div className="workflow-version-choice">
-                  <ChoiceField
-                    label={labels.workflowVersion}
-                    value={String(version.revision)}
-                    placeholder={labels.workflowChoose}
-                    options={choices.map((item) => ({
-                      value: String(item.revision),
-                      label: workflowsTextTemplates.workflowVersionLabel(item.revision),
-                    }))}
-                    onChange={(value) => setRevision(Number(value))}
-                  />
-                  {olderVersions.hasMore && (
-                    <button
-                      className="button small"
-                      disabled={olderVersions.pending}
-                      onClick={olderVersions.loadMore}
-                    >
-                      {labels.workflowOlderVersions}
-                    </button>
-                  )}
-                </div>
-                {canEdit && (
-                  <button className="button primary" onClick={() => setLaunching(true)}>
-                    {labels.workflowStart}
-                  </button>
-                )}
-              </div>
-              <ErrorNotice message={olderVersions.error} />
               {outcome?.place === 'version' && (
                 <p className="notice success" role="status">
                   {outcome.describe()}
                 </p>
               )}
-              <WorkflowVersionDetails version={version} />
+              <section className="workflow-definition" aria-labelledby="workflow-steps-heading">
+                <div className="workflow-definition-heading">
+                  <h2 id="workflow-steps-heading">{labels.workflowSteps}</h2>
+                  <div className="workflow-version-choice">
+                    <ChoiceField
+                      label={labels.workflowVersion}
+                      value={String(version.revision)}
+                      placeholder={labels.workflowChoose}
+                      options={choices.map((item) => ({
+                        value: String(item.revision),
+                        label: workflowsTextTemplates.workflowVersionLabel(item.revision),
+                      }))}
+                      onChange={(value) => setRevision(Number(value))}
+                    />
+                    {olderVersions.hasMore && (
+                      <button
+                        className="button small"
+                        disabled={olderVersions.pending}
+                        onClick={olderVersions.loadMore}
+                      >
+                        {labels.workflowOlderVersions}
+                      </button>
+                    )}
+                  </div>
+                </div>
+                <ErrorNotice message={olderVersions.error} />
+                <WorkflowVersionDetails version={version} />
+              </section>
               {launching && (
                 <WorkflowLaunchDialog
                   kind="start"
@@ -171,7 +175,7 @@ export function WorkflowDetailPage() {
           );
         }}
       </Resource>
-      <h2>{labels.workflowHistory}</h2>
+      <h2 className="workflow-history-heading">{labels.workflowHistory}</h2>
       <Resource query={history}>
         {(page) => (
           <WorkflowHistoryPicker
