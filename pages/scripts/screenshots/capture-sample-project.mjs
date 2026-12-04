@@ -134,11 +134,10 @@ const captures = {
     await scrollToHeading(label.comments, 40);
   },
   'tracking-notes': () => open(`${projectPath}/runs/${secondTrainingRun}?tab=details`),
+  // 比較表は図より上にあるので、開いたままの画面に基準との差が写る。
   'tracking-compare': async () => {
     const runs = [...finishedSweepRuns, ...otherSweepRuns.slice(0, 2)];
     await open(`${projectPath}/compare?runs=${runs.join(',')}&baseline=${finishedSweepRuns[0]}`);
-    await page.mouse.wheel(0, 380);
-    await page.waitForTimeout(SHORT_SETTLE_MS);
   },
   'tracking-compare-analysis': () =>
     open(`${projectPath}/compare?runs=${sweepRuns.map((run) => run.id).join(',')}&tab=analysis`),
