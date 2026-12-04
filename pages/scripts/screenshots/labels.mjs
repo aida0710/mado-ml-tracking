@@ -37,7 +37,7 @@ const JAPANESE = {
   // media.ts: mediaCompareEvenly(count)は`均等に${count}列`。
   mediaCompareEvenly: /^均等に\d+列$/,
   // models.ts
-  modelVersionLineage: '学習Run → バージョン → 推論・評価Run',
+  modelVersionLineage: 'データセット → 学習Run → バージョン → 推論・評価Run',
   evaluationResults: '評価結果',
   // notifications.ts
   notifications: '通知',
@@ -47,7 +47,7 @@ const JAPANESE = {
   private: 'Private',
   public: 'Public',
   // promotion.ts
-  promotionPolicies: '昇格policy',
+  promotionPolicies: '昇格ポリシー',
   // runs.ts
   editChart: '図を設定',
   showCharts: '図を表示',
@@ -85,7 +85,7 @@ const ENGLISH = {
   recordingConnectionIssueToken: 'Issue API token for this project',
   // mediaCompareEvenly(count)は'1 column'か`${count} equal columns`。
   mediaCompareEvenly: /^(1 column|\d+ equal columns)$/,
-  modelVersionLineage: 'Training run → Version → Inference / Evaluation runs',
+  modelVersionLineage: 'Datasets → Training run → Version → Inference / Evaluation runs',
   evaluationResults: 'Evaluation results',
   notifications: 'Notifications',
   projectDescriptionOptional: 'Description (optional)',

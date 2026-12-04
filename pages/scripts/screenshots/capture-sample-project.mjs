@@ -84,7 +84,9 @@ async function openModelsTab(tabName) {
   await page.waitForTimeout(RENDER_SETTLE_MS);
 }
 
+// APIはログインのsessionでのGET以外のリクエストにOriginを求める（無いと403 invalid_origin）。
 const sweepResponse = await context.request.post(`${webUrl}/api/projects/${state.projectId}/runs/search`, {
+  headers: { origin: webUrl },
   data: { experimentIds: [state.experiments.sweep], limit: 50 },
 });
 if (!sweepResponse.ok()) throw new Error(`Run search: ${sweepResponse.status()}`);
