@@ -1,4 +1,64 @@
-/* 比較の画面のRunの比較表。 */
+/* 比較の画面のRunの比較表、その下のメトリクスの図、比べるRunを足すダイアログ。 */
+
+/* 列の見出しのRun名と、比較から外すボタン。ボタンは名前より目立たないよう小さく薄くする。 */
+.comparison-run-heading {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+}
+.comparison-run-heading .icon-button {
+  width: 24px;
+  height: 24px;
+  padding: 4px;
+  color: var(--muted);
+}
+.comparison-run-heading .icon-button:disabled {
+  opacity: 0.4;
+}
+
+/* 畳んだまとまり（システムメトリクス・内部のタグ）を開くボタンの行。 */
+.comparison-group-toggle th {
+  padding: 6px 14px;
+  vertical-align: middle;
+}
+.comparison-group-toggle .link-button {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-weight: 600;
+}
+
+.comparison-charts {
+  margin-top: 32px;
+}
+.comparison-charts > h2 {
+  margin: 0 0 4px;
+}
+
+.comparison-run-candidates {
+  list-style: none;
+  margin: 8px 0 0;
+  padding: 0;
+  /* ダイアログの下のボタンが画面の外へ出ないよう、候補の一覧だけをスクロールする。 */
+  max-height: min(360px, 50vh);
+  overflow: auto;
+  border: 1px solid var(--border);
+}
+.comparison-run-candidates li + li {
+  border-top: 1px solid var(--border);
+}
+.comparison-run-candidates label {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 10px;
+  font-size: var(--font-size-sm);
+}
+.comparison-run-candidate-name {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
 
 /*
  * 表は枠の中で横にスクロールする。狭い画面では行の名前を折り返して左端に固定し、どの値も
@@ -23,5 +83,19 @@
     white-space: normal;
     overflow-wrap: anywhere;
     min-width: 7em;
+  }
+  .comparison-run-heading .icon-button {
+    width: var(--tap-target);
+    height: var(--tap-target);
+  }
+  /* 開くボタンの行は表の幅いっぱいなので固定せず、ボタンだけを左端に留める。 */
+  .comparison-table .comparison-group-toggle th {
+    position: static;
+    max-width: none;
+    box-shadow: none;
+  }
+  .comparison-group-toggle .link-button {
+    position: sticky;
+    left: 14px;
   }
 }
