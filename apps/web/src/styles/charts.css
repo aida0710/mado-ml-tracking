@@ -59,6 +59,25 @@
   color: var(--muted);
   font-size: var(--font-size-sm);
 }
+/* 図を操作している間の説明（MetricsChart）。横軸の目盛りの文字の下の余白（約18px。lib/chartFrame.tsの
+   CHART_MARGINの下と横軸の高さから、目盛りの文字を除いた分）に右寄せで重ね、図の高さを変えない。
+   1行に入らない説明（狭い図の英語のキーの説明など）は省かずに折り返し、その間だけ目盛りの文字を
+   隠す。値はツールチップの見出しでも読める。 */
+.chart-operation-hint {
+  position: absolute;
+  right: 8px;
+  bottom: 0;
+  max-width: calc(100% - 16px);
+  margin: 0;
+  padding: 0 4px;
+  background: var(--background);
+  color: var(--muted);
+  font-size: var(--font-size-xs);
+  line-height: 18px;
+  text-align: right;
+  text-wrap: balance;
+  pointer-events: none;
+}
 
 /* 1回しか記録していないメトリクスの、系列ごとの値の横棒（MetricValueBars）。名前を棒の上に置き、
    長いRun名でも棒の長さを削らない。行が少なければ図の高さの中ほどに寄せ、多ければ図の中で

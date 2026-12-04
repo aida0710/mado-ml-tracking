@@ -10,6 +10,7 @@ import { ChartTooltip } from './ChartTooltip';
 import { MetricValueBars } from './MetricValueBars';
 import { Empty } from '../Feedback';
 import { CHART_MARGIN, Y_AXIS_WIDTH } from '../../lib/chartFrame';
+import { chartOperationHintFor } from '../../lib/chartOperationHint';
 import { paddedDomain, xExtent } from '../../lib/chartScale';
 import {
   chartCursorStops,
@@ -174,6 +175,11 @@ export function MetricsChart({
 
   const tooltip =
     hover && valuesAtX(visibleLines, hover.x, { highlightedId, maxRows: TOOLTIP_MAX_ROWS });
+  const operationHint = chartOperationHintFor({
+    isFocused,
+    isHovered: hover !== null,
+    isZoomed: zoomRange !== null,
+  });
   // 定義域の2つの角を渡し、rechartsの軸に測るデータを与える。系列は自分で描く。
   const domainCorners = [
     { x: xDomain[0], y: yDomain[0] },
@@ -252,6 +258,13 @@ export function MetricsChart({
             position={tooltipPositionAt(hover)}
           />
         )}
+        {/* 操作の説明は横軸の目盛りの下の余白に重ね、出し入れで図の高さを変えない。キーの説明は
+            aria-describedbyでも読み上げるので、ここは読み上げない。 */}
+        {operationHint && (
+          <p className="chart-operation-hint" aria-hidden>
+            {operationHint === 'keyboard' ? text.chartKeyboardHint : text.chartZoomHint}
+          </p>
+        )}
       </div>
       <ChartDescription
         lines={visibleLines}
@@ -260,23 +273,19 @@ export function MetricsChart({
         summaryId={summaryId}
         keyboardHintId={keyboardHintId}
       />
-      <div className="metrics-chart-footer">
-        {excludedCount > 0 && (
-          <span className="chart-note">{textTemplates.chartLogExcluded(excludedCount)}</span>
-        )}
-        {zoomRange && (
-          <button type="button" className="button small" onClick={() => changeZoomFromPointer(null)}>
-            {text.chartResetZoom}
-          </button>
-        )}
-        {/* 操作の説明は、その図を操作しようとしている間（フォーカスかポインタがある間）だけ出す。
-            どの図にも同じ文を出し続けると、図の数だけ繰り返しになる。 */}
-        {isFocused ? (
-          <span className="chart-note">{text.chartKeyboardHint}</span>
-        ) : (
-          hover && !zoomRange && <span className="chart-note">{text.chartZoomHint}</span>
-        )}
-      </div>
+      {/* 書くことが無ければ行ごと出さず、図の下を空けない。パネルの中では、その分だけ図が高くなる。 */}
+      {(excludedCount > 0 || zoomRange) && (
+        <div className="metrics-chart-footer">
+          {excludedCount > 0 && (
+            <span className="chart-note">{textTemplates.chartLogExcluded(excludedCount)}</span>
+          )}
+          {zoomRange && (
+            <button type="button" className="button small" onClick={() => changeZoomFromPointer(null)}>
+              {text.chartResetZoom}
+            </button>
+          )}
+        </div>
+      )}
     </div>
   );
 }

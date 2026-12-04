@@ -99,8 +99,8 @@
 .chart-panel > .state-message {
   flex: 1;
 }
-/* 図の高さ（ChartPanel.tsxのPANEL_CHROME_PX）は凡例と操作の説明の行を見込んでいる。凡例を出さない
-   図（線が1本）では、その分だけ図を高くしてパネルの下を空けない。 */
+/* 図の高さ（ChartPanel.tsxのPANEL_CHROME_PX）は凡例と図の下の注記の行を見込んでいる。凡例（線が1本の
+   図）や注記（除いた値もズームも無い図）を出さない図では、その分だけ図を高くしてパネルの下を空けない。 */
 .chart-panel > .metrics-chart {
   flex: 1 1 auto;
 }
