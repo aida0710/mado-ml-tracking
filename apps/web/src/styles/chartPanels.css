@@ -100,7 +100,7 @@
   flex: 1;
 }
 /* 図の高さ（ChartPanel.tsxのPANEL_CHROME_PX）は凡例と操作の説明の行を見込んでいる。凡例を出さない
-   図（線が1本のRunの詳細）では、その分だけ図を高くしてパネルの下を空けない。 */
+   図（線が1本）では、その分だけ図を高くしてパネルの下を空けない。 */
 .chart-panel > .metrics-chart {
   flex: 1 1 auto;
 }

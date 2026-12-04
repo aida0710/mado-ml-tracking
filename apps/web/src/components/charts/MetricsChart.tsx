@@ -152,9 +152,9 @@ export function MetricsChart({
       </div>
     );
 
-  // 画面がRunを1つだけ描く（Runの詳細）とき、1本の線の名前は見出しのRun名と同じなので凡例を
-  // 出さない。複数のRunを描く画面では、線が1本の図でも、どのRunの線かを凡例が伝える。
-  const isLegendShown = lines.length > 1 || styleIds?.length !== 1;
+  // 線が1本なら、隠したり見比べたりする相手が無いので凡例を出さない。どの系列の線かは、値の表示と
+  // 読み上げの要約が名前で伝える。
+  const isLegendShown = lines.length > 1;
   const legend = isLegendShown && (
     <ChartLegend
       lines={lines}
