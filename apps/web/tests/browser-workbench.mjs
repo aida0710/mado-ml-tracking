@@ -283,9 +283,10 @@ try {
   controls.failTarget = false;
   await dialog().getByRole('button', { name: '保存', exact: true }).click();
   await page.getByRole('dialog').waitFor({ state: 'hidden' });
-  const editedRow = page.getByRole('row').filter({ hasText: 'Edited Compute' });
-  await editedRow.getByRole('button', { name: '無効にする', exact: true }).click();
-  await editedRow.getByRole('button', { name: '有効にする', exact: true }).waitFor();
+  // 有効・無効の切り替えは、一覧の行ではなく横に開いた詳細の見出しにある。
+  const editedHeading = page.locator('.computer-details-heading').filter({ hasText: 'Edited Compute' });
+  await editedHeading.getByRole('button', { name: '無効にする', exact: true }).click();
+  await editedHeading.getByRole('button', { name: '有効にする', exact: true }).waitFor();
   assert.deepEqual(api.state.calls.filter((call) => call.method === 'PATCH' && call.path.includes('/targets/')).at(-1).body, { enabled: false });
   api.state.user.isAdmin = false;
   api.state.project.role = 'viewer';

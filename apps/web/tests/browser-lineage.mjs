@@ -283,6 +283,8 @@ try {
     .getByRole('button', { name: '全体を表示', exact: true })
     .click();
   await page.getByTestId('lineage-focus').waitFor({ state: 'detached' });
+  // 全体の図は別の図として描き直すので、絞った図が消えてから全部の項目が並ぶまで待つ。
+  await canvas().locator('.react-flow__node').nth(graph.nodes.length - 1).waitFor();
   assert.equal(await canvas().locator('.react-flow__node').count(), graph.nodes.length);
 
   console.log(
