@@ -18,7 +18,7 @@ import { workerCoverageText } from '../i18n/workerCoverage';
 import { formatList } from '../i18n/textJoining';
 
 /**
- * 全体設定 → コンピュータの下に出す、コンピュータの詳細。使える人と管理できる人に向ける。siteなら
+ * 全体設定 → コンピュータの一覧の横に出す、コンピュータの詳細。使える人と管理できる人に向ける。siteなら
  * job shell、設定、投入。sshかlocalならIDを含む概要。コンピュータの設定は所有者と全体管理者が
  * 行うので、接続の確認と、そのJobを受け取るworkerの動かし方はその人たちにだけ出す。ほかの人には、
  * だれがworkerを設定するかを伝える。
@@ -64,10 +64,8 @@ export function ComputerDetails({
       ];
   return (
     <>
+      {/* 名前と、編集・有効の切り替えは、詳細の見出し（ComputerDetailsHeader）にある。 */}
       <section className="settings-section" data-testid="computer-summary">
-        <div className="section-heading">
-          <h2>{target.name}</h2>
-        </div>
         <DetailsList
           entries={[
             [text.computerId, <CopyableValue value={target.id} />],

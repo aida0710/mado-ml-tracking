@@ -50,7 +50,7 @@ The `launcher.toml` settings and the Compose paths are in [deploy/sites/README.m
 4. For automatic sites, choose the account to log in as: one shared account for everyone, or each requester's own account.
 5. Enter the work directory (a path the compute nodes see the same way), the runner's Python (3.11 or later), the API URL as the runner reaches it, variables (`NAME=VALUE`), and so on.
 6. Pick a job shell template (PBS, Slurm, Grid Engine, Fujitsu TCS, or a GPU host without a scheduler using Docker or Apptainer) and adapt the queue, resources and groups to the site's documentation.
-7. Press **Save**. The computer's details (job shell, keys, your own settings) open below the list.
+7. Press **Save**. The computer's details (job shell, keys, your own settings) open beside the list.
 
 Each save that changes the job shell makes a new version, and each Job records the version it was submitted with. Only the owner and global administrators can change the job shell and the settings.
 

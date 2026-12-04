@@ -135,6 +135,8 @@ try {
   });
 
   console.log('Computer setup: the edit dialog switches tabs and checks again');
+  // 編集は、一覧で選んで横に開いた詳細の見出しにある。
+  await page.getByTestId(`target-details-${gpuServer.id}`).click();
   await page.getByTestId(`target-edit-${gpuServer.id}`).click();
   await page.getByRole('tab', { name: '接続', exact: true }).waitFor();
   assert.equal(await field('Host').inputValue(), 'gpu.example.invalid');

@@ -173,7 +173,7 @@ The check result is shown at the top: **Connection verified**, with the CPU arch
 | **Dataset cache limit (GiB)** | `100` | Limit of the dataset cache on the target |
 | **Enabled** | On | When enabled, Jobs start running on this computer |
 
-Every value can be changed. **Save** saves these settings and enables the computer when **Enabled** is on; the target's details open below the list. **Back** returns to step 1.
+Every value can be changed. **Save** saves these settings and enables the computer when **Enabled** is on; the target's details open beside the list. **Back** returns to step 1.
 
 Saving with **Enabled** off keeps the computer disabled. The working directory and Python executable may then be empty; both are required to enable it.
 
@@ -214,7 +214,7 @@ Downloaded datasets are cached in `.mmt-cache/datasets/` under the working direc
 
 ### Change or disable a target
 
-In the list under **Computers** in **Global settings**, press **Edit computer**. The owner and global administrators can change a target. While queued or running Jobs reference the target, the destination, runtimes, GPUs, and dataset settings cannot be changed; save after the Jobs end.
+In the list under **Computers** in **Global settings**, select the target and press **Edit computer** in the details heading. The owner and global administrators can change a target. While queued or running Jobs reference the target, the destination, runtimes, GPUs, and dataset settings cannot be changed; save after the Jobs end.
 
 For SSH and Local, the editor shows the two steps of adding as the tabs **Connection** and **Settings after connecting**. **Save** saves the changes on both tabs together.
 
@@ -223,7 +223,7 @@ For SSH and Local, the editor shows the two steps of adding as the tabs **Connec
 - **Worker for this connection** starts with the worker used for the last check, if it is online.
 - The working directory and Python executable complete as in step 2 of adding.
 
-Pressing **Disable** in the list, or clearing **Enabled** in the editor, removes the target from new assignments. The worker keeps managing running Jobs.
+Pressing **Disable** in the details heading, or clearing **Enabled** in the editor, removes the target from new assignments. The worker keeps managing running Jobs.
 
 ## Check the connection {#check-the-connection}
 
@@ -231,7 +231,7 @@ Pressing **Disable** in the list, or clearing **Enabled** in the editor, removes
 
 Besides **Check connection and continue** in step 1 of adding and **Check again** in the editor, you can check a target from its details under **Computers** in **Global settings**, for example after changing its settings or when Jobs fail. The worker runs the check with its own SSH key; the API server never connects to targets. The owner and global administrators can run checks.
 
-1. In the list under **Computers** in **Global settings**, press **Open connection check** on the target's row. The target's details and the **Connection check** panel open below the list.
+1. In the list under **Computers** in **Global settings**, select the target's row. The target's details and the **Connection check** panel open beside the list.
 2. Press **Check connection** at the top right of the panel. The status changes when a worker picks up the check.
 3. Read the result of each item. Failing items show a fix in the **Resolution** column.
 

@@ -312,7 +312,8 @@ try {
   await pbsDialog.getByRole('button', { name: '保存', exact: true }).click();
   await waitForNoDialog(adminPage);
   const adminDetails = siteDetails(adminPage);
-  await adminDetails.getByRole('heading', { name: 'AHPC' }).waitFor();
+  // 名前は、横に開いた詳細の見出しにある（siteの詳細の外）。
+  await adminPage.getByRole('heading', { name: 'AHPC', level: 2 }).waitFor();
   await adminDetails.getByText('バージョン1を表示しています').waitFor();
   await adminDetails
     .getByRole('region', { name: '利用者の設定' })
@@ -346,7 +347,7 @@ try {
   });
   await gpuDialog.getByRole('button', { name: '保存', exact: true }).click();
   await waitForNoDialog(adminPage);
-  await adminDetails.getByRole('heading', { name: 'GPU server' }).waitFor();
+  await adminPage.getByRole('heading', { name: 'GPU server', level: 2 }).waitFor();
   const sharedKeys = adminDetails.getByRole('region', { name: '鍵と接続確認' });
   await sharedKeys.getByText('ランチャーが鍵を作るのを待っています', { exact: false }).waitFor();
   await sharedKeys.getByText('作成待ち', { exact: true }).waitFor();
@@ -438,7 +439,7 @@ try {
   console.log('Shared account: a researcher gets only the note that there are no own settings');
   await alicePage.goto(computersPage);
   await alicePage.getByTestId(`target-details-${gpuServer.id}`).click();
-  await aliceDetails.getByRole('heading', { name: 'GPU server' }).waitFor();
+  await alicePage.getByRole('heading', { name: 'GPU server', level: 2 }).waitFor();
   const noOwnSettings = aliceDetails.getByRole('region', { name: '自分の設定' });
   await noOwnSettings
     .getByText('このコンピュータは共用アカウントで動くので、自分の設定はありません。', { exact: false })
@@ -474,7 +475,7 @@ try {
   assert.equal(pc.submissionMode, 'manual');
   assert.deepEqual(pc.runtimeKinds, ['docker']);
   assert.equal(pc.site.connection, null);
-  await aliceDetails.getByRole('heading', { name: 'Alice PC' }).waitFor();
+  await alicePage.getByRole('heading', { name: 'Alice PC', level: 2 }).waitFor();
   for (const command of ['', ' --watch', ' --watch --all'])
     await aliceDetails.getByText(`mado-tracking submit --site ${pc.id}${command}`, { exact: true }).waitFor();
   await aliceDetails.getByText(ALL_SCOPE_NOTE, { exact: false }).waitFor();
@@ -539,6 +540,8 @@ try {
 
   console.log('Public: the owner opens the PC to everyone, and every Project may run on it');
   await alicePage.goto(computersPage);
+  // 編集は、一覧で選んで横に開いた詳細の見出しにある。
+  await alicePage.getByTestId(`target-details-${pc.id}`).click();
   await alicePage.getByTestId(`target-edit-${pc.id}`).click();
   const visibilityEdit = openDialog(alicePage);
   await visibilityChoice(visibilityEdit, 'Public').check();
@@ -636,12 +639,16 @@ try {
 
   console.log("Visibility: a global administrator manages Alice's PC; once private, Bob's Projects lose it");
   await adminPage.goto(computersPage);
+  // 編集は、一覧で選んで横に開いた詳細の見出しにある。
+  await adminPage.getByTestId(`target-details-${pc.id}`).click();
   await adminPage.getByTestId(`target-edit-${pc.id}`).click();
   const adminEdit = openDialog(adminPage);
   assert.equal(await visibilityChoice(adminEdit, 'Public').isChecked(), true);
   await adminEdit.getByRole('button', { name: 'キャンセル', exact: true }).click();
   await waitForNoDialog(adminPage);
   await alicePage.goto(computersPage);
+  // 編集は、一覧で選んで横に開いた詳細の見出しにある。
+  await alicePage.getByTestId(`target-details-${pc.id}`).click();
   await alicePage.getByTestId(`target-edit-${pc.id}`).click();
   const closeEdit = openDialog(alicePage);
   await visibilityChoice(closeEdit, 'Private').check();
