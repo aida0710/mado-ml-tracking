@@ -20,7 +20,7 @@ export const hooksText = localized({
   hookList: 'フック',
   hookExecutions: '実行履歴',
   newHook: 'フックを作成',
-  noHooks: 'フックはまだありません',
+  noHooks: 'フックはまだありません。［フックを作成］で、Runの終了やモデルの登録などをきっかけにJobを起動できます。',
   noHookExecutions: '実行履歴はまだありません',
   hookTrigger: 'きっかけ',
   hookOwner: '所有者',
