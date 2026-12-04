@@ -2,6 +2,7 @@ import { Link } from 'react-router-dom';
 import type { Artifact, Run } from '@mmt/contracts';
 import { trackingApi } from '../api/tracking';
 import { CodeVersionNameLink } from './CodeVersionNameLink';
+import { Empty } from './Feedback';
 import { DetailsList, JsonDetails } from './JsonDetails';
 import { useLocale } from '../i18n/useLocale';
 import { runtimeLabels } from '../i18n/runtime';
@@ -19,22 +20,25 @@ export function RunExecutionSnapshot({ run, artifacts, taskName }: {
   const base = `/projects/${run.projectId}`;
   const snapshot = run.executionSnapshot;
   const snapshotArtifacts = artifacts?.filter((artifact) => SOURCE_SNAPSHOT_PATHS.includes(artifact.path));
+  // スナップショットはコードバージョンから起動したRunだけが持つ。無いRunに「—」だけの表を並べない。
+  if (!snapshot) return <section className="execution-snapshot" data-testid="run-execution-snapshot">
+    <h2>{text.executionSnapshot}</h2>
+    <Empty>{text.snapshotUnavailable}</Empty>
+  </section>;
   return <section className="execution-snapshot" data-testid="run-execution-snapshot">
     <h2>{text.executionSnapshot}</h2>
     <DetailsList entries={[
       [text.task, run.taskId ? <Link to={`${base}/tasks?id=${run.taskId}`} title={run.taskId}>{taskName ?? run.taskId}</Link> : null],
       [text.taskRevision, run.taskRevision],
-      [text.executionMode, (snapshot?.mode ?? run.executionMode) === 'test' ? text.testMode : text.runMode],
-      [text.codeVersion, snapshot ? <CodeVersionNameLink projectId={run.projectId} codeVersionId={snapshot.codeVersionId} /> : null],
-      [text.runtime, snapshot ? runtimeLabels[snapshot.runtime.kind] : null],
-      [text.entrypoint, snapshot ? <code className="break-word" data-testid="snapshot-command">{JSON.stringify(snapshot.entrypoint)}</code> : null],
+      [text.executionMode, snapshot.mode === 'test' ? text.testMode : text.runMode],
+      [text.codeVersion, <CodeVersionNameLink projectId={run.projectId} codeVersionId={snapshot.codeVersionId} />],
+      [text.runtime, runtimeLabels[snapshot.runtime.kind]],
+      [text.entrypoint, <code className="break-word" data-testid="snapshot-command">{JSON.stringify(snapshot.entrypoint)}</code>],
     ]} />
-    {snapshot ? <>
-      <details><summary>{text.source}</summary><JsonDetails value={snapshot.source} /></details>
-      <details><summary>{text.runtime}</summary><JsonDetails value={snapshot.runtime} /></details>
-      <details><summary>{text.requirements}</summary><JsonDetails value={snapshot.requirements} /></details>
-      <details><summary>{text.environment}</summary><JsonDetails value={snapshot.environment} /></details>
-    </> : <p className="muted">{text.snapshotUnavailable}</p>}
+    <details><summary>{text.source}</summary><JsonDetails value={snapshot.source} /></details>
+    <details><summary>{text.runtime}</summary><JsonDetails value={snapshot.runtime} /></details>
+    <details><summary>{text.requirements}</summary><JsonDetails value={snapshot.requirements} /></details>
+    <details><summary>{text.environment}</summary><JsonDetails value={snapshot.environment} /></details>
     <h3>{text.sourceSnapshot}</h3>
     {snapshotArtifacts?.length ? <ul className="snapshot-artifacts">
       {snapshotArtifacts.map((artifact) => <li key={artifact.id}>

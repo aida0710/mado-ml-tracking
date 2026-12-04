@@ -44,4 +44,15 @@ describe('学習データの構成をstepごとに比較する', () => {
     });
     expect(page.initialDatasetVersionIds).toEqual(['original']);
   });
+
+  it('開始時の構成が空なら、その行は並べず記録した変更だけになる', () => {
+    const empty = { initialStep: 0, initialDatasetVersionIds: [], items: [] } as TrainingDataStagePage;
+    expect(trainingDataTimeline(empty)).toEqual([]);
+    const timeline = trainingDataTimeline({
+      ...empty,
+      items: [{ id: 'added', startStep: 10, inputDatasetVersionIds: ['new'], checkpointId: null, metadata: {} }],
+    } as TrainingDataStagePage);
+    expect(timeline).toHaveLength(1);
+    expect(timeline[0]).toMatchObject({ initial: false, addedDatasetVersionIds: ['new'] });
+  });
 });

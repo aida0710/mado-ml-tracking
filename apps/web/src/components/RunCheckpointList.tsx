@@ -44,6 +44,12 @@ export function RunCheckpointList({
   const [includeHidden, setIncludeHidden] = useState(false);
   const [resumeTarget, setResumeTarget] = useState<RunCheckpoint | null>(null);
   const checkpoints = useRunCheckpoints({ projectId: run.projectId, runId: run.id, includeHidden });
+  // checkpointの無いRunには、古いものを出す切り替えも再開できない理由も要らない。一度並んだら
+  // 切り替えを残す（切り替えて読み直す間に消えないように）。保持数を超えたものは新しいものより
+  // 古いので、保持しているものが無ければ隠れたものも無い。
+  const [runWithCheckpoints, setRunWithCheckpoints] = useState<string | null>(null);
+  if (checkpoints.value?.items.length && runWithCheckpoints !== run.id) setRunWithCheckpoints(run.id);
+  const hasCheckpoints = runWithCheckpoints === run.id;
   // 再開できるのは、再実行してよい人が止まったRunを見ているときだけ。そのときだけJobを引く。
   const runJob = useRunJob({
     projectId: run.projectId,
@@ -54,16 +60,20 @@ export function RunCheckpointList({
   const resumeOffer = getCheckpointResumeOffer({ run, job, canRetryJob });
   return (
     <section className="checkpoint-list">
-      <label className="checkpoint-hidden-toggle">
-        <input
-          type="checkbox"
-          checked={includeHidden}
-          onChange={(event) => setIncludeHidden(event.target.checked)}
-        />
-        {text.checkpointShowHidden}
-      </label>
-      {resumeOffer === 'creatorOnly' && <p className="muted">{text.checkpointResumeCreatorOnly}</p>}
-      {runJob.value === null && <p className="muted">{text.checkpointResumeNoJob}</p>}
+      {hasCheckpoints && (
+        <>
+          <label className="checkpoint-hidden-toggle">
+            <input
+              type="checkbox"
+              checked={includeHidden}
+              onChange={(event) => setIncludeHidden(event.target.checked)}
+            />
+            {text.checkpointShowHidden}
+          </label>
+          {resumeOffer === 'creatorOnly' && <p className="muted">{text.checkpointResumeCreatorOnly}</p>}
+          {runJob.value === null && <p className="muted">{text.checkpointResumeNoJob}</p>}
+        </>
+      )}
       <Resource query={checkpoints}>
         {(page) => (
           <DataTable
