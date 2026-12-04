@@ -25,7 +25,6 @@ export const accessText = localized({
   auditResource: '対象',
   auditDetails: '詳細',
   auditEmpty: '監査ログはまだありません',
-  auditLoadMore: 'さらに読む',
   auditActorToken: 'API token',
   auditActorSystem: 'システム',
   auditOutcomeSuccess: '成功',

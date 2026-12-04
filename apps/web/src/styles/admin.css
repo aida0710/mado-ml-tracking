@@ -26,9 +26,29 @@
 }
 .settings-stack .access-actions .button,
 .settings-stack .member-sources li,
-.settings-stack /* 監査ログの名前は1行に収め、折り返しは対象と詳細の列で受け持つ。 */
+.settings-stack /* 監査ログの名前は1行に収め、折り返しは対象の列で受け持つ。 */
 .audit-label {
   white-space: nowrap;
+}
+/* 監査ログの対象。種類を小さく上に添え、名前は長くても列の中で折り返す。 */
+.audit-resource {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.audit-resource-type {
+  color: var(--muted);
+  font-size: var(--font-size-xs);
+}
+/* 期間の日付は帯の選択欄と同じく、枠を持たせず地になじませる。 */
+.audit-period input[type='date'] {
+  padding: 4px;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font-size: var(--font-size-sm);
 }
 .member-name {
   white-space: nowrap;

@@ -6,6 +6,14 @@ export function auditActionLabel(action: string): string {
   return auditActionLabels[action] ?? action;
 }
 
+/** 操作で絞り込むときの選択肢。画面に名前のある操作を、機能ごとにまとめた表示名の並びのまま出す。 */
+export function auditActionOptions(): { value: string; label: string }[] {
+  return Object.keys(auditActionLabels).map((action) => ({
+    value: action,
+    label: auditActionLabel(action),
+  }));
+}
+
 /**
  * 操作した人を表示名で出す。tokenによる操作はそうと分かるようにする。ユーザーは削除されないので、
  * 名前が無いのは`actorName`を送らないAPIの場合。それでもUUIDのままでは出さない。

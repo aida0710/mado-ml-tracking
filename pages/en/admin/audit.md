@@ -18,10 +18,18 @@ The audit log is kept indefinitely and cannot be deleted or changed. Neither the
 
 ![A Project's audit log](/images/en/admin-audit.png)
 
-Records are listed newest first. Load older ones with **Load more** at the bottom.
+Records are listed newest first, 10 per page in **Project settings** and 50 per page in **Administration** → **Audit log**. Open older records with **›** (next page) below the list, go back with **‹**, and return to the first page with **«**.
 
-- **All outcomes** above the list narrows it to refusals (**Denied**) or failures (**Failed**). A refused or failed record is also marked in red next to its action, so it shows in the row on a phone too.
-- **Administration** → **Audit log** hides sign-ins, sign-outs, and the identity provider's syncs by default. Clear **Hide sign-in and sign-out events** to show them.
+Narrow the list with the bar above it. Changing a condition returns to the first page.
+
+| Filter | Content |
+| --- | --- |
+| **Performed by** | Part of the display name, email address, or username of the user who acted (case-insensitive) |
+| **Project** (**Administration** → **Audit log** only) | Records of that Project |
+| **Actions** | The kind of operation, such as issuing an API token |
+| **Outcome** | Only refusals (**Denied**) or failures (**Failed**). A refused or failed record is also marked in red next to its action, so it shows in the row on a phone too |
+| **Period** | From the first day to the last day, both included (dates in the browser's time zone) |
+| **Hide sign-in and sign-out events** (**Administration** → **Audit log** only) | Hides sign-ins, sign-outs, and the identity provider's syncs by default. Clear it to show them |
 
 | Column | Content |
 | --- | --- |
@@ -29,8 +37,8 @@ Records are listed newest first. Load older ones with **Load more** at the botto
 | **Performed by** | The display name of the user. Operations with an API token show the token owner's name followed by "(API token)". Records not made by a user, such as failed logins and refused SSO logins, show **System** |
 | **Actions** | The kind of operation, such as issuing an API token |
 | **Outcome** | **Success**, **Denied**, or **Failed** |
-| **Resource** | The target, such as `api_token/<ID>` |
-| **Details** | Operation-specific details: roles before and after, scopes, the error code of a refusal, and so on |
+| **Resource** | The kind and name of the target, such as "API token" and "laptop-sdk". Targets with a screen, such as Runs, Experiments, and reports, are links. Hover over the name to see the ID. Deleted targets and targets in other Projects show only the start of the ID |
+| **Details** | Open them with **⌄** at the right of the row. Operation-specific details (roles before and after, scopes, the error code of a refusal, and so on) are listed item by item, with the current names of users, Projects, and other IDs |
 
 ## What is and is not recorded
 
@@ -81,7 +89,9 @@ curl -sS -H "Authorization: Bearer $MMT_API_TOKEN" \
 | Filter | Example |
 | --- | --- |
 | `action` | `auth.oidc.denied` |
+| `actor` | Part of the display name, email address, or username of the user who acted |
 | `actorUserId` | The ID of the user who acted |
+| `occurredFrom`, `occurredTo` | The period, as times with an offset such as `2026-12-01T00:00:00+09:00`. `occurredFrom` is included and `occurredTo` is not |
 | `outcome` | `success`, `denied`, `failure` |
 | `hideSignIns` | `true` leaves out sign-ins, sign-outs, and the identity provider's syncs and rechecks (`auth.login`, `auth.logout`, `auth.oidc.sync`, `auth.oidc.recheck`) |
 | `projectId` (global list only) | A Project ID |
@@ -92,4 +102,4 @@ The global records (`GET /api/audit-events`) can be read by a global administrat
 https://tracking.example.com/api/audit-events?action=auth.oidc.denied
 ```
 
-**Administration** → **Audit log** on the screen has no filters yet. Use this API to filter by action or outcome.
+Each event in the response also carries the current name of its target (`resourceName`) and the current names of the IDs in its details (`detailNames`).
