@@ -71,6 +71,7 @@ export const adminText = localized({
   passwordChange: 'パスワードの変更',
   accountTokens: '自分のAPI token',
   accountTokenNoProjects: 'API tokenを発行するには、プロジェクトを作成するか参加してください。',
+  accountAllProjectTokensApiOnly: 'すべてのProjectで使えるtokenは、画面では発行できずAPIで発行します。',
 } as const, english.adminText);
 
 export const adminTextTemplates = localized({

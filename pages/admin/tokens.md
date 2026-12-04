@@ -85,7 +85,7 @@ APIでは`expiresAt: null`が無期限です。未来の日時を指定した場
 
 3. 表示されたtokenを［tokenをコピー］でコピーして、安全な場所に保存します。閉じると二度と表示されません。
 
-画面から発行したtokenは、そのProjectに限定されます。「自分のAPI token」の表の「使えるProject」に、どのProjectで使えるかが出ます。［アカウント］ではすべてのProjectの自分のtokenが、［プロジェクト設定］ではそのProjectで使えるものだけが並びます。実験の画面の［SDKで記録］で開く「SDKから接続」の［このProject用のAPI tokenを発行］も、同じ画面を開きます。［プロジェクト設定］の「SDKから接続」には発行のボタンを置かず、同じページの「自分のAPI token」へのリンクを出します。
+画面から発行したtokenは、そのProjectに限定されます。すべてのProjectで使えるtokenは、APIの`POST /api/tokens`で`projectId`を指定せずに発行します（全体管理者以外は`read`だけ）。「自分のAPI token」の表の「使えるProject」に、どのProjectで使えるかが出ます。［アカウント］ではすべてのProjectの自分のtokenが、［プロジェクト設定］ではそのProjectで使えるものだけが並びます。実験の画面の［SDKで記録］で開く「SDKから接続」の［このProject用のAPI tokenを発行］も、同じ画面を開きます。［プロジェクト設定］の「SDKから接続」には発行のボタンを置かず、同じページの「自分のAPI token」へのリンクを出します。
 
 発行した画面の「設定例」は、Python SDKの環境変数をまとめたものです。tokenは入っていません。［設定例をコピー］で写してターミナルに貼り付けると`API token:`と聞かれるので、コピーしたtokenを貼り付けます。
 

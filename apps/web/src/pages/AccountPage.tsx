@@ -13,6 +13,7 @@ import { isSsoUser, userAuthSourceLabels } from '../lib/adminUserDisplay';
 import { canChangeOwnPassword } from '../lib/permissions';
 import { useLocale } from '../i18n/useLocale';
 import { text, textTemplates } from '../i18n/catalog';
+import { joinSentences } from '../i18n/textJoining';
 
 function AccountProfile({ account }: { account: Account }) {
   useLocale();
@@ -103,7 +104,9 @@ export function AccountPage() {
                   {text.newToken}
                 </button>
               </div>
-              <p className="muted">{text.personalTokensScope}</p>
+              <p className="muted">
+                {joinSentences([text.personalTokensScope, text.accountAllProjectTokensApiOnly])}
+              </p>
               <Resource query={tokens}>
                 {(items) => (
                   <PersonalTokensTable
