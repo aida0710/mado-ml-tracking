@@ -69,9 +69,20 @@ describe('絞り込みに使った列', () => {
     ).toEqual(['metrics.val.cer', 'params.lr', 'tags.stage']);
   });
 
-  it('選んだ列の後ろに、まだ無い列だけを足す', () => {
+  it('まだ無い列だけを、選んだメトリクス・パラメータ・タグの列の手前に足す', () => {
     expect(
-      withFilterColumns([{ key: 'status' }, { key: 'metrics.loss', width: 120 }], ['metrics.loss', 'params.lr']),
-    ).toEqual([{ key: 'status' }, { key: 'metrics.loss', width: 120 }, { key: 'params.lr' }]);
+      withFilterColumns(
+        [{ key: 'status' }, { key: 'metrics.loss', width: 120 }, { key: 'user' }],
+        ['metrics.loss', 'params.lr'],
+      ),
+    ).toEqual([{ key: 'status' }, { key: 'params.lr' }, { key: 'metrics.loss', width: 120 }, { key: 'user' }]);
+  });
+
+  it('メトリクス・パラメータ・タグの列を選んでいなければ、末尾に足す', () => {
+    expect(withFilterColumns([{ key: 'status' }, { key: 'user' }], ['params.lr'])).toEqual([
+      { key: 'status' },
+      { key: 'user' },
+      { key: 'params.lr' },
+    ]);
   });
 });

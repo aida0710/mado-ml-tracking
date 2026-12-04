@@ -51,13 +51,21 @@ export function filterColumnKeys(fieldPaths: readonly (readonly string[])[]): st
   return [...new Set(keys)];
 }
 
-/** 選んだ列の後ろに、絞り込みに使った列のうちまだ無いものを足す。 */
+const isRecordedValueColumn = (key: string) => /^(metrics|params|tags)\./.test(key);
+
+/**
+ * 選んだ列に、絞り込みに使った列のうちまだ無いものを足す。横にスクロールしなくても見えるよう、
+ * 選んだメトリクス・パラメータ・タグの列の手前に置く。それらが無ければ末尾に置く。
+ */
 export function withFilterColumns(
   columns: SavedViewColumn[],
   filterKeys: readonly string[],
 ): SavedViewColumn[] {
   const chosen = new Set(columns.map((column) => column.key));
-  return [...columns, ...filterKeys.filter((key) => !chosen.has(key)).map((key) => ({ key }))];
+  const added = filterKeys.filter((key) => !chosen.has(key)).map((key) => ({ key }));
+  const firstRecordedValue = columns.findIndex((column) => isRecordedValueColumn(column.key));
+  const insertAt = firstRecordedValue === -1 ? columns.length : firstRecordedValue;
+  return [...columns.slice(0, insertAt), ...added, ...columns.slice(insertAt)];
 }
 
 /** 表示中の列なら隠し、隠れた列なら末尾に表示する。 */

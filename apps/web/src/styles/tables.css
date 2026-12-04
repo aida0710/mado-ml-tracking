@@ -166,9 +166,10 @@
 .selection-bar button:hover {
   background: var(--on-accent-hover);
 }
+/* 1画面に並ぶRunを増やすよう、行の上下の余白を詰める。状態のバッジ（約26px）の上下に6pxずつ残す。 */
 .runs-page td {
-  padding-top: 11px;
-  padding-bottom: 11px;
+  padding-top: 6px;
+  padding-bottom: 6px;
 }
 /* 1440pxの画面で、Experimentsの一覧を開いたままメトリクスとパラメータの列が作成者まで入るよう、
    セルの左右の余白を詰める。 */
