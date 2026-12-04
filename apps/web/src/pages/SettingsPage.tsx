@@ -1,6 +1,5 @@
 import { Link } from "react-router-dom";
 import { useProject } from "../hooks/useProject";
-import { useAuditEvents } from "../hooks/useAuditEvents";
 import { useProjectMembers } from "../hooks/useProjectMembers";
 import { useServiceAccounts } from "../hooks/useServiceAccounts";
 import { useShowsExecutionScreens } from "../hooks/useShowsExecutionScreens";
@@ -16,13 +15,13 @@ import { ProjectTokens } from "../components/ProjectTokens";
 import { ProjectServiceAccounts } from "../components/ProjectServiceAccounts";
 import { NotificationSettings } from "../components/NotificationSettings";
 import { ProjectArchiveSection } from "../components/ProjectArchiveSection";
-import { AuditEventLog } from "../components/AuditEventLog";
+import { ProjectAuditSection } from "../components/ProjectAuditSection";
 import { PageWithSections } from "../components/PageSectionNavigation";
 import { projectAdminNames } from "../lib/projectAdminGrants";
 import { settingsSectionPath } from "../layout/settingsSections";
 import {
   PROJECT_SETTINGS_SECTION_IDS as sectionIds,
-  projectSettingsSections,
+  projectSettingsSectionGroups,
 } from "../lib/projectSettingsSections";
 import { useLocale } from "../i18n/useLocale";
 import { text } from "../i18n/catalog";
@@ -34,10 +33,6 @@ export function SettingsPage() {
   useLocale();
   const { project, isProjectAdmin, canEdit } = useProject();
   const showsExecutionScreens = useShowsExecutionScreens(project.id);
-  // APIはProject adminでない人を拒むので、その人は監査ログを要求しない。
-  const audit = useAuditEvents(
-    isProjectAdmin ? { projectId: project.id } : null,
-  );
   // groupへの付与を変えたときにメンバー一覧の実効Roleも更新されるよう、共有する。
   const projectMembers = useProjectMembers(project.id);
   // Service Accountに発行したtokenがProjectのtokenの一覧に出るよう、共有する。
@@ -55,7 +50,7 @@ export function SettingsPage() {
       )}
       <PageWithSections
         label={text.projectSettingsContents}
-        sections={projectSettingsSections(isProjectAdmin)}
+        groups={projectSettingsSectionGroups(isProjectAdmin)}
       >
         {/* 各部分をそれぞれのアンカーで包むので、各部分は目次を知らなくてよい。 */}
         <div className="settings-grid">
@@ -71,18 +66,9 @@ export function SettingsPage() {
             <ArtifactUsageSummary projectId={project.id} />
           </div>
         </div>
-        {/* 並びは目次（lib/projectSettingsSections.ts）と同じ。Projectそのもの、だれが使えるか、
-            SDKからの接続とtoken、運用（通知・監査ログ・アーカイブ）の順。 */}
+        {/* 並びは目次（lib/projectSettingsSections.ts）と同じ。Projectそのもの（上の2つ）、
+            だれが使えるか、外からの接続、運用（通知・監査ログ・アーカイブ）の順。 */}
         <div className="settings-stack">
-          <div
-            id={sectionIds.storageConnections}
-            className="page-section-anchor"
-          >
-            <ProjectStorageConnections
-              projectId={project.id}
-              canEdit={canEdit}
-            />
-          </div>
           <div id={sectionIds.members} className="page-section-anchor">
             <ProjectMembers projectMembers={projectMembers} />
           </div>
@@ -97,14 +83,23 @@ export function SettingsPage() {
               <ProjectServiceAccounts access={serviceAccounts} />
             </div>
           )}
-          <div id={sectionIds.datasetShares} className="page-section-anchor">
-            <ProjectDatasetShares />
+          <div id={sectionIds.tokens} className="page-section-anchor">
+            <ProjectTokens projectTokens={serviceAccounts.projectTokens} />
           </div>
           <div id={sectionIds.connection} className="page-section-anchor">
             <RecordingConnectionGuide isInProjectSettings />
           </div>
-          <div id={sectionIds.tokens} className="page-section-anchor">
-            <ProjectTokens projectTokens={serviceAccounts.projectTokens} />
+          <div
+            id={sectionIds.storageConnections}
+            className="page-section-anchor"
+          >
+            <ProjectStorageConnections
+              projectId={project.id}
+              canEdit={canEdit}
+            />
+          </div>
+          <div id={sectionIds.datasetShares} className="page-section-anchor">
+            <ProjectDatasetShares />
           </div>
           {isProjectAdmin && (
             <div id={sectionIds.notifications} className="page-section-anchor">
@@ -112,15 +107,9 @@ export function SettingsPage() {
             </div>
           )}
           {isProjectAdmin && (
-            <section
-              id={sectionIds.audit}
-              className="settings-section page-section-anchor"
-            >
-              <div className="section-heading">
-                <h2>{text.auditEvents}</h2>
-              </div>
-              <AuditEventLog audit={audit} />
-            </section>
+            <div id={sectionIds.audit} className="page-section-anchor">
+              <ProjectAuditSection />
+            </div>
           )}
           {isProjectAdmin && (
             <div id={sectionIds.archive} className="page-section-anchor">

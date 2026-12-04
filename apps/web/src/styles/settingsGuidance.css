@@ -16,10 +16,14 @@
   justify-content: flex-start;
   padding: 4px 0 8px;
 }
-/* SDKの設定例は設定のページでは畳む。開くと、例のコピーのボタンが並ぶ。 */
-.recording-connection-examples > summary {
+/* SDKの設定例と監査ログは設定のページでは畳む。開くと、例のコピーのボタンや記録の表が並ぶ。 */
+.recording-connection-examples > summary,
+.project-audit-events > summary {
   cursor: pointer;
   font-weight: 500;
+}
+.project-audit-events[open] > summary {
+  margin-bottom: 12px;
 }
 /* プロジェクト設定の通知ルールの状態。送信不可のときはバッジの下に理由を添える。 */
 .notification-state {

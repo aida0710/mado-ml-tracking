@@ -65,7 +65,8 @@ try {
     const demoRuns = await searchRuns(demo.id);
     const training = demoRuns.find((run) => run.name === 'CPU linear regression');
     await page.goto(`${base}/projects/${demo.id}/runs/${training.id}`);
-    await page.getByLabel('メトリクス名', { exact: true }).waitFor();
+    // Metricsのタブは、記録したメトリクスごとに図を1つ出す。線が描けたら図が出ている。
+    await page.locator('.chart-panel .chart-line').first().waitFor();
     await screenshot('run-real-detail');
     const audio = demoRuns.find((run) => run.name === 'Generated audio sample');
     await page.goto(`${base}/projects/${demo.id}/runs/${audio.id}?tab=artifacts`);

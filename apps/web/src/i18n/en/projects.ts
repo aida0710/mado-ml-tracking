@@ -58,6 +58,11 @@ export const projectsText = {
   projectArchivedNotAccessible:
     'This project is archived. To use it, ask a global administrator to restore it from Administration → Projects.',
   projectSettingsContents: 'Project settings sections',
+  projectSettingsGroupGeneral: 'General',
+  projectSettingsGroupAccess: 'Access',
+  projectSettingsGroupConnections: 'Connections',
+  projectSettingsGroupOperations: 'Operations',
+  projectAuditEventsShow: 'Show audit log',
 } as const;
 
 // 値を埋め込む文言。

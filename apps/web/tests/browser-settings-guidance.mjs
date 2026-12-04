@@ -81,23 +81,52 @@ try {
     const guidance = createGuidanceApi();
     const { context, page, screenshot } = await openPage({ guidance });
     const projectId = guidance.api.state.project.id;
+    const auditRequests = [];
+    page.on('request', (request) => {
+      if (new URL(request.url()).pathname.endsWith('/audit-events')) auditRequests.push(request.url());
+    });
     await page.goto(`${base}/projects/${projectId}/settings`);
     const contents = page.getByRole('navigation', { name: 'プロジェクト設定の目次' });
     await contents.waitFor();
     assert.deepEqual(await contents.getByRole('link').allTextContents(), [
       'プロジェクト',
       'Artifactの使用量',
-      'S3のストレージ接続',
       'Members',
       'Authentik group',
       'Service Accounts',
-      'データセットの共有',
-      'SDKから接続',
       '自分のAPI token',
+      'SDKから接続',
+      'S3のストレージ接続',
+      'データセットの共有',
       '通知',
       '監査ログ',
       'プロジェクトをアーカイブ',
     ]);
+    // 項目は組の見出しの下に並び、見出しはリンクにしない。組の並びにはその見出しで名前が付く。
+    assert.deepEqual(await contents.locator('.page-sections-group-label').allTextContents(), [
+      '基本',
+      'アクセス',
+      '接続',
+      '運用',
+    ]);
+    assert.deepEqual(
+      await contents.getByRole('list', { name: 'アクセス', exact: true }).getByRole('link').allTextContents(),
+      ['Members', 'Authentik group', 'Service Accounts', '自分のAPI token'],
+    );
+    // ページの節も目次と同じ並び。
+    assert.deepEqual(
+      await page.locator('.page-section-anchor').evaluateAll((sections) => sections.map((section) => section.id)),
+      await contents
+        .getByRole('link')
+        .evaluateAll((links) => links.map((link) => link.getAttribute('href').slice(1))),
+    );
+    // 監査ログは畳んであり、開くまで読まない。
+    const auditToggle = page.getByText('監査ログを表示', { exact: true });
+    await auditToggle.waitFor();
+    assert.equal(auditRequests.length, 0, 'The folded audit log is not read');
+    await auditToggle.click();
+    await page.getByText('監査ログはまだありません', { exact: true }).waitFor();
+    assert.equal(auditRequests.length, 1);
     await contents.getByRole('link', { name: '通知', exact: true }).click();
     await page.waitForURL(/#settings-notifications$/);
     const createRule = page.getByRole('button', { name: '通知ルールを作成', exact: true });

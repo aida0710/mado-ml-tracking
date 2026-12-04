@@ -26,15 +26,25 @@
     overflow-y: visible;
   }
 }
-/* 詳細を横に出した一覧は、この幅では作成日時の列まで入らない（入れると表が横に動く）。900px未満
-   の一覧では作成日時は行を開いた中（dd）にあるので、表の列（th・td）だけを隠す。 */
-@media (width < 1200px) {
-  .jobs-page .registry-list :is(th, td).job-created-cell {
+/* 詳細を横に出した一覧は、幅が足りないと作成日時の列まで入らない（入れると表の端が切れる）。
+   一覧の幅は画面の幅だけでなくサイドバーを畳んだかでも変わるので、一覧の幅で決める。448pxは
+   Job・状態・作成日時の3列が折れずに入る幅（測ると日本語430px、英語は最も幅のある日付で443px）
+   で、1440pxの画面の既定のサイドバーの一覧（約450px）には作成日時を残す。作成日時は横の詳細に
+   あり、900px未満の一覧では行を開いた中（dd）にもあるので、表の列（th・td）だけを隠す。 */
+.jobs-page .registry-list {
+  container: job-list / inline-size;
+}
+@container job-list (width < 448px) {
+  :is(th, td).job-created-cell {
     display: none;
   }
 }
 .job-detail > .details-list {
   max-width: 640px;
+}
+/* ログの枠のすぐ下に続く実行snapshotは、見出しの上を空けてログの続きに見えないようにする。 */
+.job-detail > .execution-snapshot {
+  margin-top: 28px;
 }
 /* 停止・再実行と、Runを開くリンク。詳細の見出しのすぐ下に置く。 */
 .job-detail-actions {
@@ -58,6 +68,9 @@
   margin: 0;
   /* Jobを選ぶと見出しがフォーカスを受け取る。outlineを出すと文のかたまりを枠で囲んでしまう。 */
   outline: none;
+  /* 900px未満でJobを選ぶと、この見出しが上部バーのすぐ下に来るまで送る。同じ行の［詳細を閉じる］
+     は見出しより背が高いので、その上端が上部バーに隠れないよう少し空ける。 */
+  scroll-margin-top: 12px;
 }
 /* workerのいないコンピュータ。何が起きるかを書き、その下にworkerを設定する場所を出す。 */
 .worker-missing,

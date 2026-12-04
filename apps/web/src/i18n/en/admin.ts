@@ -67,6 +67,7 @@ export const adminText = {
   passwordChange: 'Change password',
   accountTokens: 'My API tokens',
   accountTokenNoProjects: 'To issue an API token, create or join a project.',
+  accountAllProjectTokensApiOnly: 'Tokens usable in all projects cannot be issued here; issue them with the API.',
 } as const;
 
 export const adminTextTemplates = {

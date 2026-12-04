@@ -85,7 +85,7 @@ Besides recording, a token for **Record from SDK** can delete dataset versions t
 
 3. Click **Copy token** and store the token somewhere safe. It is never shown again after you close the dialog.
 
-Tokens issued on the screen are limited to that Project. The **Usable in** column of **My API tokens** shows which Project each token works in. **Account** lists your tokens for all Projects, and **Project settings** lists only those usable in that Project. **Issue API token for this project** in **Connect from SDK**, opened with **Record with SDK** on the experiment page, opens the same dialog. **Connect from SDK** in **Project settings** has no issue button; it links to **My API tokens** on the same page.
+Tokens issued on the screen are limited to that Project. To issue a token usable in all Projects, call `POST /api/tokens` without `projectId` (users other than global administrators can give it only `read`). The **Usable in** column of **My API tokens** shows which Project each token works in. **Account** lists your tokens for all Projects, and **Project settings** lists only those usable in that Project. **Issue API token for this project** in **Connect from SDK**, opened with **Record with SDK** on the experiment page, opens the same dialog. **Connect from SDK** in **Project settings** has no issue button; it links to **My API tokens** on the same page.
 
 The **Configuration example** in the dialog holds the environment variables for the Python SDK, without the token. Copy it with **Copy example** and paste it into a terminal; it asks for `API token:`, where you paste the token you copied.
 

@@ -40,6 +40,7 @@ const JAPANESE = {
   // notifications.ts
   notifications: '通知',
   // projects.ts
+  projectAuditEventsShow: '監査ログを表示',
   projectDescriptionOptional: '説明（任意）',
   projectIncludeArchived: 'アーカイブ済みも表示',
   private: 'Private',
@@ -87,6 +88,7 @@ const ENGLISH = {
   modelVersionLineage: 'Datasets → Training run → Version → Inference / Evaluation runs',
   evaluationResults: 'Evaluation results',
   notifications: 'Notifications',
+  projectAuditEventsShow: 'Show audit log',
   projectDescriptionOptional: 'Description (optional)',
   projectIncludeArchived: 'Include archived projects',
   private: 'Private',

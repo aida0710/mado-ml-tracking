@@ -18,7 +18,7 @@ The audit log is kept indefinitely and cannot be deleted or changed. Neither the
 
 ![A Project's audit log](/images/en/admin-audit.png)
 
-Records are listed newest first, 10 per page in **Project settings** and 50 per page in **Administration** → **Audit log**. Open older records with **›** (next page) below the list, go back with **‹**, and return to the first page with **«**.
+In **Project settings**, the audit log is collapsed; open it with **Show audit log**. Records are listed newest first, 10 per page in **Project settings** and 50 per page in **Administration** → **Audit log**. Open older records with **›** (next page) below the list, go back with **‹**, and return to the first page with **«**.
 
 Narrow the list with the bar above it. Changing a condition returns to the first page.
 

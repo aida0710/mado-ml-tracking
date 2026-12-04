@@ -58,6 +58,11 @@ export const projectsText = localized({
   projectArchivedNotAccessible:
     'このプロジェクトはアーカイブされています。使うときは、全体管理者に全体管理の「プロジェクト」から元に戻すよう依頼してください。',
   projectSettingsContents: 'プロジェクト設定の目次',
+  projectSettingsGroupGeneral: '基本',
+  projectSettingsGroupAccess: 'アクセス',
+  projectSettingsGroupConnections: '接続',
+  projectSettingsGroupOperations: '運用',
+  projectAuditEventsShow: '監査ログを表示',
 } as const, english.projectsText);
 
 // 値を埋め込む文言。
