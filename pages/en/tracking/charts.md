@@ -11,7 +11,7 @@ Recorded metrics are drawn as line charts by step on these pages:
 
 | Page | What it shows |
 | --- | --- |
-| The Run list under **Experiments**, with **Show charts** | Search-result Runs overlaid, plus [result analysis](/en/tracking/compare#analysis) |
+| The Run list under **Experiments**, with **Show charts** | Search-result Runs overlaid, plus [result analysis](/en/tracking/compare#analysis). So that the Run table stays on screen, the charts first take about one row and scroll inside; **Show all charts** expands them |
 | A Run's **Metrics** tab | That Run's metrics |
 | A Run's **System metrics** tab | CPU, memory, disk, network, and GPU ([System metrics](/en/tracking/sdk#system-metrics)) |
 | The **Details** tab of the comparison page | The selected Runs overlaid |
@@ -26,7 +26,8 @@ Recorded metrics are drawn as line charts by step on these pages:
 
 ## Read a chart
 
-- Click a legend item to hide or show that line; **Show all** brings hidden lines back. Hovering a legend item highlights its line
+- Click a legend item to hide or show that line; **Show all** brings hidden lines back. Hovering a legend item highlights its line. A chart with a single line has no legend (hover it to see the line's name)
+- A metric that every Run logged only once (such as a final evaluation) shows as a horizontal bar per Run instead of a line
 - Drag across the chart to zoom into that range; **Reset zoom** returns to the full range
 - Hover a line to see the values of each Run at that position
 - Lines differ in both color and line style (solid, dashed, dotted, dash-dot). Colors and styles are assigned over all the Runs on the page, so a Run has the same color and style in every chart, even where another Run did not log that chart's metric. Up to eight Runs get colors and styles in an order that keeps them easy to tell apart, and the legend shows the same style. With nine or more Runs, only the color differs. In a chart of several metrics, the color tells the Run and the line style tells the metric (a chart of a single Run gives each metric its own color)

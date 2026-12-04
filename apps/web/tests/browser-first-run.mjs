@@ -4,6 +4,7 @@
 // 1つのダイアログを開き、用途でscopeが決まる。発行したtokenは、tokenを含まない設定の例とは別に
 // コピーする。欄に合わないフィルタは、再試行させずに直したフィルタを示す。Runの画面は所属する
 // Experimentを示し、IDをコピーできる。新しいProjectは既定の保存先を明示し、ほかは畳んでおく。
+// Runの無い一覧には絞り込み・列・CSVの操作を出さない。
 // 390pxでは空のExperimentの一覧が切れず、横にスクロールするものも無い。MMT_SCREENSHOT_DIRに
 // スクリーンショットを保存する。
 import assert from 'node:assert/strict';
@@ -88,7 +89,8 @@ try {
     await header.getByRole('button', { name: '最初の実験を作成' }).waitFor();
     assert.equal(await header.getByRole('button', { name: 'Runを作成' }).count(), 0);
     await empty.page.getByText(/^まだ実験がありません。実験は、同じ目的のRunをまとめる単位です/).waitFor();
-    // Experimentの一覧も、枠で切れない短い1行でそう伝える。
+    // Experimentの一覧も、枠で切れない短い1行でそう伝える。スマートフォンの一覧は閉じて始まるので開く。
+    if (viewport === PHONE) await empty.page.getByRole('button', { name: 'Experiments', exact: true }).click();
     const sidebarEmpty = empty.page.locator('.experiment-sidebar-empty');
     await sidebarEmpty.waitFor();
     const [lineBox, sidebarBox] = await Promise.all([
@@ -164,6 +166,15 @@ try {
   await runDialog.getByText(/^画面から作ったRunは「待機中」で始まり/).waitFor();
   assert.equal(await runDialog.getByLabel('実行種別').inputValue(), 'training');
   await runDialog.getByRole('button', { name: 'キャンセル' }).click();
+
+  console.log('Browser check: an empty Run list hides the filters, the columns and the CSV export');
+  assert.equal(await firstRun.page.getByRole('search', { name: 'Runの絞り込み' }).count(), 0);
+  assert.equal(await firstRun.page.getByRole('button', { name: '検索結果をCSV出力' }).count(), 0);
+  assert.equal(await firstRun.page.locator('details.column-menu').count(), 0);
+  await firstRun.page
+    .locator('.experiment-item', { hasText: firstRun.api.state.experiments[0].name })
+    .click();
+  await firstRun.page.getByRole('search', { name: 'Runの絞り込み' }).waitFor();
 
   console.log('Browser check: a filter that does not suit its field is corrected before sending');
   const search = firstRun.page.getByRole('textbox', { name: '検索', exact: true });

@@ -17,15 +17,10 @@ function renderToolbar(
       kinds={kinds}
       sort="newest"
       metricNames={[]}
-      columnNames={[]}
-      isColumnVisible={() => false}
       onSearch={noop}
       onStatusChange={noop}
       onKindsChange={noop}
       onSortChange={noop}
-      onColumnToggle={noop}
-      exportingCsv={false}
-      onExportCsv={noop}
     />,
   );
 }
@@ -57,5 +52,13 @@ describe('検索式の失敗の案内', () => {
     const html = renderToolbar([], { searchText: 'loss < 0.2' });
     expect(html).toContain('metrics.loss &lt; 0.2');
     expect(html).toContain('この式で検索');
+  });
+});
+
+describe('Run一覧の絞り込みの帯', () => {
+  it('検索欄と状態・実行種別・並び順を、名前の付いた1つの検索の帯にまとめる', () => {
+    const html = renderToolbar([]);
+    expect(html).toMatch(/<div class="toolbar run-filter-bar" role="search" aria-label="Runの絞り込み">/);
+    expect(html).toContain('<option value="newest" selected="">');
   });
 });

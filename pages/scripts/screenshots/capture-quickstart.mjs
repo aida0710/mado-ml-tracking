@@ -33,6 +33,8 @@ const captures = {
   'guide-quickstart-chart': async () => {
     await openExperiment();
     await page.getByRole('button', { name: label.showCharts }).click();
+    // 図の領域は最初は1段ほどの高さなので、平行座標プロットまで見えるよう広げる。
+    await page.getByRole('button', { name: label.chartAreaExpand }).click();
     await page.waitForLoadState('networkidle');
     await page.waitForTimeout(RENDER_SETTLE_MS);
     // 1440 pxでは平行座標プロットが図の下へ折り返すので、両方が見えるようにスクロールする。

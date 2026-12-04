@@ -127,7 +127,7 @@ Select the experiment in **Experiments** to list the recorded Runs with the late
 
 ![The whisper-small-finetune list with two Runs](/images/en/guide-quickstart-runs.png)
 
-Press **Show charts** to chart the metrics of the listed Runs. The `train.loss` of the two Runs is overlaid, and the parallel coordinates below the charts show how params relate to results. A value logged once (such as a final evaluation) shows as a dot instead of a line.
+Press **Show charts** to chart the metrics of the listed Runs. The `train.loss` of the two Runs is overlaid. Press **Show all charts** to expand the chart area; the parallel coordinates below the charts show how params relate to results. A value logged once (such as a final evaluation) shows as a horizontal bar per Run instead of a line.
 
 ![The train.loss of two Runs overlaid, and parallel coordinates](/images/en/guide-quickstart-chart.png)
 

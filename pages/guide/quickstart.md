@@ -127,7 +127,7 @@ with start_run(name="lr-5e-5") as run:
 
 ![2つのRunが並んだwhisper-small-finetuneの一覧](/images/guide-quickstart-runs.png)
 
-［図を表示］を押すと、一覧のRunのメトリクスが図になります。2つのRunの`train.loss`を重ねて比べられ、図の下の平行座標でparamsと結果の関係を確認できます。1回だけ記録した値（最後の評価値など）は、線ではなく点で表示されます。
+［図を表示］を押すと、一覧のRunのメトリクスが図になります。2つのRunの`train.loss`を重ねて比べられます。［すべての図を表示］で図の領域を広げると、図の下の平行座標でparamsと結果の関係を確認できます。1回だけ記録した値（最後の評価値など）は、線ではなくRunごとの値の横棒で表示されます。
 
 ![2つのRunのtrain.lossを重ねた図と平行座標](/images/guide-quickstart-chart.png)
 

@@ -49,6 +49,7 @@ const JAPANESE = {
   // runs.ts
   editChart: '図を設定',
   showCharts: '図を表示',
+  chartAreaExpand: 'すべての図を表示',
   chartTarget: '図にするRun',
   // serviceAccounts.ts
   serviceAccounts: 'Service Accounts',
@@ -93,6 +94,7 @@ const ENGLISH = {
   promotionPolicies: 'Promotion policies',
   editChart: 'Configure chart',
   showCharts: 'Show charts',
+  chartAreaExpand: 'Show all charts',
   chartTarget: 'Runs to chart',
   serviceAccounts: 'Service accounts',
   issueToken: 'Issue API token',
