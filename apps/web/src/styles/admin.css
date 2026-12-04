@@ -45,9 +45,6 @@
 .member-name .user-status {
   font-size: var(--font-size-xs);
 }
-.plugin-section {
-  max-width: 960px;
-}
 .plugin-actions {
   flex-wrap: wrap;
   gap: 8px;
@@ -121,15 +118,16 @@
   align-items: center;
   gap: 4px;
   color: var(--muted);
+  white-space: nowrap;
 }
+/* 行ごとにボタンの数が違っても、［接続テスト］がどの行でも同じ位置に来るよう左から並べる。 */
 .storage-row-actions {
   display: inline-flex;
-  flex-wrap: wrap;
+  flex-wrap: nowrap;
   gap: 6px;
-  justify-content: flex-end;
 }
 .storage-actions {
-  text-align: right;
+  white-space: nowrap;
 }
 .storage-test-result {
   border-top: 1px solid var(--border);
@@ -261,11 +259,12 @@
   user-select: all;
   overflow-wrap: anywhere;
 }
+/* 全体設定・全体管理の画面は、どれも本文を見出しの右端（更新のボタン）まで使い、画面ごとに幅を
+   変えない。入力欄だけは長くなりすぎないよう、フォームの幅で止める。 */
 .account-page {
   display: flex;
   flex-direction: column;
   gap: 28px;
-  max-width: 960px;
 }
 .account-section {
   border-top: 1px solid var(--border);
