@@ -32,15 +32,7 @@
   gap: 6px 10px;
 }
 .dataset-version-create {
-  position: relative;
   flex: none;
-}
-.dataset-version-create-popover {
-  top: calc(100% + 4px);
-  right: 0;
-  z-index: 20;
-  width: max-content;
-  max-width: min(22rem, 80vw);
 }
 /* 作り方ごとの1行の説明。名前の下に置く。 */
 .dataset-version-create-popover .menu-item {

@@ -1,10 +1,15 @@
-import { useId } from 'react';
+import { useId, useRef } from 'react';
 import { ChevronDown, Plus } from 'lucide-react';
 import { useLocation } from 'react-router-dom';
-import { usePopover } from '@mado/design-system/react';
+import { useAnchoredPopover, usePopover } from '@mado/design-system/react';
 import type { DatasetVersionSource } from '../dialogs/DatasetVersionDialog';
 import { useLocale } from '../i18n/useLocale';
 import { text } from '../i18n/catalog';
+
+// 作り方の1行の説明（日本語で約25字）が折り返さずに収まる幅。狭い画面では画面の幅まで縮む。
+const MENU_WIDTH = 380;
+// 2項目ぶん。項目を足しても、これを超えればメニューの中でスクロールする。
+const MENU_MAX_HEIGHT = 320;
 
 /**
  * データセットのバージョンを作る入口。作り方（フォルダのファイルをアップロードする、URIを登録する）を
@@ -15,6 +20,17 @@ export function DatasetVersionCreateMenu({ onChoose }: { onChoose: (source: Data
   const menuId = useId();
   const { pathname } = useLocation();
   const { container: popoverContainer, isOpen, toggle, close } = usePopover({ closeKey: pathname });
+  const triggerRef = useRef<HTMLButtonElement>(null);
+  const popoverRef = useRef<HTMLDivElement>(null);
+  // ボタンは広い画面では見出しの右端、狭い画面では左端に来るので、画面からはみ出さない位置を毎回求める。
+  const popoverStyle = useAnchoredPopover({
+    isOpen,
+    anchorRef: triggerRef,
+    popoverRef,
+    minWidth: MENU_WIDTH,
+    maxHeight: MENU_MAX_HEIGHT,
+    alignment: 'end',
+  });
   function choose(source: DatasetVersionSource) {
     close();
     onChoose(source);
@@ -22,6 +38,7 @@ export function DatasetVersionCreateMenu({ onChoose }: { onChoose: (source: Data
   return (
     <div className="dataset-version-create" ref={popoverContainer}>
       <button
+        ref={triggerRef}
         type="button"
         className="button small primary"
         aria-haspopup="menu"
@@ -34,7 +51,14 @@ export function DatasetVersionCreateMenu({ onChoose }: { onChoose: (source: Data
         <ChevronDown size={14} aria-hidden="true" />
       </button>
       {isOpen && (
-        <div className="popover menu dataset-version-create-popover" id={menuId} role="menu">
+        <div
+          ref={popoverRef}
+          popover="manual"
+          className="popover anchored-popover menu dataset-version-create-popover"
+          style={popoverStyle}
+          id={menuId}
+          role="menu"
+        >
           <CreateMenuItem
             label={text.datasetVersionFromFolder}
             hint={text.datasetVersionFromFolderHint}
