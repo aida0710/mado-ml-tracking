@@ -94,7 +94,7 @@ try {
     await filter.fill('v1');
     await filter.press('Enter');
     assert.equal(await openDialog.count(), 1, 'the dialog stays open');
-    // バージョンを作るのは保存のボタンだけ。その前に押したEnterでは何も送っていない。
+    // バージョンを作るのは作成のボタンだけ。その前に押したEnterでは何も送っていない。
     const created = page.waitForRequest(isVersionCreation);
     await openDialog.locator('footer button.primary').click();
     await created;

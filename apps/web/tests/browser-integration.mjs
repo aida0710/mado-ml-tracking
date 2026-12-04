@@ -171,7 +171,7 @@ try {
   await fill('URI', `artifact://${pointsArtifact.id}`);
   await fill('Digest', `sha256:${pointsArtifact.sha256}`);
   await select('生成元Run', preparationRun.id);
-  await submit();
+  await submit('作成');
   await page.getByRole('button', { name: 'v1', exact: true }).waitFor();
   const dataset = (await json(`/projects/${projectId}/datasets`)).items[0];
   const datasetVersion = (await json(`/projects/${projectId}/datasets/${dataset.id}/versions`))

@@ -349,7 +349,7 @@ try {
   assert.equal(await suggestion.count(), 0);
   await dialog().getByLabel('バージョン', { exact: false }).first().fill('v2');
   await dialog().getByLabel('Digest', { exact: false }).fill(`sha256:${'0'.repeat(64)}`);
-  await dialog().getByRole('button', { name: '保存', exact: true }).click();
+  await dialog().getByRole('button', { name: '作成', exact: true }).click();
   await page.getByRole('dialog').waitFor({ state: 'hidden' });
   const created = api.state.calls.filter((call) => call.method === 'POST' && call.path.endsWith('/versions')).at(-1);
   assert.equal(created.body.uri, 's3://corpus/ja/a b.wav');

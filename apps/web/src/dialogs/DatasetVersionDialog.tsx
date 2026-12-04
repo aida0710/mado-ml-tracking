@@ -59,6 +59,7 @@ export function DatasetVersionDialog({
         ) : (
           <FormDialog
             title={title}
+            submitLabel={text.create}
             onClose={onClose}
             onSaved={onSaved}
             fields={[
