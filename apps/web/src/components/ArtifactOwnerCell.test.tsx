@@ -22,7 +22,7 @@ function render(props: Partial<Parameters<typeof ArtifactOwnerCell>[0]>) {
     <MemoryRouter>
       <ArtifactOwnerCell
         artifact={artifact({})}
-        runName={undefined}
+        runNames={new Map()}
         references={undefined}
         areReferencesChecked
         datasets={new Map()}

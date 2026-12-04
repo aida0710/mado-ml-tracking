@@ -3,8 +3,7 @@ import type { Artifact, ArtifactReferences, Dataset } from '@mmt/contracts';
 import { folderOfUploadPath } from '../lib/datasetFolderResume';
 import { shortRunId } from '../lib/format';
 import { modelVersionPath } from '../lib/modelVersionPath';
-import { displayDatasetVersionName } from '../lib/datasetVersionLabel';
-import { useDatasetVersionRunNames } from '../hooks/useDatasetVersionRunNames';
+import { displayDatasetVersionName, type RunNames } from '../lib/datasetVersionLabel';
 import { useLocale } from '../i18n/useLocale';
 import { text } from '../i18n/catalog';
 import { artifactsTextTemplates } from '../i18n/artifacts';
@@ -19,28 +18,25 @@ const SHOWN_OWNER_LIMIT = 2;
  */
 export function ArtifactOwnerCell({
   artifact,
-  runName,
+  runNames,
   references,
   areReferencesChecked,
   datasets,
 }: {
   artifact: Artifact;
-  runName: string | undefined;
+  /** Projectの新しいRunの名前。Runの欄と、`run-<Run id>`と名付けたバージョンの名前に使う。 */
+  runNames: RunNames;
   references: ArtifactReferences | undefined;
   /** ファイルの参照を読み込む間はfalse。どこにも属さないとはまだ分からない。 */
   areReferencesChecked: boolean;
   datasets: ReadonlyMap<string, Dataset>;
 }) {
   useLocale();
-  const runNames = useDatasetVersionRunNames(
-    artifact.projectId,
-    (references?.datasetVersions ?? []).map((version) => version.version),
-  );
   const base = `/projects/${encodeURIComponent(artifact.projectId)}`;
   if (artifact.runId)
     return (
       <Link to={`${base}/runs/${artifact.runId}?tab=artifacts`}>
-        {runName ?? shortRunId(artifact.runId)}
+        {runNames.get(artifact.runId) ?? shortRunId(artifact.runId)}
       </Link>
     );
   if (!areReferencesChecked) return <span className="muted">{text.loading}</span>;

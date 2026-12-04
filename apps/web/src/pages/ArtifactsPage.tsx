@@ -255,7 +255,7 @@ export function ArtifactsPage() {
                   render: (item) => (
                     <ArtifactOwnerCell
                       artifact={item}
-                      runName={item.runId ? runNames.get(item.runId) : undefined}
+                      runNames={runNames}
                       references={references.byArtifactId.get(item.id)}
                       areReferencesChecked={references.isChecked(item.id)}
                       datasets={datasetsById}
