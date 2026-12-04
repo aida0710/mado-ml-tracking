@@ -41263,6 +41263,16 @@
                 "false"
               ]
             }
+          },
+          {
+            "name": "search",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 300
+            }
           }
         ],
         "responses": {

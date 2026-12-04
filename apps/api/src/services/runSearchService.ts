@@ -1,3 +1,4 @@
+import { escapeLikePattern } from '../db/likePattern.js';
 import type { Run, RunKind, RunSearchPage, RunStatus } from '@mmt/contracts';
 import type { PoolClient } from 'pg';
 import type { Principal } from '../auth/principal.js';
@@ -36,10 +37,6 @@ const COLLECT_PAGE_SIZE = 500;
 // migration 020の部分インデックスに合わせ、新しい順のkeysetがそのインデックスを直接
 // 読めるようにする。
 const CREATION_ORDER = 'r.created_at DESC,r.id DESC';
-
-function escapeLikePattern(value: string): string {
-  return value.replace(/[\\%_]/g, (character) => `\\${character}`);
-}
 
 // 集合のような条件は並べ替えておき、クライアントが同じ絞り込みの値を並べ替えてもカーソルが
 // 有効なままにする。

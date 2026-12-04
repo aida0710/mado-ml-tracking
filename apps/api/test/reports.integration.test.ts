@@ -310,6 +310,35 @@ describe.skipIf(!testDatabaseUrl)('共有レポートのバージョンと権限
     expect(await errorCode(foreignCursor)).toBe('invalid_cursor');
   });
 
+  it('searchを渡すと、タイトルにその文字を含むレポートだけを返し、%や_は文字として探す', async () => {
+    const titled = async (title: string) =>
+      (
+        await entity<ReportDetail>(
+          await request(harness.app, reportsPath, {
+            method: 'POST',
+            cookie: fixture.editor.cookie,
+            body: { title, blocks: [] },
+          }),
+          201,
+        )
+      ).report.title;
+    await titled('Weekly ASR review');
+    await titled('100%_done');
+    await titled('1000 done');
+    const titlesFor = async (search: string) =>
+      (
+        await entity<ReportPage>(
+          await request(harness.app, `${reportsPath}?search=${encodeURIComponent(search)}`, {
+            cookie: fixture.viewer.cookie,
+          }),
+          200,
+        )
+      ).items.map((report) => report.title);
+    expect(await titlesFor('asr')).toEqual(['Weekly ASR review']);
+    expect(await titlesFor('0%_d')).toEqual(['100%_done']);
+    expect(await titlesFor('no such title')).toEqual([]);
+  });
+
   it('他ProjectのRun・Sweep・保存ビューを参照すると422', async () => {
     const other = await otherProject();
     const otherRun = await createRun(other.basePath, other.experiment.id);

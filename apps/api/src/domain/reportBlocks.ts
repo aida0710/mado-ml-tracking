@@ -227,6 +227,8 @@ export const reportListQuerySchema = z.strictObject({
     .enum(['true', 'false'])
     .default('false')
     .transform((value) => value === 'true'),
+  /** タイトルにこの文字を含むものだけ（大文字と小文字は区別しない）。 */
+  search: z.string().trim().min(1).max(REPORT_TITLE_MAX_LENGTH).optional(),
 });
 
 export const reportRevisionQuerySchema = z.strictObject({
