@@ -55,6 +55,10 @@ export const datasetsText = localized({
   datasetUnarchive: 'アーカイブを解除',
   datasetArchived: 'アーカイブ済み',
   datasetIncludeArchived: 'アーカイブ済みも表示',
+  datasetsEmpty: 'データセットはまだありません。',
+  datasetsEmptyCanRegister:
+    'データセットはまだありません。［データセットを登録］で名前を付け、［バージョンを作成］でフォルダのファイルかS3などにあるデータのURIを登録します。',
+  datasetsOnlyArchived: 'アーカイブ済みのデータセットだけがあります。［アーカイブ済みも表示］で一覧に出します。',
   datasetNoDescription: '説明はありません。',
   datasetArchivedNotice:
     'アーカイブ済みです。新しいRun・Task・自動実行ルール・フックの入力には選べません。今あるバージョンとRunはそのまま使えます。',
