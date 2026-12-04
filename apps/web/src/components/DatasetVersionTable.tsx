@@ -1,7 +1,9 @@
+import { useRef } from 'react';
 import type { DatasetVersion } from '@mmt/contracts';
 import { ResponsiveTable } from './ResponsiveTable';
 import { DatasetVersionName } from './DatasetVersionName';
 import type { RunNames } from '../lib/datasetVersionLabel';
+import { useDatasetVersionRowInView } from '../hooks/useDatasetVersionRowInView';
 import { shortenDatasetDigest, shortenDatasetUri } from '../lib/datasetVersionShortText';
 import { formatBytes } from '../lib/format';
 import { useLocale } from '../i18n/useLocale';
@@ -23,8 +25,10 @@ export function DatasetVersionTable({
   onSelect: (versionId: string) => void;
 }) {
   useLocale();
+  const tableRef = useRef<HTMLDivElement>(null);
+  useDatasetVersionRowInView(tableRef, selectedVersionId);
   return (
-    <div className="dataset-version-table">
+    <div className="dataset-version-table" ref={tableRef}>
       <ResponsiveTable
         rows={versions}
         rowKey={(version) => version.id}

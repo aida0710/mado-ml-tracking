@@ -1,5 +1,5 @@
 /* Datasetsの画面。選んだデータセットの見出しと、バージョンの表・詳細・作成の入口。 */
-/* バージョンが多くても、選んだバージョンの詳細が表のすぐ下に見えるよう、表は約6行で止めて中を
+/* バージョンが多くても、選んだバージョンの詳細が表のすぐ下に見えるよう、表は約8行で止めて中を
    スクロールさせる。見出しの行は残す。 */
 .dataset-version-table .table-scroll {
   max-height: 22rem;
@@ -65,6 +65,13 @@
   flex: 1 1 10rem;
   height: 8px;
   accent-color: var(--accent);
+}
+/* 900px未満では一覧・表・詳細を縦に1つずつ出す（RegistryLayout）。表は枠の中でなく、ページと
+   いっしょにスクロールする。 */
+@media (width < 900px) {
+  .dataset-version-table .table-scroll {
+    max-height: none;
+  }
 }
 @media (width < 640px) {
   .datasets-page .section-heading {
