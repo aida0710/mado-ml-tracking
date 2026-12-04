@@ -145,6 +145,21 @@
 .lineage-node-card[data-kind='modelVersion'] {
   --lineage-kind-color: var(--lineage-model);
 }
+/* 長い名前は先頭だけを縮め、LineageFlowNodeが分けた末尾は縮めずに残す。収まる名前はそのまま出る。
+   空白で分かれた所の空白を消さないよう、どちらもpreで並べる。 */
+.lineage-node-card__title {
+  display: flex;
+}
+.lineage-node-card__title-head {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: pre;
+}
+.lineage-node-card__title-tail {
+  flex: none;
+  white-space: pre;
+}
 .lineage-minimap-node--run { fill: var(--accent); }
 .lineage-minimap-node--datasetVersion { fill: var(--lineage-dataset); }
 .lineage-minimap-node--modelVersion { fill: var(--lineage-model); }

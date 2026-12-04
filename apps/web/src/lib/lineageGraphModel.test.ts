@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import type { LineageGraph, LineageNode } from '@mmt/contracts';
 import { toLineageFlowElements } from './lineageGraphModel';
 import { lineageNodeUrl } from './lineageNodeUrl';
-import { shortenLineageLabel } from './lineageNodeLabel';
+import { lineageLabelWidth, splitLineageLabel } from './lineageNodeLabel';
 
 const kinds: LineageNode['kind'][] = [
   'datasetVersion',
@@ -41,17 +41,25 @@ describe('MMTの関係と詳細へのリンク', () => {
     ]);
   });
 
-  it('長い名前は先頭と末尾を残すので同じ前置きでも見分けられる', () => {
-    const first = shortenLineageLabel(
-      '推論出力の音声 run-9233bdc3-3649-43c2-967d-3307fe08d21b',
-      28,
-    );
-    const second = shortenLineageLabel(
-      '推論出力の音声 run-06882824-f1f5-4b06-8fa9-c40ecf6d1543',
-      28,
-    );
-    expect(first).toHaveLength(28);
-    expect(first).not.toBe(second);
-    expect(first.endsWith('08d21b')).toBe(true);
+  it('長い名前は末尾を分けて残すので、同じ前置きでも見分けられる', () => {
+    const first = splitLineageLabel('推論出力の音声 run-9233bdc3-3649-43c2-967d-3307fe08d21b', 9);
+    const second = splitLineageLabel('推論出力の音声 run-06882824-f1f5-4b06-8fa9-c40ecf6d1543', 9);
+    expect(first).toEqual({ head: '推論出力の音声 run-9233bdc3-3649-43c2-967d-330', tail: '7fe08d21b' });
+    expect(first.tail).not.toBe(second.tail);
+  });
+
+  it('日本語の末尾は全角を2文字分と数え、Runの名前の違いが出る所を残す', () => {
+    const label = 'voice/推論出力の音声 / Run「登録時に推論: 1」';
+    const { head, tail } = splitLineageLabel(label, 9);
+    expect(tail).toBe('推論: 1」');
+    expect(lineageLabelWidth(tail)).toBeLessThanOrEqual(9);
+    expect(head + tail).toBe(label);
+  });
+
+  it('空白で終わる先頭や、空白で始まる末尾も、つなげると元の名前に戻る', () => {
+    const label = '学習 2回目（60 step, lr 0.1）';
+    const { head, tail } = splitLineageLabel(label, 9);
+    expect(tail).toBe(' lr 0.1）');
+    expect(head + tail).toBe(label);
   });
 });
