@@ -7,7 +7,6 @@ export const computersText = {
     "Lists every computer. Select a computer you can use to open its details. Computers you cannot use (another user's private computers) show only their name, type, owner, visibility, and status.",
   noComputers: 'No computers yet',
   noComputersNextStep: 'Use “Add computer” to add a PC or server that runs jobs.',
-  computerSelectHint: 'Select a computer you can use in the list to show its details here.',
   computerDeleted: 'Deleted computer',
   computerKind: 'Type',
   computerOwner: 'Owner',

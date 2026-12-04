@@ -8,7 +8,7 @@ import { useRegistry } from '../hooks/useRegistry';
 import { useDatasetVersionRunNames } from '../hooks/useDatasetVersionRunNames';
 import { PageHeader } from '../components/PageHeader';
 import { RegistryLayout } from '../components/RegistryLayout';
-import { Empty, ErrorNotice, Resource } from '../components/Feedback';
+import { ErrorNotice, Resource } from '../components/Feedback';
 import { FormDialog } from '../components/FormDialog';
 import { ConfirmDialog } from '../components/ConfirmDialog';
 import { DatasetVersionDialog, type DatasetVersionSource } from '../dialogs/DatasetVersionDialog';
@@ -69,8 +69,9 @@ export function DatasetsPage() {
       <Resource query={registry.list}>
         {(items) => (
           <RegistryLayout
-            selectedKey={registry.selected?.id}
-            isListEmpty={items.length === 0}
+            isDetailOpen={registry.isItemRequested}
+            backLabel={textTemplates.backToList(text.datasets)}
+            onBack={registry.closeItem}
             list={
               <DatasetList
                 datasets={items}
@@ -102,9 +103,6 @@ export function DatasetsPage() {
                       <DatasetActionsMenu
                         dataset={registry.selected}
                         onChanged={(updated) => {
-                          // アーカイブするとデータセットが一覧の最後に移り、URLで何も選んでいないときに
-                          // 別のデータセットを開いてしまう。
-                          registry.pinSelectedItem();
                           if ((updated.archivedAt === null) !== (registry.selected?.archivedAt === null))
                             setArchiveChange(updated);
                           registry.reload();
@@ -155,9 +153,7 @@ export function DatasetsPage() {
                   )}
                 </Resource>
               </>
-            ) : (
-              <Empty>{text.selectItem}</Empty>
-            )}
+            ) : null}
           </RegistryLayout>
         )}
       </Resource>

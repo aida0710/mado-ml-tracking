@@ -33,7 +33,7 @@ export function ModelList({
   return (
     <>
       {models.length > LIST_SEARCH_MIN_ITEMS && (
-        <ListFilterBar label={modelsText.modelFilters} className="registry-list-filters">
+        <ListFilterBar label={modelsText.modelFilters}>
           <ListFilterSearch
             label={modelsText.modelSearch}
             value={listWindow.search}

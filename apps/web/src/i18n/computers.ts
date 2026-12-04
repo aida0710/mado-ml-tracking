@@ -9,7 +9,6 @@ export const computersText = localized({
     'すべてのコンピュータが出ます。使えるコンピュータは、選ぶと詳細を開きます。自分が使えないもの（他の人のPrivate）は、名前・種類・所有者・公開範囲・状態だけを出します。',
   noComputers: 'コンピュータはまだありません',
   noComputersNextStep: '［コンピュータを追加］で、Jobを動かすPCやサーバーを足してください。',
-  computerSelectHint: '一覧で使えるコンピュータを選ぶと、ここに詳細を出します。',
   // Job・Task・フック・自動実行ルールのコンピュータが、すべてのコンピュータの一覧にもう無いとき。
   computerDeleted: '削除されたコンピュータ',
   computerKind: '種類',

@@ -3,6 +3,7 @@
 // テーマでも3:1を保ち、軸の文字は4.5:1。どの画面もブラウザのタブに名前を付ける。ユーザーメニュー、
 // ポップオーバー、ダイアログは、キーボードで期待される位置にフォーカスを置く。MMT_AXE_CORE_PATH
 // （axe.min.js）を渡すと、axeが主な画面でWCAG 2.1 A/AAの違反を見つけない。
+import { openFirstListItem } from './registryList.mjs';
 import assert from 'node:assert/strict';
 import { pathToFileURL } from 'node:url';
 import { createBrowserApi } from './browserApi.mjs';
@@ -328,6 +329,7 @@ try {
     assert.ok(footer <= PHONE.height, `保存 is in view (${footer})`);
     await page.keyboard.press('Escape');
     await page.goto(`${projectBase}/codes`);
+    await openFirstListItem(page);
     await page.getByRole('button', { name: 'バージョンを作成' }).first().click();
     const width = await page.locator('dialog[open]').evaluate((element) => element.getBoundingClientRect().width);
     assert.equal(Math.round(width), PHONE.width, 'the code version dialog fills the screen');

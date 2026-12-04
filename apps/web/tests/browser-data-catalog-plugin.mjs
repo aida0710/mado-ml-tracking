@@ -1,3 +1,4 @@
+import { openFirstListItem } from './registryList.mjs';
 import assert from 'node:assert/strict';
 import { mkdir } from 'node:fs/promises';
 import { pathToFileURL } from 'node:url';
@@ -196,6 +197,7 @@ try {
   datasetVersion.uri = 's3://corpus/ja/train 1/';
   datasetVersion.dataCatalogStorageConnectionId = 'onprem01';
   await page.goto(`${base}/projects/${projectId}/datasets`);
+  await openFirstListItem(page);
   const openInDataCatalog = page.getByRole('link', { name: 'mado S3 Data Catalogで開く', exact: true });
   await page.getByText('s3://corpus/ja/train 1/', { exact: true }).first().waitFor();
   await openInDataCatalog.first().waitFor();
@@ -321,6 +323,7 @@ try {
   modelVersion.dataCatalogStorageConnectionId = null;
   datasetVersion.dataCatalogStorageConnectionId = null;
   await page.goto(`${base}/projects/${projectId}/datasets`);
+  await openFirstListItem(page);
 
   console.log('Registration: an s3:// URI offers a storage connection, and it is optional');
   await page.getByRole('button', { name: 'バージョンを作成', exact: true }).click();
@@ -357,6 +360,7 @@ try {
 
   console.log('Registration: a model version with s3:// weights can be saved with or without a storage connection');
   await page.goto(`${base}/projects/${projectId}/models`);
+  await openFirstListItem(page);
   await page.getByRole('button', { name: 'バージョンを作成', exact: true }).click();
   await dialog().getByLabel('バージョン', { exact: false }).first().fill('v2');
   const weightsUriField = dialog().getByLabel('重みのURI', { exact: false });
@@ -393,6 +397,7 @@ try {
   console.log('Registration: when the storage connections cannot be read, the form says so and can retry');
   dataCatalog.failReference = true;
   await page.goto(`${base}/projects/${projectId}/datasets`);
+  await openFirstListItem(page);
   await page.getByRole('button', { name: 'バージョンを作成', exact: true }).click();
   await page.getByRole('menuitem', { name: 'URIから作る', exact: true }).click();
   await dialog().getByRole('button', { name: '再試行', exact: true }).waitFor();

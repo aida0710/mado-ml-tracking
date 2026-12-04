@@ -297,7 +297,6 @@ export const text = {
   taskTypes: "Supported run kinds",
   codeEnvironment: "Environment variables (JSON)",
   externalReference: "External references",
-  selectItem: "Select an item from the list",
   itemNotFound: "The specified item was not found",
   versionNotFound: "The specified version was not found",
   edit: "Change",

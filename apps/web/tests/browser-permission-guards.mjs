@@ -3,6 +3,7 @@
 // 最後のProject adminとだれもログインしていないgroup、公開範囲や保存先の変更の確認、「/」で開く
 // Project、Jobの停止と再試行、Editorから見た保護alias、データセットのバージョンのdigestの手がかり・手元のファイルからの計算と削除。
 // 先にMMT_WEB_URLでViteを起動しておく。MMT_SCREENSHOT_DIRを設定すると、そこにスクリーンショットを保存する。
+import { backToList } from './registryList.mjs';
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
 import { mkdir } from 'node:fs/promises';
@@ -296,6 +297,7 @@ try {
     await detail.getByText('停止・再実行は作成者かProject adminだけができます').waitFor();
     assert.equal(await detail.getByRole('button', { name: '停止を要求' }).count(), 0);
     await screenshot('07-jobs-started-by');
+    await backToList(page);
     await jobRow(/finetuning-test-03/).getByRole('button', { name: /finetuning-test-03/ }).click();
     await detail.getByRole('heading', { name: /finetuning-test-03/ }).waitFor();
     await detail.getByRole('button', { name: '停止を要求' }).click();
@@ -311,6 +313,7 @@ try {
       api.state.calls.some((call) => call.method === 'POST' && call.path.endsWith(cancelPath)),
     );
 
+    await backToList(page);
     await jobRow(/training-test-01/).getByRole('button', { name: /training-test-01/ }).click();
     await detail.getByRole('heading', { name: /training-test-01/ }).waitFor();
     await detail.getByRole('button', { name: '新しいRunで再実行' }).click();

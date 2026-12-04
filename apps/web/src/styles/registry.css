@@ -1,19 +1,16 @@
 /* レジストリの一覧と詳細、自動実行のパネル、図、ログ、Job、来歴のグラフ。セクションの見出し・
    詳細の一覧・JSONの表示は@mado/design-system/components.css。 */
-.registry-layout {
-  display: grid;
-  grid-template-columns: minmax(280px, 38%) minmax(0, 1fr);
-  gap: 28px;
-  align-items: start;
-}
+/* 一覧と詳細は同じ場所に切り替えて出す（RegistryLayout.tsx）。どちらも全幅を使う。 */
 .registry-detail {
   min-width: 0;
-  border-left: 1px solid var(--border);
-  padding-left: 28px;
 }
-/* 一覧が空のときは詳細の欄を置かず、空であることと次にすることを全幅で読ませる。 */
-.registry-layout.registry-layout-empty {
-  grid-template-columns: minmax(0, 1fr);
+/* 詳細の上の、一覧へ戻るボタン。 */
+.registry-back {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-bottom: 14px;
+  font-size: var(--font-size-sm);
 }
 .version-detail {
   padding-top: 20px;
@@ -269,27 +266,10 @@ th.alias-version-change {
   color: var(--muted);
   white-space: nowrap;
 }
-@media (width < 1200px) {
-  .registry-layout {
-    grid-template-columns: minmax(250px, 34%) minmax(0, 1fr);
-    gap: 20px;
-  }
-  .registry-detail {
-    padding-left: 20px;
-  }
-}
 @media (width < 900px) {
-  .registry-layout,
   .details-grid {
     grid-template-columns: minmax(0, 1fr);
     gap: 24px;
-  }
-  .registry-detail {
-    border-left: 0;
-    border-top: 1px solid var(--border);
-    padding: 22px 0 0;
-    /* 一覧で選ぶと、詳細を固定した上部バーとProjectの帯のすぐ下までスクロールする。 */
-    scroll-margin-top: var(--chrome-height);
   }
 }
 /* デザインシステムはラベルに150pxを割り当てるが、最も長いラベル（入力データセットバージョン、

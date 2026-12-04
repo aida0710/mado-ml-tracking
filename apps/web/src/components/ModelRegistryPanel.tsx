@@ -5,7 +5,7 @@ import type { ModelVersion, ProjectRole } from '@mmt/contracts';
 import type { ModelRegistryState } from '../types/modelRegistry';
 import { ResponsiveTable } from './ResponsiveTable';
 import { RegistryLayout } from './RegistryLayout';
-import { Empty, ErrorNotice, Resource } from './Feedback';
+import { ErrorNotice, Resource } from './Feedback';
 import { DetailsList, JsonDetails } from './JsonDetails';
 import { CodeVersionNameLink } from './CodeVersionNameLink';
 import { ModelAliasHistory } from './ModelAliasHistory';
@@ -23,7 +23,7 @@ import {
   roleToRemoveAlias,
 } from '../lib/promotionEvidence';
 import { useLocale } from '../i18n/useLocale';
-import { text } from '../i18n/catalog';
+import { text, textTemplates } from '../i18n/catalog';
 import { promotionTextTemplates } from '../i18n/promotion';
 import { evaluationTextTemplates } from '../i18n/evaluation';
 import { modelsText } from '../i18n/models';
@@ -71,8 +71,9 @@ export function ModelRegistryPanel({
       <Resource query={registry.list}>
         {(items) => (
           <RegistryLayout
-            selectedKey={registry.selected?.id}
-            isListEmpty={items.length === 0}
+            isDetailOpen={registry.isItemRequested}
+            backLabel={textTemplates.backToList(text.models)}
+            onBack={registry.closeItem}
             list={
               <ModelList
                 models={items}
@@ -263,9 +264,7 @@ export function ModelRegistryPanel({
                 <FamilyCodeVersions projectId={projectId} family={registry.selected.family} />
                 <ModelAliasHistory history={aliasHistory} />
               </>
-            ) : (
-              <Empty>{text.selectItem}</Empty>
-            )}
+            ) : null}
           </RegistryLayout>
         )}
       </Resource>

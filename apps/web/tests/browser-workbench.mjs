@@ -1,3 +1,4 @@
+import { openFirstListItem } from './registryList.mjs';
 import assert from 'node:assert/strict';
 import { pathToFileURL } from 'node:url';
 import { createBrowserApi } from './browserApi.mjs';
@@ -111,6 +112,7 @@ try {
   console.log('Workbench: Git overlay, multiple files, save failure and immutable version');
   await page.goto(projectBase + '/codes');
   await page.getByRole('heading', { name: 'Code', exact: true }).waitFor();
+  await openFirstListItem(page);
   assert.equal(editorRequests.length, 0, 'Monaco loaded before opening the editor');
   await page.getByRole('button', { name: 'バージョンを作成', exact: true }).click();
   await versionField().fill('edited-v2');
@@ -262,6 +264,7 @@ try {
   await page.getByRole('link', { name: '.mmt/source.zip', exact: true }).waitFor();
   await page.getByRole('link', { name: '.mmt/source-manifest.json', exact: true }).waitFor();
   await page.goto(projectBase + '/tasks');
+  await openFirstListItem(page);
   await page.getByTestId('task-launch-run').click();
   await dialog().getByRole('button', { name: '通常実行', exact: true }).click();
   await page.getByRole('dialog').waitFor({ state: 'hidden' });
@@ -271,6 +274,7 @@ try {
 
   console.log('Workbench: computer edit/toggle with failure');
   await page.goto(new URL('/settings/computers', projectBase).href);
+  await openFirstListItem(page);
   await page.getByRole('button', { name: 'コンピュータを編集', exact: true }).click();
   // sshのコンピュータは「接続」と「接続後の設定」の2つのタブで編集し、まとめて保存する。
   await page.getByRole('tab', { name: '接続後の設定', exact: true }).click();

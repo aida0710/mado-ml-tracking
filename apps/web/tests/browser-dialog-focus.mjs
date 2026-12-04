@@ -1,6 +1,7 @@
 // ブラウザでの確認。フォームのダイアログ、独自のダイアログ、確認のダイアログのどれでも、閉じたとき
 // （Esc、×、取消のボタン）に、開いたボタンへフォーカスが戻る。ダイアログのフォームの中にある長い
 // チェックボックスの一覧で、絞り込み欄でEnterを押すと、送信せずに一覧を絞り込む。
+import { openFirstListItem } from './registryList.mjs';
 import assert from 'node:assert/strict';
 import { randomUUID } from 'node:crypto';
 import { pathToFileURL } from 'node:url';
@@ -84,6 +85,7 @@ try {
       if (isVersionCreation(request)) versionCreations.push(request.url());
     });
     await page.goto(`${projectBase}/datasets`);
+    await openFirstListItem(page);
     await page.getByRole('button', { name: 'バージョンを作成', exact: true }).click();
     await page.getByRole('menuitem', { name: 'URIから作る', exact: true }).click();
     await openDialog.waitFor();

@@ -299,7 +299,6 @@ export const text = mergeTranslations([
     taskTypes: '対応する実行種別',
     codeEnvironment: '環境変数（JSON）',
     externalReference: '外部参照',
-    selectItem: '一覧から項目を選択してください',
     itemNotFound: '指定された項目が見つかりません',
     versionNotFound: '指定されたバージョンが見つかりません',
     edit: '変更',

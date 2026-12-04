@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { Plus, RefreshCw } from 'lucide-react';
-import type { ComputeTargetDetails, ComputeTargetOverview } from '@mmt/contracts';
+import type { ComputeTargetDetails } from '@mmt/contracts';
 import { useAuth } from '../hooks/useAuth';
 import { useComputers } from '../hooks/useComputers';
 import { SettingsPageHeader } from '../components/SettingsPageHeader';
@@ -11,26 +11,17 @@ import { ComputerDetailsHeader } from '../components/ComputerDetailsHeader';
 import { ErrorNotice, Resource } from '../components/Feedback';
 import { RegistryLayout } from '../components/RegistryLayout';
 import { TargetDialog } from '../dialogs/TargetDialog';
-import { canOpenTargetDetails } from '../lib/computeTargetOverview';
 import { canAddTarget } from '../lib/permissions';
 import { COMPUTER_DETAILS_PARAM } from '../layout/settingsSections';
 import { useLocale } from '../i18n/useLocale';
-import { text } from '../i18n/catalog';
+import { text, textTemplates } from '../i18n/catalog';
 
 type TargetDialogState = { mode: 'create' } | { mode: 'edit'; target: ComputeTargetDetails };
 
 /**
- * URLで選んだコンピュータ。選んでいなければ、ほかのレジストリの画面と同じく、開ける最初の
- * コンピュータを横に開く（URLには書かない）。
- */
-function shownTargetId(targets: ComputeTargetOverview[], requestedId: string | null): string | null {
-  return requestedId ?? targets.find(canOpenTargetDetails)?.id ?? null;
-}
-
-/**
  * 全体設定 → コンピュータ（/settings/computers）。誰でも開け、すべてのコンピュータを所有者、
  * 公開範囲、状態つきで並べる。誰でもここでコンピュータを足せて、足したものの所有者になる。
- * 使える・管理できるコンピュータは、選ぶと一覧の横に詳細を開く。
+ * 使える・管理できるコンピュータは、選ぶと詳細を開く。
  */
 export function ComputersSettingsPage() {
   useLocale();
@@ -68,15 +59,20 @@ export function ComputersSettingsPage() {
             <ComputerOverviewTable
               targets={targets}
               user={user}
-              selectedTargetId={shownTargetId(targets, requestedTargetId)}
+              selectedTargetId={requestedTargetId}
               onOpen={(target) => setSelectedTargetId(target.id)}
             />
           );
           // まだ1台も無ければ、空であることと足し方だけを出す（横の詳細は空になるので出さない）。
           if (!targets.length) return list;
-          const selectedTarget = computers.findDetails(shownTargetId(targets, requestedTargetId));
+          const selectedTarget = computers.findDetails(requestedTargetId);
           return (
-            <RegistryLayout selectedKey={selectedTarget?.id} list={list}>
+            <RegistryLayout
+              list={list}
+              isDetailOpen={requestedTargetId !== null}
+              backLabel={textTemplates.backToList(text.settingsSectionComputers)}
+              onBack={() => setParams({})}
+            >
               {selectedTarget ? (
                 <>
                   <ComputerDetailsHeader
@@ -94,7 +90,7 @@ export function ComputersSettingsPage() {
                   />
                 </>
               ) : (
-                <p className="state-message">{text.computerSelectHint}</p>
+                <p className="state-message">{text.itemNotFound}</p>
               )}
             </RegistryLayout>
           );

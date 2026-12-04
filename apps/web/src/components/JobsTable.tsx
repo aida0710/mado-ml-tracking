@@ -27,13 +27,10 @@ function JobLocation({ job }: { job: Pick<JobListItem, 'runnerHost' | 'scheduler
   );
 }
 
-// Jobを選んで詳細を横に出している間は、一覧の幅が狭いので、どのJobかと状態・日時だけを残す。
-const COMPACT_COLUMN_KEYS: readonly string[] = ['job', 'status', 'created'];
-
 /**
  * ProjectのJob。1行に、どのRunのJobか、状態、Task、起動元と作成者、実行先（コンピュータ、GPU、
  * siteの動く場所）、作成日時を出す。停止・再実行などの操作と細かい項目は、行を選んで開く詳細に
- * 置く。`compact`では詳細を横に並べるため、列を減らす。
+ * 置く。
  */
 export function JobsTable({
   jobs,
@@ -41,7 +38,6 @@ export function JobsTable({
   hooks,
   projectId,
   selectedId,
-  compact,
   resumedRunIds,
   empty,
   onSelectJob,
@@ -52,7 +48,6 @@ export function JobsTable({
   hooks: Hook[];
   projectId: string;
   selectedId: string;
-  compact: boolean;
   resumedRunIds: ReadonlySet<string> | undefined;
   /** 行が無いときの文。 */
   empty: string;
@@ -147,7 +142,7 @@ export function JobsTable({
       key: 'created',
       priority: 'secondary',
       header: text.created,
-      className: 'nowrap job-created-cell',
+      className: 'nowrap',
       render: (job) => formatDate(job.createdAt),
     },
   ];
@@ -158,9 +153,7 @@ export function JobsTable({
       selectedKey={selectedId}
       empty={empty}
       onRowClick={(job) => onSelectJob(job.id)}
-      columns={
-        compact ? columns.filter((column) => COMPACT_COLUMN_KEYS.includes(column.key)) : columns
-      }
+      columns={columns}
     />
   );
 }

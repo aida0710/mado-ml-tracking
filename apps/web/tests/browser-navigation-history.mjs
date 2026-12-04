@@ -1,3 +1,4 @@
+import { backToList, openFirstListItem } from './registryList.mjs';
 import assert from 'node:assert/strict';
 import { pathToFileURL } from 'node:url';
 import { createBrowserApi } from './browserApi.mjs';
@@ -73,6 +74,8 @@ const discard = () => page.getByRole('button', { name: '変更を破棄', exact:
 const runLink = (taskIndex, runIndex) => page.getByRole('link', { name: `History ${taskIndex} Run ${runIndex}`, exact: true });
 async function openCodeEditor(version) {
   await page.getByRole('heading', { name: 'Code', exact: true }).waitFor();
+  // コードを開くと履歴が1つ増える（一覧 → そのコード）。もう開いていれば、そのまま使う。
+  if ((await page.locator('.registry-back').count()) === 0) await openFirstListItem(page);
   await page.getByRole('button', { name: api.state.codeVersions[0].version, exact: true }).waitFor();
   await page.getByRole('button', { name: 'バージョンを作成', exact: true }).click();
   await versionInput().fill(version);
@@ -104,16 +107,17 @@ try {
   assert.ok((await dialog().locator('.view-lines').textContent()).replace(/\u00a0/g, ' ').includes('kept navigation'));
   await historyMove('back');
   await discard().click();
-  await page.waitForURL(projectBase + '/models');
-  await page.evaluate(() => window.history.forward());
+  // 1つ戻った先は、コードを開く前の一覧。
   await page.waitForURL(projectBase + '/codes');
+  await page.evaluate(() => window.history.forward());
+  await page.waitForURL(codeUrl);
   await page.getByRole('heading', { name: 'Code', exact: true }).waitFor();
   await page.getByRole('button', { name: 'バージョンを作成', exact: true }).click();
   assert.equal(await versionInput().inputValue(), '');
   await dialog().getByRole('button', { name: '閉じる', exact: true }).click();
   await page.getByRole('link', { name: 'Models', exact: true }).click();
   await page.evaluate(() => window.history.back());
-  await page.waitForURL(projectBase + '/codes');
+  await page.waitForURL(codeUrl);
   await openCodeEditor('unsaved-forward');
   await historyMove('forward');
   await keepEditing().click();
@@ -152,8 +156,9 @@ try {
   assert.equal(await page.getByRole('dialog').count(), 1);
   assert.equal(api.state.codeVersions.length, previousVersionCount);
   releaseSave();
-  await page.waitForURL(projectBase + '/models');
-  await page.getByRole('heading', { name: 'Models', exact: true }).waitFor();
+  // 保存が済むと、止めていた「戻る」が進む。1つ前は、コードを開く前の一覧。
+  await page.waitForURL(projectBase + '/codes');
+  await page.getByRole('heading', { name: 'Code', exact: true }).waitFor();
   assert.equal(api.state.codeVersions.length, previousVersionCount + 1);
   assert.ok(api.state.codeVersions.find((version) => version.version === 'saving-back').source.files['main.py'].includes('kept navigation'));
   pendingSave = null;
@@ -172,6 +177,7 @@ try {
   assert.equal(historyRequests.filter((entry) => entry.taskId === tasks[0].id && !entry.cursor).length, firstPageRequests);
   assert.equal(await page.getByTestId('task-history-older').isDisabled(), true);
   assert.equal(await runLink(1, 51).getAttribute('href'), `/projects/${api.state.project.id}/runs/${histories.get(tasks[0].id)[50].id}`);
+  await backToList(page);
   await page.getByRole('button', { name: tasks[1].name, exact: true }).click();
   await runLink(2, 1).waitFor();
   assert.equal(new URL(page.url()).searchParams.has('historyCursor'), false);
@@ -200,12 +206,13 @@ try {
   assert.equal(new URL(page.url()).searchParams.has('historyCursor'), false);
   await page.getByTestId('task-history-older').click();
   await runLink(2, 51).waitFor();
-  // 帯は「Taskの絞り込み」、中の選択欄は「Experiments」と、読み上げで別の名前を持つ。
+  // 絞り込みは一覧にある。帯は「Taskの絞り込み」、中の選択欄は「Experiments」と、読み上げで別の名前を持つ。
+  await backToList(page);
   await page
     .getByRole('search', { name: 'Taskの絞り込み', exact: true })
     .getByRole('combobox', { name: 'Experiments', exact: true })
     .selectOption(api.state.experiments[0].id);
-  await runLink(1, 1).waitFor();
+  await page.getByRole('button', { name: tasks[0].name, exact: true }).waitFor();
   assert.equal(new URL(page.url()).searchParams.has('historyCursor'), false);
   assert.equal(new URL(page.url()).searchParams.has('id'), false);
   assert.deepEqual(errors, []);

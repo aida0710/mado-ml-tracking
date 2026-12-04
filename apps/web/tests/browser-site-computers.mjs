@@ -1,6 +1,7 @@
 // Webで足すコンピュータ（siteの設定、job shell、鍵と接続確認、各人の設定、ランチャー）を、分離した
 // モックのAPIでブラウザから確かめる。ほかのブラウザテストと同じく、開発サーバーをMMT_WEB_URLで
 // 動かして実行する。MMT_SCREENSHOT_DIRを設定すると、そこへスクリーンショットを保存する。
+import { backToList } from './registryList.mjs';
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
@@ -362,7 +363,10 @@ assert.equal(createdPc.site.connection, null);
 assert.equal(createdPc.site.gpuAssignment, 'lease');
 assert.equal(createdPc.jobShell, exampleJobShell('direct-docker'));
 const pc = api.state.targets.find((target) => target.name === 'Alice PC');
+// 保存したコンピュータの詳細が開いているので、一覧へ戻って行を確かめる。
+await backToList(page);
 await computerRow('Alice PC').getByText('Private').waitFor();
+await page.getByTestId(`target-details-${pc.id}`).click();
 
 console.log('Site computers: its owner waits with --watch, takes everyone\'s Jobs with --all');
 const pcDetails = page.getByTestId('site-computer-details');
@@ -385,8 +389,7 @@ await personalList.getByText('GROUP=lab').waitFor();
 await screenshot('site-computers-owned-pc');
 
 console.log('Site computers: the owner opens the PC to everyone; the edit PATCHes its visibility');
-// 編集は、一覧で選んで横に開いた詳細の見出しにある。
-await page.getByTestId(`target-details-${pc.id}`).click();
+// 編集は、開いている詳細の見出しにある。
 await page.getByTestId(`target-edit-${pc.id}`).click();
 assert.equal(await dialog().getByLabel('Executor').count(), 0);
 await visibilityChoice('Public').check();
@@ -394,6 +397,7 @@ await dialog().getByRole('button', { name: '保存', exact: true }).click();
 await page.getByRole('dialog').waitFor({ state: 'hidden' });
 assert.equal(lastCall('PATCH', /^\/targets\/[^/]+$/).path, `/targets/${pc.id}`);
 assert.equal(lastCall('PATCH', /^\/targets\/[^/]+$/).body.visibility, 'public');
+await backToList(page);
 await computerRow('Alice PC').getByText('Public').waitFor();
 
 console.log("Site computers: someone else's private computer is listed, but neither opened nor described");
@@ -420,7 +424,7 @@ console.log("Site computers: a global administrator manages someone else's priva
 api.state.user.isAdmin = true;
 await page.goto(computersPage);
 await computerRow('Bob PC').getByText('使えない').waitFor();
-// 編集は、一覧で選んで横に開いた詳細の見出しにある。
+// 編集は、一覧で選んで開いた詳細の見出しにある。
 await page.getByTestId(`target-details-${bobPc.id}`).click();
 await page.getByTestId(`target-edit-${bobPc.id}`).click();
 assert.equal(await visibilityChoice('Private').isChecked(), true);

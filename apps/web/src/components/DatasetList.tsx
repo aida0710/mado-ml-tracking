@@ -47,7 +47,7 @@ export function DatasetList({
   return (
     <>
       {!isEmpty && (
-        <ListFilterBar label={text.datasetFilters} className="registry-list-filters">
+        <ListFilterBar label={text.datasetFilters}>
           {datasets.length > LIST_SEARCH_MIN_ITEMS && (
             <ListFilterSearch
               label={text.datasetSearch}

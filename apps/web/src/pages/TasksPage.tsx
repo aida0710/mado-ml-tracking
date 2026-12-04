@@ -19,7 +19,7 @@ import { TaskHistoryPagination } from '../components/TaskHistoryPagination';
 import { TaskEditDialog } from '../dialogs/TaskEditDialog';
 import { TaskLaunchDialog } from '../dialogs/TaskLaunchDialog';
 import { useLocale } from '../i18n/useLocale';
-import { text } from '../i18n/catalog';
+import { text, textTemplates } from '../i18n/catalog';
 
 type TaskDialog = { kind: 'create' } | { kind: 'edit'; task: ExperimentTask } |
   { kind: 'launch'; task: ExperimentTask; mode: ExecutionMode };
@@ -34,11 +34,14 @@ export function TasksPage() {
   const catalog = useExecutionCatalog(project.id);
   const targets = useProjectTargets(project.id);
   const tasks = useQuery({ key: `${project.id}:tasks:${experimentId}`, load: (signal) => tasksApi.list(project.id, experimentId || undefined, signal) });
-  const selected = tasks.value?.find((task) => task.id === params.get('id')) ?? tasks.value?.[0];
+  const selected = tasks.value?.find((task) => task.id === params.get('id'));
   const history = useTaskRunHistory({ projectId: project.id, taskId: selected?.id });
   // Projectに1件もTaskが無いときは、絞り込む対象が無いので絞り込みを出さない。
   const hasNoTasks = !experimentId && tasks.value?.length === 0;
   function reload() { tasks.reload(); catalog.reload(); targets.reload(); history.reload(); }
+  function closeTask() {
+    setParams((previous) => { const next = new URLSearchParams(previous); next.delete('id'); next.delete('historyCursor'); return next; });
+  }
   function selectTask(task: ExperimentTask) {
     setParams((previous) => { const next = new URLSearchParams(previous); next.set('id', task.id); next.delete('historyCursor'); return next; });
   }
@@ -53,7 +56,8 @@ export function TasksPage() {
       const experimentName = (task: ExperimentTask) =>
         entries.experiments.find((item) => item.id === task.experimentId)?.name ?? task.experimentId;
       return <>
-      {!hasNoTasks && <ListFilterBar label={text.taskFilters}>
+      {/* 絞り込みは一覧のもの。Taskの詳細を開いている間は出さない。 */}
+      {!hasNoTasks && !selected && <ListFilterBar label={text.taskFilters}>
         <ListFilterSelect
           label={text.experiments}
           value={experimentId}
@@ -64,7 +68,7 @@ export function TasksPage() {
           onChange={(value) => setParams(value ? { experiment: value } : {})}
         />
       </ListFilterBar>}
-      <Resource query={tasks}>{(items) => <RegistryLayout selectedKey={selected?.id} isListEmpty={items.length === 0} list={<ResponsiveTable rows={items} rowKey={(task) => task.id}
+      <Resource query={tasks}>{(items) => <RegistryLayout isDetailOpen={Boolean(selected)} backLabel={textTemplates.backToList(text.tasks)} onBack={closeTask} list={<ResponsiveTable rows={items} rowKey={(task) => task.id}
         selectedKey={selected?.id} empty={canEdit ? text.noTasksCanCreate : text.noTasks} columns={[
           // 実験の名前は名前の下に小さく添える。列にすると一覧の幅の中で名前の列が細くなり、Taskの
           // 名前が2行に折れる。

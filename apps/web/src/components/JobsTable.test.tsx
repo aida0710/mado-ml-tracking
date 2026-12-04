@@ -42,7 +42,7 @@ const siteJob = listItem({
 });
 const hooks = [{ id: 'hook-0001', name: 'Shard generation' }] as Hook[];
 
-function render(jobs: JobListItem[], { compact = false } = {}) {
+function render(jobs: JobListItem[]) {
   return renderToStaticMarkup(
     <MemoryRouter>
       <JobsTable
@@ -51,7 +51,6 @@ function render(jobs: JobListItem[], { compact = false } = {}) {
         hooks={hooks}
         projectId="project"
         selectedId=""
-        compact={compact}
         resumedRunIds={undefined}
         empty="なし"
         onSelectJob={() => undefined}
@@ -127,14 +126,6 @@ describe('Jobsの一覧', () => {
     expect(html).toContain('研究者C');
     expect(html).not.toContain('新しいRunで再実行');
     expect(html).not.toContain('停止を要求');
-  });
-
-  it('Jobを選んで詳細を横に出すと、一覧はJob・状態・作成日時の列だけになる', () => {
-    const html = render([siteJob], { compact: true });
-    expect(html).toContain('Generate speech');
-    expect(html).toContain('待ち行列');
-    expect(html).not.toContain('GPU ×4');
-    expect(html).not.toContain('Shard generation');
   });
 
   it('起動元にSweepの試行と自動実行のルールを出し、Sweepへはリンクする', () => {

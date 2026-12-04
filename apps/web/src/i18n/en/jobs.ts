@@ -86,7 +86,6 @@ export const jobsText = {
   logsReadNewLines: 'Load new lines',
   logsFollowLatest: 'Resume automatic updates',
   logsNoMatch: 'No matching lines',
-  jobDetailClose: 'Hide details',
   runOpenJob: 'View job',
   launchClearedCodeVersion:
     'The selected code version does not match the run kind or model version, so it was cleared. Select a code version again.',

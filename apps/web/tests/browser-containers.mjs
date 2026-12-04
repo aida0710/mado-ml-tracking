@@ -1,3 +1,4 @@
+import { openFirstListItem } from './registryList.mjs';
 import assert from 'node:assert/strict';
 import { pathToFileURL } from 'node:url';
 import { createBrowserApi } from './browserApi.mjs';
@@ -60,6 +61,7 @@ async function openNewVersion() {
 try {
   console.log('Browser containers: Docker, command, optional source, digest validation');
   await page.goto(projectBase + '/codes');
+  await openFirstListItem(page);
   await openNewVersion();
   await versionField().fill('docker-v1');
   await select('Runtime', 'docker');

@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { Play, RefreshCw } from 'lucide-react';
 import { narrowerThan } from '@mado/design-system/layout';
@@ -40,7 +40,7 @@ import { canControlJob } from '../lib/permissions';
 import { workerlessJobGroups } from '../lib/queuedJobWait';
 import { manualSubmissionGroups } from '../lib/manualSubmission';
 import { useLocale } from '../i18n/useLocale';
-import { text } from '../i18n/catalog';
+import { text, textTemplates } from '../i18n/catalog';
 import { jobOriginKindLabels, jobsTextTemplates } from '../i18n/jobs';
 
 const STATUS_FILTERS = ['queued', 'claimed', 'running', 'finished', 'failed', 'canceled'] as const;
@@ -178,7 +178,8 @@ export function JobsPage() {
     });
   const selectJob = (jobId: string) => setParam('job', jobId);
   const selectArray = (arrayGroupId: string) => setParam('array', arrayGroupId);
-  const renderJobs = (items: JobListItem[]) => {
+  // 一覧の上の絞り込みなど（`listHeader`）は一覧と一緒に出し、Jobの詳細を開いている間は隠す。
+  const renderJobs = (items: JobListItem[], listHeader: ReactNode) => {
     const rows = filterJobs(items, filter);
     const table = (
       <div ref={jobList}>
@@ -188,7 +189,6 @@ export function JobsPage() {
           hooks={hookItems}
           projectId={project.id}
           selectedId={selectedId}
-          compact={Boolean(selected)}
           resumedRunIds={resumedRunIds.value}
           empty={text.jobsNoMatch}
           onSelectJob={selectJob}
@@ -196,10 +196,19 @@ export function JobsPage() {
         />
       </div>
     );
-    if (!selected) return table;
     return (
-      <RegistryLayout list={table} selectedKey={selected.id}>
-        <JobDetail
+      <RegistryLayout
+        list={
+          <>
+            {listHeader}
+            {table}
+          </>
+        }
+        isDetailOpen={Boolean(selected)}
+        backLabel={textTemplates.backToList(text.jobs)}
+        onBack={() => setParam('job', '')}
+      >
+        {selected && <JobDetail
           key={selected.id}
           ref={detailHeading}
           job={selected}
@@ -211,10 +220,9 @@ export function JobsPage() {
           canControl={canControlJob(project.role, user.id, selected)}
           submitTokenButton={submitTokenButton}
           onAction={(type) => setJobAction({ id: selected.id, type })}
-          onClose={() => setParam('job', '')}
           onSelectJob={selectJob}
           onSelectArray={selectArray}
-        />
+        />}
       </RegistryLayout>
     );
   };
@@ -259,32 +267,35 @@ export function JobsPage() {
           const arrays = summarizeJobArrays(items);
           return (
             <>
-              {arrays.length > 0 && (
-                <JobArraysTable
-                  arrays={arrays}
-                  targets={targetItems}
-                  hooks={hookItems}
-                  projectId={project.id}
-                  selectedArrayId={filter.arrayGroupId}
-                  onSelectArray={selectArray}
-                  onSelectJob={selectJob}
-                />
-              )}
-              {filter.arrayGroupId && (
-                <p className="notice">
-                  <span>{jobsTextTemplates.jobArrayFilter(shortId(filter.arrayGroupId))}</span>
-                  <button className="button small" onClick={() => setParam('array', '')}>
-                    {text.jobArrayShowAll}
-                  </button>
-                </p>
-              )}
-              <JobFilterBar
-                jobs={items}
-                targets={targetItems}
-                filter={filter}
-                onChange={setParam}
-              />
-              {renderJobs(items)}
+              {renderJobs(items, (
+                <>
+                  {arrays.length > 0 && (
+                    <JobArraysTable
+                      arrays={arrays}
+                      targets={targetItems}
+                      hooks={hookItems}
+                      projectId={project.id}
+                      selectedArrayId={filter.arrayGroupId}
+                      onSelectArray={selectArray}
+                      onSelectJob={selectJob}
+                    />
+                  )}
+                  {filter.arrayGroupId && (
+                    <p className="notice">
+                      <span>{jobsTextTemplates.jobArrayFilter(shortId(filter.arrayGroupId))}</span>
+                      <button className="button small" onClick={() => setParam('array', '')}>
+                        {text.jobArrayShowAll}
+                      </button>
+                    </p>
+                  )}
+                  <JobFilterBar
+                    jobs={items}
+                    targets={targetItems}
+                    filter={filter}
+                    onChange={setParam}
+                  />
+                </>
+              ))}
             </>
           );
         }}

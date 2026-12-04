@@ -89,7 +89,6 @@ export const jobsText = localized({
   logsReadNewLines: '新しい行を読み込む',
   logsFollowLatest: '自動で更新する表示に戻る',
   logsNoMatch: '条件に合う行はありません',
-  jobDetailClose: '詳細を閉じる',
   runOpenJob: 'Jobを見る',
   launchClearedCodeVersion:
     '選んでいたコードバージョンは、実行種別・モデルバージョンに合わないので外しました。選び直してください。',

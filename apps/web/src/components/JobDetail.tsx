@@ -1,6 +1,5 @@
 import { forwardRef, type ReactNode } from 'react';
 import { Link } from 'react-router-dom';
-import { X } from 'lucide-react';
 import type { ComputeTargetDetails, Hook, JobListItem, User, WorkerPresence } from '@mmt/contracts';
 import { trackingApi } from '../api/tracking';
 import { EXECUTION_POLL_MS, useQuery } from '../hooks/useQuery';
@@ -30,7 +29,6 @@ interface JobDetailProps {
   /** 手動投入を待つJobに添える、投入用のtokenを発行するボタン。 */
   submitTokenButton: ReactNode;
   onAction: (action: JobAction) => void;
-  onClose: () => void;
   onSelectJob: (jobId: string) => void;
   onSelectArray: (arrayGroupId: string) => void;
 }
@@ -50,7 +48,6 @@ export const JobDetail = forwardRef<HTMLHeadingElement, JobDetailProps>(function
     canControl,
     submitTokenButton,
     onAction,
-    onClose,
     onSelectJob,
     onSelectArray,
   },
@@ -80,10 +77,6 @@ export const JobDetail = forwardRef<HTMLHeadingElement, JobDetailProps>(function
         <h2 id="job-detail-heading" ref={headingRef} tabIndex={-1}>
           {job.runName}
         </h2>
-        <button type="button" className="button small" onClick={onClose}>
-          <X size={14} />
-          {text.jobDetailClose}
-        </button>
       </div>
       <div className="job-detail-actions">
         <JobActions job={job} projectId={projectId} canControl={canControl} onAction={onAction} />

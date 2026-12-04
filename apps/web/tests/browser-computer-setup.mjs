@@ -5,6 +5,7 @@
 // 確認に失敗したときに手で設定するコンピュータ、workerがいないときのダイアログ、変更のダイアログの
 // 2つのタブと再確認。390pxで横にスクロールしないことも確かめる。
 // 先にMMT_WEB_URLでViteを起動しておく。MMT_SCREENSHOT_DIRを設定すると、そこにスクリーンショットを保存する。
+import { backToList } from './registryList.mjs';
 import assert from 'node:assert/strict';
 import { mkdir } from 'node:fs/promises';
 import { pathToFileURL } from 'node:url';
@@ -135,7 +136,9 @@ try {
   });
 
   console.log('Computer setup: the edit dialog switches tabs and checks again');
-  // 編集は、一覧で選んで横に開いた詳細の見出しにある。
+  // 編集は、一覧で選んで開いた詳細の見出しにある。
+  // 保存したコンピュータの詳細が開いているので、一覧へ戻ってから選ぶ。
+  await backToList(page);
   await page.getByTestId(`target-details-${gpuServer.id}`).click();
   await page.getByTestId(`target-edit-${gpuServer.id}`).click();
   await page.getByRole('tab', { name: '接続', exact: true }).waitFor();

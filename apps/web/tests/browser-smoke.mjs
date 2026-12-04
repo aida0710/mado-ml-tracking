@@ -1,3 +1,4 @@
+import { openFirstListItem } from './registryList.mjs';
 import assert from 'node:assert/strict';
 import { mkdir } from 'node:fs/promises';
 import { pathToFileURL } from 'node:url';
@@ -149,6 +150,7 @@ try {
   await sourceRow.getByText('artifact://' + sourceArtifact.id, { exact: true }).waitFor();
   await closeUploadDialog(standaloneUploadDialog);
   await page.goto(`${projectBase}/models`);
+  await openFirstListItem(page);
   await page.getByRole('button', { name: 'バージョンを作成', exact: true }).click();
   // 'バージョン'は'親のバージョン'と'既定のコードバージョン'にも含まれるので、アクセシブルネームの
   // 完全一致でその欄を選ぶ。
@@ -235,8 +237,7 @@ try {
   assert.equal(api.state.jobs[0].gpuIds.length, 0, 'CPU selection must remain empty');
   await page.getByRole('button', { name: '停止を要求', exact: true }).click();
   await page.getByRole('dialog', { name: 'Jobの停止' }).getByRole('button', { name: '停止する', exact: true }).click();
-  // 起動するとJobの詳細が開くので、その行と詳細の両方に停止の要求が出る。
-  await page.getByRole('cell').getByText('停止要求済み', { exact: true }).waitFor();
+  // 起動するとJobの詳細が開くので、詳細に停止の要求が出る。
   await page.locator('.job-detail').getByText('停止要求済み', { exact: true }).waitFor();
 
   console.log('Browser check: errors/theme/mobile');
