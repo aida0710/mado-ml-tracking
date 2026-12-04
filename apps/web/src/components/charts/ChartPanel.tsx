@@ -17,6 +17,7 @@ import {
 } from './ChartPanelEditor';
 import { DistributionChartPanelContent } from './DistributionChartPanelContent';
 import { LineChartPanelContent } from './LineChartPanelContent';
+import { BreakableKey } from '../BreakableKey';
 import type { DistributionPlanData } from '../../api/distributionPlans';
 import type { ChartPlanData, ChartRunSource } from '../../hooks/useChartPanelData';
 import type { QueryState } from '../../hooks/useQuery';
@@ -109,7 +110,9 @@ export function ChartPanel({
   return (
     <article className="chart-panel" aria-label={title}>
       <header className="chart-panel-header">
-        <h3 title={title}>{title}</h3>
+        <h3 title={title}>
+          <BreakableKey text={title} />
+        </h3>
         <div className="chart-panel-actions">
           {placement && (
             <details className="chart-panel-placement" {...detailsPopoverHandlers}>

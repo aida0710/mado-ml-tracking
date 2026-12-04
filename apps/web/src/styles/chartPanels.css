@@ -43,12 +43,18 @@
 }
 .chart-panel-header h3 {
   flex: 1;
+  min-width: 0;
   margin: 0;
   font-size: var(--font-size-base);
   font-weight: 600;
+  /* 先頭が同じ長いメトリクス名（evaluation.duration_…）を見分けられるよう、1行で切らずに区切り
+     （BreakableKey）で2行まで折り返す。全文はtitleに置く。 */
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
   overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  overflow-wrap: anywhere;
 }
 .chart-panel-actions {
   display: flex;
@@ -92,6 +98,14 @@
 .chart-panel > .notice,
 .chart-panel > .state-message {
   flex: 1;
+}
+/* 図の高さ（ChartPanel.tsxのPANEL_CHROME_PX）は凡例と操作の説明の行を見込んでいる。凡例を出さない
+   図（線が1本のRunの詳細）では、その分だけ図を高くしてパネルの下を空けない。 */
+.chart-panel > .metrics-chart {
+  flex: 1 1 auto;
+}
+.chart-panel > .metrics-chart > :is(.metrics-chart-canvas, .metric-value-bars) {
+  flex: 1 0 auto;
 }
 
 /* 編集のダイアログ */
@@ -180,6 +194,11 @@
 
 /* 狭い画面では1行に1パネル。保存した配置は広い画面のために残しておく。 */
 @media (width < 900px) {
+  /* 操作のボタンはデザインシステムが--tap-targetの大きさにする。中の印も、押せる場所と分かる大きさにする。 */
+  .chart-panel-actions svg {
+    width: 18px;
+    height: 18px;
+  }
   .chart-panel-grid {
     grid-template-columns: minmax(0, 1fr);
     grid-auto-rows: auto;

@@ -11,15 +11,19 @@ export function LineChartPanelFields({
   panel,
   view,
   metricKeys,
+  wasSubmitted,
   onChange,
 }: {
   panel: NewLineChartPanel;
   view: ChartPanelViewSettings;
   metricKeys: readonly string[];
+  /** 保存しようとしたか。選んでいないことは、そのときか選択を外したときから知らせる。 */
+  wasSubmitted: boolean;
   onChange: (change: { panel: NewLineChartPanel; view: ChartPanelViewSettings }) => void;
 }) {
   useLocale();
   const [query, setQuery] = useState('');
+  const [hasChangedSelection, setHasChangedSelection] = useState(false);
   const selected = panel.metricKeys;
   const isFull = selected.length >= MAX_PANEL_METRIC_KEYS;
   const normalizedQuery = query.trim().toLowerCase();
@@ -30,6 +34,7 @@ export function LineChartPanelFields({
 
   function toggleKey(key: string, checked: boolean) {
     const metricKeysNext = checked ? [...selected, key] : selected.filter((item) => item !== key);
+    setHasChangedSelection(true);
     onChange({ panel: { ...panel, metricKeys: metricKeysNext }, view });
   }
   function changeDisplay(settings: ChartDisplaySettings) {
@@ -76,7 +81,11 @@ export function LineChartPanelFields({
           })}
           {!listed.length && <p className="muted">{text.chartMetricKeyNoMatch}</p>}
         </div>
-        {!selected.length && <p className="chart-picker-error">{text.chartMetricKeysRequired}</p>}
+        {!selected.length && (wasSubmitted || hasChangedSelection) && (
+          <p className="chart-picker-error" role="alert">
+            {text.chartMetricKeysRequired}
+          </p>
+        )}
       </fieldset>
       <ChartControls
         settings={{

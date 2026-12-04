@@ -7,6 +7,7 @@ import { ChartDescription } from './ChartDescription';
 import { ChartLegend } from './ChartLegend';
 import { ChartPlotLayer, type ChartHoverPosition } from './ChartPlotLayer';
 import { ChartTooltip } from './ChartTooltip';
+import { MetricValueBars } from './MetricValueBars';
 import { Empty } from '../Feedback';
 import { CHART_MARGIN, Y_AXIS_WIDTH } from '../../lib/chartFrame';
 import { paddedDomain, xExtent } from '../../lib/chartScale';
@@ -20,6 +21,7 @@ import {
 } from '../../lib/chartKeyboard';
 import { formatXTick, formatXValue } from '../../lib/chartXAxis';
 import { formatChartTick } from '../../lib/chartTicks';
+import { singleValueRows } from '../../lib/chartSingleValues';
 import { tooltipPositionAt } from '../../lib/chartTooltipPosition';
 import { formatNumber, formatPercent } from '../../lib/format';
 import { prepareChartLines, valuesAtX, type ChartLine } from '../../lib/metricSeries';
@@ -36,7 +38,7 @@ const TOOLTIP_MAX_ROWS = 10;
  * 軽く保つ。軸とグリッドはrechartsが描く。ホバーでxの値を出し、ドラッグでxをズームする。
  * キーボードではプロットはフォーカスの止まる場所1つで、矢印キーでカーソルを動かしてその値を
  * ツールチップに出し、+と-でカーソルを中心にズームする。スクリーンリーダーは各線の最後の値と
- * 範囲を読む。
+ * 範囲を読む。どの線も点が1つなら、横軸に意味が無いので系列ごとの値を棒で並べる。
  */
 export function MetricsChart({
   series,
@@ -141,7 +143,19 @@ export function MetricsChart({
     });
   }
 
-  const legend = (
+  // ズームしている間は、範囲の中の点が1つずつになっても折れ線のままにし、［ズームを戻す］を残す。
+  const singleValues = zoomRange ? null : singleValueRows(lines);
+  if (singleValues)
+    return (
+      <div className="metrics-chart">
+        <MetricValueBars rows={singleValues} formatValue={formatValue} height={height} />
+      </div>
+    );
+
+  // 画面がRunを1つだけ描く（Runの詳細）とき、1本の線の名前は見出しのRun名と同じなので凡例を
+  // 出さない。複数のRunを描く画面では、線が1本の図でも、どのRunの線かを凡例が伝える。
+  const isLegendShown = lines.length > 1 || styleIds?.length !== 1;
+  const legend = isLegendShown && (
     <ChartLegend
       lines={lines}
       hiddenIds={hiddenIds}
@@ -255,10 +269,12 @@ export function MetricsChart({
             {text.chartResetZoom}
           </button>
         )}
+        {/* 操作の説明は、その図を操作しようとしている間（フォーカスかポインタがある間）だけ出す。
+            どの図にも同じ文を出し続けると、図の数だけ繰り返しになる。 */}
         {isFocused ? (
           <span className="chart-note">{text.chartKeyboardHint}</span>
         ) : (
-          !zoomRange && <span className="chart-note">{text.chartZoomHint}</span>
+          hover && !zoomRange && <span className="chart-note">{text.chartZoomHint}</span>
         )}
       </div>
     </div>

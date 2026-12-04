@@ -100,8 +100,12 @@ export function ChartPanelEditor({
   const isGroupable = grouping !== undefined && (contents.kind === 'line' || contents.combine !== 'none');
   const isGroupingIncomplete =
     isGroupable && contents.groupBy !== undefined && !isCompleteGrouping(contents.groupBy);
-  const isEmpty = contents.kind === 'line' ? !contents.metricKeys.length : !contents.distributionKey;
-  const canSave = !isEmpty && !isGroupingIncomplete;
+  const isMetricMissing = contents.kind === 'line' && !contents.metricKeys.length;
+  const isDistributionKeyMissing = contents.kind === 'distribution' && !contents.distributionKey;
+  // メトリクスを選んでいないことは、［保存］を押したときに知らせる（開いた直後は選ぶ前なので出さない）。
+  // 分布のkeyは一覧の先頭が入るので、空になるのはkeyが1つも無いときだけで、それは欄が知らせる。
+  const canSubmit = !isDistributionKeyMissing && !isGroupingIncomplete;
+  const [wasSubmitted, setWasSubmitted] = useState(false);
 
   function changeGrouping(groupBy: RunGroupBy | undefined) {
     if (kind === 'line') {
@@ -118,7 +122,8 @@ export function ChartPanelEditor({
       <form
         onSubmit={(event) => {
           event.preventDefault();
-          if (!canSave) return;
+          setWasSubmitted(true);
+          if (!canSubmit || isMetricMissing) return;
           const { title: _title, ...rest } = contents;
           const trimmed = title.trim();
           onSave({ panel: trimmed ? { ...rest, title: trimmed } : rest, view });
@@ -156,6 +161,7 @@ export function ChartPanelEditor({
             panel={linePanel}
             view={view}
             metricKeys={metricKeys}
+            wasSubmitted={wasSubmitted}
             onChange={(change) => {
               setLinePanel(change.panel);
               setView(change.view);
@@ -181,7 +187,7 @@ export function ChartPanelEditor({
           <button type="button" className="button" onClick={onClose}>
             {text.cancel}
           </button>
-          <button className="button primary" disabled={!canSave}>
+          <button className="button primary" disabled={!canSubmit}>
             {text.save}
           </button>
         </footer>
