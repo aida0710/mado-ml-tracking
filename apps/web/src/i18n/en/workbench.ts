@@ -86,6 +86,7 @@ export const workbenchText = {
   gpuNoneOnTarget: 'This computer has no GPU. Execution will use the CPU only.',
   gpuSelectTargetFirst: 'Select a computer to choose available GPU IDs.',
   taskLaunchNoRegistration: 'This task does not register a model version, even on success.',
+  taskLaunchProgressHint: "Follow the launched run's progress in this task's run history and in Jobs.",
   outputModelTargetError: "Select a destination model or specify the new model's name and family.",
   outputModelFamilyError: 'Specify a family supported by the selected code version.',
   outputModelCodeError: 'Select a default code version from this project that supports the model family.',

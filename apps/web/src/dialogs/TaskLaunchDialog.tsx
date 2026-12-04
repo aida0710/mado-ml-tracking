@@ -40,6 +40,7 @@ export function TaskLaunchDialog({ task, initialMode, catalog, targets, onClose,
         {mode === 'test' && !code?.testEntrypoint?.length && <p className="notice">{text.testCommandRequired}</p>}
         <TaskFields values={form.values} catalog={catalog} targets={targets} launchOnly onChange={form.changeValues} />
       </fieldset>
+      <p className="muted" data-testid="task-launch-progress-hint">{text.taskLaunchProgressHint}</p>
       <ErrorNotice message={form.error} />
       <footer>
         <button type="button" className="button" disabled={form.pending} onClick={onClose}>{text.cancel}</button>

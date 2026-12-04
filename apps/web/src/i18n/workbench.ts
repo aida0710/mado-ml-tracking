@@ -88,6 +88,7 @@ export const workbenchText = localized({
   gpuNoneOnTarget: 'このコンピュータにはGPUがないため、CPUのみで実行します。',
   gpuSelectTargetFirst: 'コンピュータを選ぶと、使えるGPU IDを選べます。',
   taskLaunchNoRegistration: '成功しても、このTaskからモデルバージョンは登録しません。',
+  taskLaunchProgressHint: '起動したRunの進み具合は、このTaskの実行履歴とJobsで見られます。',
   outputModelTargetError: '登録先のモデル、または新しいモデルの名前と系列を指定してください。',
   outputModelFamilyError: '選択したコードバージョンが対応する系列を指定してください。',
   outputModelCodeError: '既定コードバージョンは、このプロジェクトでモデルの系列に対応するバージョンを選択してください。',
