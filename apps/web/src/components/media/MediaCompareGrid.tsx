@@ -1,6 +1,6 @@
 import { useCallback, useMemo, useRef, useState, type KeyboardEvent, type ReactNode } from 'react';
 import type { MediaCompareGrid as MediaCompareGridData, RunMedia } from '@mmt/contracts';
-import { AudioLines, Film, Table2 } from 'lucide-react';
+import { AudioLines, Film, Table2, type LucideIcon } from 'lucide-react';
 import { trackingApi } from '../../api/tracking';
 import { formatAudioTime } from '../../lib/audioTimeline';
 import {
@@ -47,30 +47,37 @@ function cellStepLabel(column: CompareColumn, media: RunMedia | null): string {
   return column.kind === 'latest' && media ? textTemplates.mediaStepLabel(media.step) : columnLabel(column);
 }
 
+const mediaKindIcons: Record<Exclude<RunMedia['kind'], 'image'>, LucideIcon> = {
+  audio: AudioLines,
+  video: Film,
+  table: Table2,
+};
+
+/**
+ * セルの中身。画像は縮小版、ほかは種類のアイコンと名前（音声は長さも）を出し、セルを開く前に
+ * 何が入っているかが読めるようにする。
+ */
 function CellSummary({ projectId, media }: { projectId: string; media: RunMedia | null }) {
   useLocale();
   if (!media) return <span className="muted">{text.mediaCompareMissing}</span>;
-  switch (media.kind) {
-    case 'image':
-      return (
-        <img
-          src={trackingApi.artifactUrl(projectId, media.thumbnailArtifactId ?? media.artifactId)}
-          alt=""
-          loading="lazy"
-        />
-      );
-    case 'audio':
-      return (
-        <span className="media-compare-audio">
-          <AudioLines size={14} aria-hidden="true" />
-          {media.mediaInfo && <span className="mono">{formatAudioTime(media.mediaInfo.durationSeconds)}</span>}
-        </span>
-      );
-    case 'video':
-      return <Film size={14} aria-hidden="true" />;
-    case 'table':
-      return <Table2 size={14} aria-hidden="true" />;
-  }
+  if (media.kind === 'image')
+    return (
+      <img
+        src={trackingApi.artifactUrl(projectId, media.thumbnailArtifactId ?? media.artifactId)}
+        alt=""
+        loading="lazy"
+      />
+    );
+  const Icon = mediaKindIcons[media.kind];
+  return (
+    <span className="media-compare-summary">
+      <Icon size={18} aria-hidden="true" />
+      <span>{mediaKindLabels[media.kind]}</span>
+      {media.kind === 'audio' && media.mediaInfo && (
+        <span className="mono">{formatAudioTime(media.mediaInfo.durationSeconds)}</span>
+      )}
+    </span>
+  );
 }
 
 /**

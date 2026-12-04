@@ -112,12 +112,21 @@
 .media-step-coverage {
   font-size: var(--font-size-xs);
 }
+/* Run × stepの表を中身の幅にする。100%に広げると、余った幅がRun名の列に回ってセルが右端へ
+   追いやられる。下に開くメディアの表（MediaTableView）は幅いっぱいのまま。 */
+.media-compare-grid > .table-scroll > table {
+  width: auto;
+}
 .media-compare-grid table td {
   padding: 4px;
 }
-/* 見出しのセルは既定で下に揃うので、Runの名前が1つ下の行の隣に見えてしまう。 */
-.media-compare-grid tbody th {
+/* 見出しのセルは既定で下に揃うので、Runの名前が1つ下の行の隣に見えてしまう。長い名前は折り返す。 */
+.media-compare-grid > .table-scroll tbody th {
   vertical-align: middle;
+  white-space: normal;
+  min-width: 10em;
+  max-width: 22em;
+  overflow-wrap: anywhere;
 }
 .media-compare-cell {
   display: grid;
@@ -150,10 +159,12 @@
 .media-compare-cell:focus-visible {
   outline: 2px solid var(--accent-strong);
 }
-.media-compare-audio {
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
+/* 画像でないセルの、種類のアイコン・名前・長さ。セルの幅に収まるよう縦に積む。 */
+.media-compare-summary {
+  display: grid;
+  justify-items: center;
+  gap: 2px;
+  font-size: var(--font-size-xs);
 }
 .media-compare-detail {
   margin-top: 16px;
