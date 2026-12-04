@@ -180,12 +180,16 @@ try {
     const membersSection = settingsSection('Members');
     await membersSection.getByText('最後のAdminなので変更・削除できません。', { exact: false }).waitFor();
     const selfRow = membersSection.getByRole('row', { name: /UI検証担当/ });
-    assert.equal(await selfRow.getByRole('button', { name: '変更', exact: true }).isDisabled(), true);
-    assert.equal(await selfRow.getByRole('button', { name: '外す', exact: true }).isDisabled(), true);
+    // 行ごとに同じ［変更］［外す］は、読み上げでは対象の名前で区別する。
+    assert.equal(await selfRow.getByRole('button', { name: 'メンバー「UI検証担当」を変更', exact: true }).isDisabled(), true);
+    assert.equal(await selfRow.getByRole('button', { name: 'メンバー「UI検証担当」を外す', exact: true }).isDisabled(), true);
     const colleagueRow = membersSection.getByRole('row', { name: /研究者B/ });
-    assert.equal(await colleagueRow.getByRole('button', { name: '外す', exact: true }).isDisabled(), false);
+    assert.equal(await colleagueRow.getByRole('button', { name: 'メンバー「研究者B」を外す', exact: true }).isDisabled(), false);
     const groupsSection = settingsSection('Authentik group');
     await groupsSection.getByText('まだ誰もログインしていません', { exact: true }).waitFor();
+    await groupsSection
+      .getByRole('button', { name: `group「${EMPTY_ADMIN_GROUP}」を外す`, exact: true })
+      .waitFor();
     await membersSection.scrollIntoViewIfNeeded();
     await screenshot('01-members-last-admin-and-empty-group', { fullPage: true });
 
