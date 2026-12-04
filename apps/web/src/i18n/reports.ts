@@ -73,7 +73,7 @@ export const reportsText = localized({
   reportRunSetSweep: 'Sweep',
   reportRunSetSavedViewHint: 'プロジェクトに公開した保存ビューだけを選べます。',
   reportRunSetSavedViewNone: '公開された保存ビューがありません',
-  reportRunSetSearchHint: "MLflowの検索式で書きます。例: metrics.loss < 0.1 AND params.lr = '0.01'",
+  reportRunSetSearchHint: "検索式で書きます。例: metrics.loss < 0.1 AND params.lr = '0.01'",
   reportRunSetSweepNone: 'Sweepがありません',
   reportRunSearchName: 'Run名で絞り込む',
   reportRunNone: '一致するRunがありません',

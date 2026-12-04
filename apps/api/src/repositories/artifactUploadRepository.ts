@@ -2,15 +2,8 @@ import type { ArtifactUpload, ArtifactUploadPart } from '@mmt/contracts';
 import { first, rows, type Connection } from '../db/database.js';
 import { notFound } from '../domain/errors.js';
 
-/**
- * 保存したままのセッション。クライアントには見せない保存先側の参照と作成者も含む。expectedSizeと
- * partSizeがnullになるのは、MLflowのセッション（ownerKindあり）をクライアントがまだ完了して
- * いない間だけ。ネイティブのセッションには必ずある。
- */
+/** 保存したままのセッション。クライアントには見せない保存先側の参照と作成者も含む。 */
 export interface ArtifactUploadRecord extends ArtifactUpload {
-  /** MLflowのmultipartのセッションで設定する。完了時に対応付けるArtifactのパスの持ち主。 */
-  ownerKind: 'run' | 'model' | null;
-  ownerId: string | null;
   storageKey: string;
   backendUploadId: string;
   createdByUserId: string;
@@ -23,8 +16,7 @@ export interface ArtifactUploadRecord extends ArtifactUpload {
 export const artifactUploadColumns = `id,project_id,run_id,path,backend,storage_key,mime_type,
   expected_size::float8 AS expected_size,expected_sha256,part_size::float8 AS part_size,part_count,
   status,backend_upload_id,created_by_user_id,created_by_token_id,created_by_job_token_id,artifact_id,
-  error,owner_kind,owner_id,
-  finalizer_attempts,expires_at,created_at,updated_at`;
+  error,finalizer_attempts,expires_at,created_at,updated_at`;
 
 /** artifact_uploadsからのSELECTに足す列。セッションの一覧に出す、これまでに保存したバイト数。 */
 export const receivedBytesColumn = `(SELECT coalesce(sum(part.size),0)::float8

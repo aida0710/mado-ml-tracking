@@ -124,7 +124,7 @@ export async function markProjectPurged(
 }
 
 // メンバーは直接の付与とグループの割り当て（project_membership_roles）で、公開による閲覧は
-// 含めない。MLflowから削除したRunは数えない。
+// 含めない。削除した（lifecycle_stageがdeletedの）Runは数えない。
 const adminProjectSelect = `SELECT ${PROJECT_COLUMNS},p.archived_at,
   (SELECT count(*)::int FROM project_membership_roles m WHERE m.project_id=p.id) AS member_count,
   ARRAY(SELECT u.display_name FROM project_membership_roles m JOIN users u ON u.id=m.user_id

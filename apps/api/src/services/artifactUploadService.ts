@@ -1,4 +1,4 @@
-import { createHash, randomBytes, randomUUID, timingSafeEqual } from 'node:crypto';
+import { randomUUID } from 'node:crypto';
 import type { Readable } from 'node:stream';
 import type {
   ArtifactBackend,
@@ -21,7 +21,7 @@ import {
 import type { Principal } from '../auth/principal.js';
 import { first, rows, transaction, type Connection, type Database } from '../db/database.js';
 import { resolveArtifactMimeType } from '../domain/artifactMimeType.js';
-import { DomainError, notFound } from '../domain/errors.js';
+import { DomainError } from '../domain/errors.js';
 import {
   artifactUploadColumns,
   expectedPartBytes,
@@ -44,23 +44,16 @@ export const DEFAULT_UPLOAD_PART_BYTES = 16 * 1024 * 1024;
 export const UPLOAD_SESSION_LIFETIME_MS = 7 * 24 * 60 * 60 * 1000;
 
 const PERMISSION = { role: 'editor', scope: 'artifacts:write' } as const;
-// 256ビット。セッションが生きている間、このtokenだけでpartのリクエストを認可するため。
-const PART_TOKEN_BYTES = 32;
 
-/** nativeのセッションはartifact-uploadsのAPIの、MLflowのセッションはmpuのエンドポイントのもの。 */
-type UploadProtocol = 'native' | 'mlflow';
-
-/** セッションを開くときに書く列。MLflowのセッションでは大きさは不明のまま。 */
+/** セッションを開くときに書く列。 */
 interface SessionFields {
   path: string;
   runId: string | null;
   mimeType: string;
-  expectedSize: number | null;
+  expectedSize: number;
   expectedSha256: string | null;
-  partSize: number | null;
+  partSize: number;
   partCount: number;
-  owner: { kind: 'run' | 'model'; id: string } | null;
-  partTokenHash: string | null;
 }
 
 export class ArtifactUploadService {
@@ -104,50 +97,8 @@ export class ArtifactUploadService {
       expectedSha256: input.expectedSha256 ?? null,
       partSize,
       partCount,
-      owner: null,
-      partTokenHash: null,
     });
     return publicArtifactUpload(upload);
-  }
-
-  /**
-   * Artifactのパスの持ち主（owner）のために、MLflowのmultipartセッションを開く。ownerの認可は
-   * 呼び出し側で済んでいる。返すpartのtokenは一度だけ示し、このセッションのpartのリクエストを
-   * 認可する。
-   */
-  async createOwned(
-    principal: Principal,
-    projectId: string,
-    input: {
-      path: string;
-      runId: string | null;
-      partCount: number;
-      owner: { kind: 'run' | 'model'; id: string };
-    },
-  ): Promise<{ upload: ArtifactUploadRecord; partToken: string }> {
-    await requireProject(this.database, principal, { projectId, ...PERMISSION });
-    assertArtifactPath(input.path);
-    if (input.partCount < 1 || input.partCount > MULTIPART_MAX_PART_COUNT)
-      throw new DomainError({
-        status: 422,
-        code: 'too_many_parts',
-        message: `the number of parts must be 1 to ${MULTIPART_MAX_PART_COUNT}`,
-        details: { limit: MULTIPART_MAX_PART_COUNT },
-      });
-    if (input.runId) await assertRunAcceptsArtifacts(this.database, projectId, input.runId);
-    const partToken = randomBytes(PART_TOKEN_BYTES).toString('base64url');
-    const upload = await this.openSession(principal, projectId, {
-      path: input.path,
-      runId: input.runId,
-      mimeType: resolveArtifactMimeType({ path: input.path }),
-      expectedSize: null,
-      expectedSha256: null,
-      partSize: null,
-      partCount: input.partCount,
-      owner: input.owner,
-      partTokenHash: hashPartToken(partToken),
-    });
-    return { upload, partToken };
   }
 
   private async openSession(
@@ -170,9 +121,8 @@ export class ArtifactUploadService {
         this.database,
         `INSERT INTO artifact_uploads(id,project_id,run_id,path,backend,storage_key,mime_type,
           expected_size,expected_sha256,part_size,part_count,backend_upload_id,created_by_user_id,
-          created_by_token_id,created_by_job_token_id,owner_kind,owner_id,part_token_hash,expires_at)
-        VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18,
-          now()+make_interval(secs=>$19))
+          created_by_token_id,created_by_job_token_id,expires_at)
+        VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,now()+make_interval(secs=>$16))
         RETURNING ${artifactUploadColumns}`,
         [
           id,
@@ -190,9 +140,6 @@ export class ArtifactUploadService {
           principal.user.id,
           credential.apiTokenId,
           credential.jobTokenId,
-          fields.owner?.kind ?? null,
-          fields.owner?.id ?? null,
-          fields.partTokenHash,
           UPLOAD_SESSION_LIFETIME_MS / 1000,
         ],
       ))!;
@@ -214,7 +161,7 @@ export class ArtifactUploadService {
       this.database,
       `SELECT ${artifactUploadColumns},${receivedBytesColumn} FROM artifact_uploads
       WHERE project_id=$1 AND created_by_user_id=$2 AND created_by_token_id IS NOT DISTINCT FROM $3
-      AND created_by_job_token_id IS NOT DISTINCT FROM $4 AND owner_kind IS NULL
+      AND created_by_job_token_id IS NOT DISTINCT FROM $4
       AND ($5::text IS NULL OR status=$5) ORDER BY created_at DESC,id DESC`,
       [
         projectId,
@@ -235,11 +182,7 @@ export class ArtifactUploadService {
     projectId: string,
     uploadId: string,
   ): Promise<ArtifactUploadDetail> {
-    const upload = await loadOwnUpload(this.database, principal, {
-      projectId,
-      id: uploadId,
-      protocol: 'native',
-    });
+    const upload = await loadOwnUpload(this.database, principal, { projectId, id: uploadId });
     const parts = await listArtifactUploadParts(this.database, upload.id);
     return {
       ...publicArtifactUpload(upload),
@@ -263,7 +206,6 @@ export class ArtifactUploadService {
     const upload = await loadOwnUpload(this.database, principal, {
       projectId,
       id: part.uploadId,
-      protocol: 'native',
     });
     assertAcceptsParts(upload);
     assertPartNumber(upload, part.partNumber);
@@ -275,55 +217,6 @@ export class ArtifactUploadService {
         message: `Content-Length of part ${part.partNumber} must be ${size} bytes`,
         details: { partNumber: part.partNumber, expectedBytes: size },
       });
-    return this.storePart(upload, { ...part, size });
-  }
-
-  /**
-   * MLflowのセッションのpartを1つ保存する。認可はpartのtokenだけで行う。partの大きさは前もって
-   * 分からないので、保存先の制限だけがかかる。最後以外のpartはS3の最小値以上が要る。
-   */
-  async putPartWithToken(
-    projectId: string,
-    part: {
-      uploadId: string;
-      partNumber: number;
-      partToken: string | undefined;
-      declaredBytes?: number;
-      body: Readable;
-    },
-  ): Promise<ArtifactUploadPart> {
-    const upload = await findTokenUpload(this.database, {
-      projectId,
-      id: part.uploadId,
-      partToken: part.partToken,
-    });
-    assertAcceptsParts(upload);
-    assertPartNumber(upload, part.partNumber);
-    const size = part.declaredBytes;
-    if (size === undefined)
-      throw new DomainError({
-        status: 422,
-        code: 'part_size_mismatch',
-        message: 'a part requires Content-Length',
-      });
-    if (size > MULTIPART_MAX_PART_BYTES)
-      throw new DomainError({
-        status: 422,
-        code: 'invalid_part_size',
-        message: `a part must be ${MULTIPART_MAX_PART_BYTES} bytes or less`,
-        details: { maxBytes: MULTIPART_MAX_PART_BYTES },
-      });
-    const isFinalPart = part.partNumber === upload.partCount;
-    if (!isFinalPart && size < MULTIPART_MIN_PART_BYTES)
-      throw new DomainError({
-        status: 422,
-        code: 'part_too_small',
-        message: `parts other than the last must be ${MULTIPART_MIN_PART_BYTES} bytes or more`,
-        details: { minBytes: MULTIPART_MIN_PART_BYTES },
-      });
-    // 最後以外のpartはどれもクライアントのchunkの大きさなので、これは合計の下限になる。
-    if (!isFinalPart && size * (upload.partCount - 1) > this.limits.maxBytes)
-      throw artifactTooLargeError(this.limits.maxBytes);
     return this.storePart(upload, { ...part, size });
   }
 
@@ -381,7 +274,6 @@ export class ArtifactUploadService {
         projectId,
         id: uploadId,
         lock: true,
-        protocol: 'native',
       });
       // 再試行されたcomplete（応答が失われたあとなど）には、今の状態を返す。
       if (upload.status === 'verifying' || upload.status === 'completed')
@@ -412,90 +304,13 @@ export class ArtifactUploadService {
     });
   }
 
-  /**
-   * すべて受け取ったMLflowのセッションをverifyingにし、ここで初めて分かる大きさを記録する。
-   * `authorize`は同じトランザクションの中で動くので、Artifactの持ち主はロックの下で確かめる。
-   */
-  async completeOwned(
-    principal: Principal,
-    projectId: string,
-    input: {
-      uploadId: string;
-      /** クライアントが報告するpart。報告されたSHA-256は保存したpartと一致しなければならない。 */
-      parts: { partNumber: number; sha256: string | null }[];
-      authorize: (connection: Connection, upload: ArtifactUploadRecord) => Promise<void>;
-    },
-  ): Promise<ArtifactUploadRecord> {
-    return transaction(this.database, async (connection) => {
+  async abort(principal: Principal, projectId: string, uploadId: string): Promise<ArtifactUpload> {
+    const aborted = await transaction(this.database, async (connection) => {
       const upload = await loadOwnUpload(connection, principal, {
         projectId,
-        id: input.uploadId,
+        id: uploadId,
         lock: true,
-        protocol: 'mlflow',
       });
-      // 再試行されたcomplete（応答が失われたあとなど）には、今の状態を返す。
-      if (upload.status === 'verifying' || upload.status === 'completed') return upload;
-      assertAcceptsParts(upload);
-      if (upload.runId) await assertRunAcceptsArtifacts(connection, projectId, upload.runId);
-      await input.authorize(connection, upload);
-      const received = await listArtifactUploadParts(connection, upload.id);
-      const missing = upload.partCount - received.length;
-      if (missing > 0)
-        throw new DomainError({
-          status: 409,
-          code: 'upload_incomplete',
-          message: `${missing} parts have not been received`,
-          details: { missingParts: missing },
-        });
-      assertReportedParts(received, input.parts);
-      const totalBytes = received.reduce((total, part) => total + part.size, 0);
-      if (totalBytes > this.limits.maxBytes) throw artifactTooLargeError(this.limits.maxBytes);
-      return (await first<ArtifactUploadRecord>(
-        connection,
-        `UPDATE artifact_uploads SET status='verifying',expected_size=$2,part_size=$3,updated_at=now()
-        WHERE id=$1 RETURNING ${artifactUploadColumns}`,
-        [upload.id, totalBytes, received[0]!.size],
-      ))!;
-    });
-  }
-
-  async abort(principal: Principal, projectId: string, uploadId: string): Promise<ArtifactUpload> {
-    return this.abortSession(
-      (connection) =>
-        loadOwnUpload(connection, principal, {
-          projectId,
-          id: uploadId,
-          lock: true,
-          protocol: 'native',
-        }),
-      projectId,
-    );
-  }
-
-  /** MLflowのセッションを中止する。中止できるのは、作った本人が同じ認証情報を使うときだけ。 */
-  async abortOwned(
-    principal: Principal,
-    projectId: string,
-    uploadId: string,
-  ): Promise<ArtifactUpload> {
-    return this.abortSession(
-      (connection) =>
-        loadOwnUpload(connection, principal, {
-          projectId,
-          id: uploadId,
-          lock: true,
-          protocol: 'mlflow',
-        }),
-      projectId,
-    );
-  }
-
-  private async abortSession(
-    loadLocked: (connection: Connection) => Promise<ArtifactUploadRecord>,
-    projectId: string,
-  ): Promise<ArtifactUpload> {
-    const aborted = await transaction(this.database, async (connection) => {
-      const upload = await loadLocked(connection);
       if (upload.status === 'aborted' || upload.status === 'expired') return upload;
       if (upload.status !== 'open') throw uploadNotOpenError();
       return (await first<ArtifactUploadRecord>(
@@ -549,12 +364,10 @@ function uploadCredential(principal: Principal): {
 async function loadOwnUpload(
   connection: Connection,
   principal: Principal,
-  reference: { projectId: string; id: string; lock?: boolean; protocol: UploadProtocol },
+  reference: { projectId: string; id: string; lock?: boolean },
 ): Promise<ArtifactUploadRecord> {
   await requireProject(connection, principal, { projectId: reference.projectId, ...PERMISSION });
   const upload = await findArtifactUpload(connection, reference);
-  // セッションは開いたAPIから完了させる。もう一方のAPIからは見えない。
-  if ((upload.ownerKind !== null) !== (reference.protocol === 'mlflow')) notFound('upload session');
   const credential = uploadCredential(principal);
   if (
     upload.createdByUserId !== principal.user.id ||
@@ -569,39 +382,6 @@ async function loadOwnUpload(
   return upload;
 }
 
-function hashPartToken(partToken: string): string {
-  return createHash('sha256').update(partToken).digest('hex');
-}
-
-/** partのtokenが一致するMLflowのセッション。partのリクエストの認証情報はこのtokenだけ。 */
-async function findTokenUpload(
-  connection: Connection,
-  reference: { projectId: string; id: string; partToken: string | undefined },
-): Promise<ArtifactUploadRecord> {
-  if (!reference.partToken)
-    throw new DomainError({
-      status: 401,
-      code: 'upload_token_required',
-      message: 'an upload token is required',
-    });
-  const upload = await first<ArtifactUploadRecord & { partTokenHash: string | null }>(
-    connection,
-    `SELECT ${artifactUploadColumns},part_token_hash FROM artifact_uploads
-    WHERE project_id=$1 AND id=$2`,
-    [reference.projectId, reference.id],
-  );
-  if (!upload) notFound('upload session');
-  const presented = Buffer.from(hashPartToken(reference.partToken), 'hex');
-  const stored = Buffer.from(upload.partTokenHash ?? '', 'hex');
-  if (stored.length !== presented.length || !timingSafeEqual(stored, presented))
-    throw new DomainError({
-      status: 403,
-      code: 'upload_forbidden',
-      message: 'the upload token is not for this upload session',
-    });
-  return upload;
-}
-
 function assertPartNumber(upload: ArtifactUploadRecord, partNumber: number): void {
   if (partNumber > upload.partCount)
     throw new DomainError({
@@ -610,38 +390,6 @@ function assertPartNumber(upload: ArtifactUploadRecord, partNumber: number): voi
       message: `part numbers are 1 to ${upload.partCount}`,
       details: { partCount: upload.partCount },
     });
-}
-
-/** ダイジェストが違う報告されたpartは、クライアントが送ったあとに置き換えられている。 */
-function assertReportedParts(
-  received: { partNumber: number; sha256: string }[],
-  reported: { partNumber: number; sha256: string | null }[],
-): void {
-  const stored = new Map(received.map((part) => [part.partNumber, part.sha256]));
-  const reportedNumbers = new Set(reported.map((part) => part.partNumber));
-  if (reportedNumbers.size !== reported.length || reportedNumbers.size !== stored.size)
-    throw new DomainError({
-      status: 422,
-      code: 'invalid_parts',
-      message: 'list every part exactly once in parts',
-    });
-  for (const part of reported) {
-    const sha256 = stored.get(part.partNumber);
-    if (sha256 === undefined)
-      throw new DomainError({
-        status: 422,
-        code: 'invalid_parts',
-        message: `part ${part.partNumber} has not been received`,
-        details: { partNumber: part.partNumber },
-      });
-    if (part.sha256 !== null && part.sha256 !== sha256)
-      throw new DomainError({
-        status: 409,
-        code: 'part_replaced',
-        message: `part ${part.partNumber} was replaced after it was sent`,
-        details: { partNumber: part.partNumber },
-      });
-  }
 }
 
 function uploadNotOpenError(): DomainError {

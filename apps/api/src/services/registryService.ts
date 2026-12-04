@@ -13,7 +13,6 @@ import type { PoolClient } from 'pg';
 import { first, rows, transaction, type Database, type Connection } from '../db/database.js';
 import type {
   CodeVersionCreate,
-  DatasetVersionCreate,
   ModelVersionCreate,
 } from '../domain/validation.js';
 import type { DatasetVersionRequest } from '../domain/datasetContentValidation.js';
@@ -200,7 +199,7 @@ export class RegistryService {
     );
   }
 
-  // MLflow、Runの完了、workerからの登録が使う内部の入口。
+  // Runの完了とworkerからの登録が使う内部の入口。
   registerModelVersion(
     connection: PoolClient,
     registration: ModelVersionRegistration,
@@ -534,30 +533,6 @@ export class RegistryService {
         digest: input.digest,
         sourceRunId: input.sourceRunId ?? resolved.sourceRunId,
       });
-    });
-  }
-
-  /**
-   * 参照のバージョンを作る。principalの権限を自分で確かめた呼び出し元（MLflowのlog_inputs）が
-   * 使う。
-   */
-  insertDatasetVersion(
-    connection: Connection,
-    projectId: string,
-    registration: { datasetId: string; input: DatasetVersionCreate },
-  ): Promise<DatasetVersion> {
-    const { input } = registration;
-    return registerDatasetVersion(connection, {
-      projectId,
-      datasetId: registration.datasetId,
-      version: input.version,
-      uri: input.uri,
-      digest: input.digest,
-      schema: input.schema,
-      metadata: input.metadata,
-      sourceRunId: input.sourceRunId,
-      parentDatasetVersionIds: input.parentDatasetVersionIds,
-      actor: { type: 'callerAuthorized' },
     });
   }
 

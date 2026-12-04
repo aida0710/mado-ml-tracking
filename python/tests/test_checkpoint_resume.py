@@ -170,16 +170,14 @@ def test_archive_with_a_symlink_member_is_rejected(tmp_path):
         verify_checkpoint_archive(path, manifest_of({"model.json": b""}))
 
 
-def checkpoint_payload(
-    job_payload: dict, *, source: str, artifacts: list[dict], files: dict[str, bytes]
-) -> dict:
+def checkpoint_payload(job_payload: dict, *, artifacts: list[dict], files: dict[str, bytes]) -> dict:
     checkpoint_id = str(uuid4())
     job_payload["run"]["resumeCheckpointId"] = checkpoint_id
     job_payload["resumeCheckpoint"] = {
         "id": checkpoint_id,
         "runId": str(uuid4()),
         "step": 20,
-        "source": source,
+        "source": "native",
         "artifacts": artifacts,
         "manifest": {"files": manifest_of(files), "includesOptimizer": True, "framework": "torch"},
         "metadata": {"epoch": 2},
@@ -195,7 +193,7 @@ def native_checkpoint_payload(job_payload: dict, archive: bytes) -> tuple[dict, 
         "sha256": sha256(archive),
         "size": len(archive),
     }
-    payload = checkpoint_payload(job_payload, source="native", artifacts=[artifact], files=CHECKPOINT_FILES)
+    payload = checkpoint_payload(job_payload, artifacts=[artifact], files=CHECKPOINT_FILES)
     return payload, artifact
 
 
@@ -264,21 +262,6 @@ def test_worker_extracts_a_native_checkpoint_read_only_and_passes_the_resume_var
     assert "step=20 document=20" in messages
     assert 'model={"weight": 1.5}' in messages and 'optim={"velocity": 0.25}' in messages
     assert "read-only" in messages and "writable" not in messages
-
-
-def test_worker_assembles_an_mlflow_checkpoint_from_its_verified_files(job_payload, worker_settings):
-    contents, artifacts = {}, []
-    for name, content in CHECKPOINT_FILES.items():
-        artifact_id = str(uuid4())
-        contents[artifact_id] = content
-        artifacts.append({"id": artifact_id, "path": name, "sha256": sha256(content), "size": len(content)})
-    payload = checkpoint_payload(job_payload, source="mlflow", artifacts=artifacts, files=CHECKPOINT_FILES)
-    payload["codeVersion"]["source"]["files"]["main.py"] = RESUME_PROBE
-    server = CheckpointWorkerServer(payload, contents)
-    run_worker_job(server, payload, worker_settings)
-    assert server.completions[-1]["status"] == "finished", server.completions
-    assert sorted(server.downloads) == sorted(contents)
-    assert 'optim={"velocity": 0.25}' in job_messages(server)
 
 
 def test_a_broken_checkpoint_checksum_fails_the_job_without_starting_the_entrypoint(

@@ -504,7 +504,7 @@ describe.skipIf(!testDatabaseUrl)('再開可能なupload session（独立Postgre
     });
   });
 
-  it('Runをsoft-deleteした後のcompleteは409で、検証中に削除されたらfailedにしてblobを消す', async () => {
+  it('削除済み（lifecycleStageがdeleted）のRunへのcompleteは409で、検証中に削除されたらfailedにしてblobを消す', async () => {
     const fixture = await fixtureWithRun();
     const editor = { cookie: fixture.editor.cookie };
     const beforeDelete = await entity<ArtifactUpload>(await createUpload(fixture, editor));
@@ -514,14 +514,10 @@ describe.skipIf(!testDatabaseUrl)('再開可能なupload session（独立Postgre
       await createUpload(fixture, editor, { path: 'audio/other.wav' }),
     );
     await uploadAllParts(fixture, editor, afterDelete);
-    await entity(
-      await request(
-        harness.app,
-        `/api/mlflow/projects/${fixture.project.id}/api/2.0/mlflow/runs/delete`,
-        { method: 'POST', ...editor, body: { run_id: fixture.run.id } },
-      ),
-      200,
-    );
+    // 消したMLflow互換APIで削除したRun。
+    await harness.database.query("UPDATE runs SET lifecycle_stage='deleted' WHERE id=$1", [
+      fixture.run.id,
+    ]);
 
     expect(
       await entity(await uploadAction(fixture, editor, afterDelete, 'complete'), 409),

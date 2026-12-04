@@ -1,6 +1,6 @@
 /**
- * aliasの変更の出どころ。version_deletedとmodel_deletedは、対象のModelVersionか登録モデルが
- * MLflowで削除されたために、サーバーが行う取り外し。
+ * aliasの変更の出どころ。mlflow・version_deleted・model_deletedは、消したMLflow互換APIの時期の
+ * 履歴にだけ現れる（version_deletedとmodel_deletedは、対象をMLflowで削除したための取り外し）。
  */
 export type ModelAliasEventSource =
   'web' | 'api' | 'mlflow' | 'promotion_policy' | 'version_deleted' | 'model_deleted';
@@ -50,8 +50,7 @@ export type ModelAliasProtectionRole = 'editor' | 'admin';
 /**
  * aliasの手動の変更を制限する。modelIdがnullなら、Projectのすべての登録モデルでそのaliasを
  * 保護する。Project全体と登録モデルの保護の両方が一致したときは、項目ごとに厳しい方を
- * 適用する。MLflow互換のAPIからの変更は、理由も昇格の判定も渡せないので常に拒む
- * （PERMISSION_DENIED）。
+ * 適用する。
  */
 export interface ModelAliasProtection {
   id: string;

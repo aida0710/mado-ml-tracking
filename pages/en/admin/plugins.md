@@ -50,7 +50,7 @@ On a connected site, you can choose a storage connection when registering an `s3
 
 You can choose the storage connections allowed for the access token. After adding a storage connection in mado S3 Data Catalog, allow it for the token and press [Check connection].
 
-A storage connection only decides where the link goes. Which S3 a compute target reads is still decided by the environment variables on the target. `file://` and `https://` URIs, versions created from a folder, and versions created by job outputs or MLflow have no storage connection.
+A storage connection only decides where the link goes. Which S3 a compute target reads is still decided by the environment variables on the target. `file://` and `https://` URIs, versions created from a folder, and versions created by job outputs have no storage connection.
 
 ## Set or change a storage connection later
 

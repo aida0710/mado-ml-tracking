@@ -1,18 +1,11 @@
 ---
-title: Native API
-description: Authentication, common shapes, errors, and feature groups of the mado ML Tracking native API, and how to get the OpenAPI document (openapi.json).
+title: API
+description: Authentication, common shapes, errors, and feature groups of the mado ML Tracking API, how to get the OpenAPI document (openapi.json), and the API calls that correspond to MLflow's recording calls.
 ---
 
-# Native API
+# API
 
-mado ML Tracking has two APIs.
-
-| API | Base | Good for |
-| --- | --- | --- |
-| MLflow 3 compatible API | `/api/mlflow/projects/<Project ID>` | Recording from the official MLflow 3 SDK and MLflow-compatible tools ([Recording from MLflow 3](/en/tracking/mlflow)) |
-| Native API | `/api` | The Python SDK (`mado-tracking`), workers, the web UI, and features MLflow lacks (Jobs, automation, promotion policies, the audit log, and more) |
-
-This page describes the native API. From Python, the [Python SDK](/en/tracking/sdk) is usually easier than calling the API directly.
+The mado ML Tracking API is under `/api`. The Python SDK (`mado-tracking`), workers, and the web UI all use it. From Python, the [Python SDK](/en/tracking/sdk) is usually easier than calling the API directly.
 
 ## Authentication
 
@@ -20,6 +13,8 @@ This page describes the native API. From Python, the [Python SDK](/en/tracking/s
 | --- | --- |
 | `Authorization: Bearer <API token>` | SDK, scripts, CI, workers |
 | Session cookie | The browser (web UI). Changing requests are checked for Origin |
+
+Basic authentication is not accepted. A request with `Authorization: Basic ...` returns 401 `basic_auth_unsupported`.
 
 See [API tokens and Service Accounts](/en/admin/tokens) for issuing tokens and scopes. Token requests check both the scopes and the token owner's Project role.
 
@@ -53,13 +48,14 @@ Issuing and revoking API tokens, Service Accounts, the global audit log and user
 Errors have this shape. `error` is a human-readable English message; `code` is for programs. Use `code` in your checks. Values that appear in the message (the missing scope, a parameter name, a limit, and so on) are also set as fields next to `error` and `code`. The screens build their Japanese text from `code` and those fields.
 
 ```json
-{"error": "the API token lacks the scope runs:write required for this operation; issue a new token with the purpose \"Record from SDK or MLflow 3\" from Issue API token in Project settings", "code": "scope_required", "scope": "runs:write", "purpose": "recording"}
+{"error": "the API token lacks the scope runs:write required for this operation; issue a new token with the purpose \"Record from SDK\" (scopes: read, runs:write, registry:write, artifacts:write) from Issue API token in Project settings", "code": "scope_required", "scope": "runs:write", "purpose": "recording"}
 ```
 
 | Status | Common `code` | Meaning |
 | --- | --- | --- |
 | 400 | `invalid_cursor`, `invalid_request` | Invalid search condition or cursor |
 | 401 | `authentication_required`, `invalid_token` | Not signed in; token invalid, revoked, or expired |
+| 401 | `basic_auth_unsupported` | Basic authentication was used. Send `Authorization: Bearer <API token>` instead |
 | 401 | `identity_sync_required` | An SSO user has not signed in from a browser for 7 days ([Authentik (SSO)](/en/admin/sso)) |
 | 403 | `scope_required` | The token lacks a scope (`scope` is the missing scope, `purpose` the purpose to choose when issuing a new token) |
 | 403 | `project_forbidden` | Insufficient Project role, or a Project other than the token's (then `tokenProjectName` names the token's Project) |
@@ -69,11 +65,34 @@ Errors have this shape. `error` is a human-readable English message; `code` is f
 | 403 | `password_change_required` | The first-login password change is not done |
 | 404 | `not_found` | The target does not exist or belongs to another Project |
 | 409 | `conflict` and others | State conflict (removing the last Admin, acting on a finished Job, archiving a Project with active Jobs (`project_has_active_jobs`), deleting a Project that is not archived (`project_not_archived`), deleting a dataset version that is in use (`dataset_version_in_use`), and so on) |
+| 410 | (`error_code` is `ENDPOINT_NOT_FOUND`) | A request to `/api/mlflow/...` ([There is no MLflow-compatible API](#mlflow-api)) |
 | 413 | `artifact_too_large` | The Artifact exceeds the limit (200 GiB by default) |
 | 422 | `invalid_request` and others | Invalid input |
 | 429 | `rate_limited` | Login attempt limit. Wait `Retry-After` seconds |
 | 503 | `oidc_unavailable` | Authentik is unreachable, so the SSO session cannot be checked |
 | 503 | `database_unavailable` | The database is unreachable (`GET /healthz`) |
+
+## There is no MLflow-compatible API {#mlflow-api}
+
+There is no MLflow REST API (`/api/mlflow/...`). MLflow SDKs and tools whose `MLFLOW_TRACKING_URI` points at mado ML Tracking get 410 for every request, with or without a token.
+
+```json
+{"error_code": "ENDPOINT_NOT_FOUND", "message": "the MLflow-compatible API was removed from mado ML Tracking; record with the mado_tracking SDK or the API under /api/projects/<project>/"}
+```
+
+The body has the shape MLflow clients can show in their exception message (`error_code` and `message`), unlike the other errors (`error` and `code`).
+
+Record with the [Python SDK](/en/tracking/sdk) or the API under `/api/projects/<Project ID>/`. These correspond to MLflow's recording calls:
+
+| MLflow | Python SDK | API |
+| --- | --- | --- |
+| `start_run` | `start_run()` | `POST /api/projects/<Project ID>/runs` |
+| `log_param`, `log_params` | `run.log_params()` | `parameters` of `PATCH /api/projects/<Project ID>/runs/<Run ID>` (adds the given keys and replaces those with the same name) |
+| `set_tag`, `set_tags` | `run.set_tags()` | `tags` of the same `PATCH` |
+| `log_metric`, `log_metrics`, `log_batch` | `run.log_metrics()` | `POST /api/projects/<Project ID>/runs/<Run ID>/metrics` |
+| `log_artifact` | `run.log_artifact()` | `PUT /api/projects/<Project ID>/runs/<Run ID>/artifacts`; for large files, [resumable uploads](/en/data/uploads) |
+| `end_run` | Leaving the `with` block, `run.finish()` | `status` of the same `PATCH` |
+| `register_model` | `run.register_output_model()` | `POST /api/projects/<Project ID>/models/<Model ID>/versions` |
 
 ## Feature groups
 
@@ -107,7 +126,7 @@ The OpenAPI document groups the API by tag.
 
 ## OpenAPI (openapi.json)
 
-The authorization, input, output, and error codes of every route are published in OpenAPI 3.1. The MLflow-compatible API is not included (it follows the official MLflow REST API).
+The authorization, input, output, and error codes of every route are published in OpenAPI 3.1.
 
 - From a running server: get `GET /api/openapi.json` from a signed-in browser or with a token that has the `read` scope.
 - From the repository: [docs/openapi.json](https://github.com/aida0710/mado-ml-tracking/blob/main/docs/openapi.json)

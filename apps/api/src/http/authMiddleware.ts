@@ -4,7 +4,6 @@ import type { AuthService } from '../services/authService.js';
 import type { JobTokenService } from '../services/jobTokenService.js';
 import { isJobToken } from '../auth/jobTokens.js';
 import { DomainError } from '../domain/errors.js';
-import { isMlflowRequest } from '../mlflow/errors.js';
 import type { ApiEnvironment } from './request.js';
 import { isAllowedOrigin, type OriginPolicy } from './originPolicy.js';
 
@@ -34,47 +33,23 @@ export function validateOrigin(origin: string | undefined, policy: OriginPolicy)
 const API_TOKEN_FORMAT = /^mado_mtj?_[A-Za-z0-9_-]+$/;
 
 /**
- * AuthorizationヘッダーからAPI tokenを読む。Bearerはどこでも使える。BasicはMLflowのAPIでだけ
- * 受け付ける。MLFLOW_TRACKING_USERNAME/PASSWORDを設定した社内のツールがBasicで送ってくるため。
- * パスワードはAPI tokenでなければならず、ユーザー名は無視する。ローカルアカウントのパスワードは
- * 決して受け付けないので、Basicでパスワードを推測することはできない。
+ * AuthorizationヘッダーからAPI tokenを読む。受け付けるのはBearerだけ。Basicは、ほかの形と
+ * 見分けて、Bearerを使うよう知らせる。
  */
-export function apiTokenFromAuthorization(
-  authorization: string,
-  request: { path: string },
-): string {
+export function apiTokenFromAuthorization(authorization: string): string {
   const bearer = /^Bearer (\S+)$/.exec(authorization);
-  if (bearer) {
-    if (!API_TOKEN_FORMAT.test(bearer[1]!))
-      throw new DomainError({
-        status: 401,
-        code: 'invalid_token',
-        message: 'invalid Authorization header',
-      });
-    return bearer[1]!;
-  }
-  const basic = /^Basic ([A-Za-z0-9+/]+=*)$/i.exec(authorization);
-  if (!basic) throw new DomainError({
+  if (bearer && API_TOKEN_FORMAT.test(bearer[1]!)) return bearer[1]!;
+  if (/^Basic /i.test(authorization))
+    throw new DomainError({
+      status: 401,
+      code: 'basic_auth_unsupported',
+      message: 'Basic authentication is not supported; use a Bearer token',
+    });
+  throw new DomainError({
     status: 401,
     code: 'invalid_token',
     message: 'invalid Authorization header',
   });
-  if (!isMlflowRequest(request.path))
-    throw new DomainError({
-      status: 401,
-      code: 'basic_auth_unsupported',
-      message: 'Basic authentication works only on the MLflow-compatible API; use a Bearer token',
-    });
-  const credentials = Buffer.from(basic[1]!, 'base64').toString('utf8');
-  const separator = credentials.indexOf(':');
-  const password = separator < 0 ? '' : credentials.slice(separator + 1);
-  if (!API_TOKEN_FORMAT.test(password))
-    throw new DomainError({
-      status: 401,
-      code: 'invalid_token',
-      message: 'use an API token as the Basic authentication password',
-    });
-  return password;
 }
 
 // jobTokensが無いとき（APIの一部だけを載せるテストのfixture）は、Job tokenを拒む。
@@ -84,9 +59,7 @@ export function authentication(
 ): MiddlewareHandler<ApiEnvironment> {
   return async (context, next) => {
     const authorization = context.req.header('Authorization');
-    const apiToken = authorization
-      ? apiTokenFromAuthorization(authorization, context.req)
-      : undefined;
+    const apiToken = authorization ? apiTokenFromAuthorization(authorization) : undefined;
     const session = getCookie(context, SESSION_COOKIE);
     const identity =
       apiToken && isJobToken(apiToken)

@@ -250,7 +250,7 @@ import {
  * APIのすべてのネイティブの経路。1経路に1要素。振る舞いの正本はdocs/api-contract.mdで、この
  * カタログは同じ経路を機械で読める形で述べる。カタログとアプリ（またはドキュメント）が食い違うと
  * openapi-coverage.test.tsが失敗する。app.tsに足した経路は、同じ変更でここにも足す。
- * MLflow互換の経路（/api/mlflow/*）は公式のMLflow REST APIに従い、ここには挙げない。
+ * 消したMLflow互換の経路（/api/mlflow/*）は410を返すだけなので、ここには挙げない。
  */
 
 const health = z.strictObject({ status: z.literal('ok') });
@@ -2247,7 +2247,6 @@ export const NATIVE_ROUTES: readonly NativeRoute[] = [
         'output_model_kind',
         'output_model_conflict',
         'output_model_required',
-        'model_deleted',
       ),
     ],
   },
@@ -2478,7 +2477,6 @@ export const NATIVE_ROUTES: readonly NativeRoute[] = [
         'output_model_kind',
         'output_model_conflict',
         'output_model_required',
-        'model_deleted',
       ),
     ],
   },

@@ -10,11 +10,9 @@ import type {
 
 // グラフのリクエストは対話的なので、これより遅い集計はリクエストが大きすぎて応じられないとみなす。
 const SERIES_QUERY_TIMEOUT_MS = 10000;
-// MLflowはNaNと無限大を保存する。PostgreSQLはNaNをNaN自身と等しいとみなすので、NOT INで判定できる。
+// メトリクスにはNaNと無限大も保存する。PostgreSQLはNaNをNaN自身と等しいとみなすので、NOT INで判定できる。
 const finiteValue = (column: string) =>
   `${column} NOT IN ('NaN'::float8,'Infinity'::float8,'-Infinity'::float8)`;
-// Run検索のコンパイラと同じ合わせ方。SDKで記録したparameterを実行時のparameterより優先する。
-const RUN_PARAMETERS_SQL = '(r.parameters||r.recorded_parameters)';
 
 /** バケットに分ける前に、保存したどの点を読むか。 */
 export interface MetricPointSelection {
@@ -141,7 +139,7 @@ export async function readRunGroupValues(
       WHERE r.project_id=$1 AND r.id=ANY($2::uuid[])`,
       parameters,
     );
-  const values = groupBy.kind === 'param' ? RUN_PARAMETERS_SQL : 'r.tags';
+  const values = groupBy.kind === 'param' ? 'r.parameters' : 'r.tags';
   return rows<RunGroupValue>(
     connection,
     `SELECT r.id AS run_id,${values}->>$3::text AS value FROM runs r

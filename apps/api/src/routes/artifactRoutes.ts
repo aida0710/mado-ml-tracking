@@ -12,7 +12,6 @@ import { requestMetadata } from '../http/requestMetadata.js';
 import {
   artifactContentHeaders,
   artifactValidatorHeaders,
-  IMMUTABLE_ARTIFACT_CACHE_CONTROL,
   matchesIfNoneMatch,
   shouldServeRange,
 } from '../http/artifactContentHeaders.js';
@@ -178,10 +177,7 @@ export function artifactRoutes(
       uuidParam(context, 'a'),
     );
     if (matchesIfNoneMatch(context.req.header('If-None-Match'), artifact)) {
-      setResponseHeaders(
-        context,
-        artifactValidatorHeaders(artifact, IMMUTABLE_ARTIFACT_CACHE_CONTROL),
-      );
+      setResponseHeaders(context, artifactValidatorHeaders(artifact));
       return context.body(null, 304);
     }
     const range = shouldServeRange(context.req.header('If-Range'), artifact)
@@ -193,8 +189,6 @@ export function artifactRoutes(
       artifactContentHeaders({
         artifact,
         content,
-        disposition: 'inline-when-safe',
-        cacheControl: IMMUTABLE_ARTIFACT_CACHE_CONTROL,
       }),
     );
     return context.body(Readable.toWeb(content.body) as ReadableStream<Uint8Array>, content.status);

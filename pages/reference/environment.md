@@ -81,9 +81,6 @@ openssl rand -base64 32
 | `MMT_ARTIFACT_DELETE_GRACE_DAYS` | `7` | 削除したArtifactの本体を消すまでの日数。0〜3650 |
 | `MMT_UPLOAD_REQUEST_TIMEOUT_MS` | `0`（無効） | uploadの要求全体の締め切り |
 | `MMT_UPLOAD_IDLE_TIMEOUT_MS` | `120000` | 通信が止まったuploadを切るまでの時間 |
-| `MMT_MLFLOW_MULTIPART_UPLOADS` | `true` | MLflow SDKのmultipart uploadを受け付ける |
-| `MMT_MLFLOW_MULTIPART_DOWNLOADS` | `false` | 変えないでください。`true`にするとMLflow 3.17以降のSDKのdownloadが失敗する |
-| `MMT_UPLOAD_FINALIZE_WAIT_MS` | `100000` | MLflowのmultipart uploadの完了を待つ時間 |
 
 ## 通知
 
@@ -161,7 +158,7 @@ workerはJobの実行コードに次の変数を渡します。実行コード�
 
 | 変数 | 内容 |
 | --- | --- |
-| `MMT_API_URL`、`MMT_API_TOKEN`、`MLFLOW_TRACKING_TOKEN` | 接続先とJob限定token |
+| `MMT_API_URL`、`MMT_API_TOKEN` | 接続先とJob限定token |
 | `MMT_PROJECT_ID`、`MMT_EXPERIMENT_ID`、`MMT_RUN_ID`、`MMT_JOB_ID`、`MMT_JOB_KIND` | 実行するRunのIDと種類 |
 | `MMT_JOB_CONTEXT_FILE` | Job、Run、パラメータ、モデルバージョン、入力データセットなどをまとめたJSON |
 | `MMT_PARAMETERS_FILE`、`MMT_PARAMETERS_JSON` | パラメータ |

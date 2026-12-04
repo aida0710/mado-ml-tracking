@@ -15,7 +15,6 @@ export type DatasetVersionReferenceKind =
   | 'hook'
   | 'jobPartition'
   | 'outputDeclaration'
-  | 'mlflowDataset'
   | 'workflowVersion';
 
 export type DatasetVersionReferenceCounts = Record<DatasetVersionReferenceKind, number>;
@@ -32,7 +31,6 @@ const REFERENCE_LABELS: Record<DatasetVersionReferenceKind, string> = {
   hook: 'hook inputs',
   jobPartition: 'job partition inputs',
   outputDeclaration: 'run output declarations',
-  mlflowDataset: 'MLflow records',
   workflowVersion: 'workflow inputs',
 };
 

@@ -54,12 +54,6 @@ const graph = {
     { id: fixtureId(2), kind: 'modelVersion', label: '学習元モデル v1' },
     { id: model.id, kind: 'modelVersion', label: '音声モデル v2' },
     { id: evaluation.id, kind: 'run', label: evaluation.name, status: 'finished' },
-    {
-      id: fixtureId(3),
-      kind: 'loggedModel',
-      label: '評価用の保存モデル',
-      sourceRunId: evaluation.id,
-    },
     { id: fixtureId(4), kind: 'run', label: '別の前処理', status: 'running' },
     { id: fixtureId(5), kind: 'datasetVersion', label: '別のデータセット v1' },
     { id: fixtureId(6), kind: 'codeVersion', label: '未使用のコード v1' },
@@ -74,7 +68,6 @@ const graph = {
     { source: fixtureId(2), target: model.id, relation: 'parentModel' },
     { source: training.id, target: model.id, relation: 'outputModel' },
     { source: model.id, target: evaluation.id, relation: 'model' },
-    { source: evaluation.id, target: fixtureId(3), relation: 'loggedModel' },
     { source: rawId, target: fixtureId(4), relation: 'input' },
     { source: fixtureId(4), target: fixtureId(5), relation: 'output' },
   ],
@@ -280,7 +273,7 @@ try {
   await page.waitForURL(`${base}${projectPath}/lineage?focus=${model.id}`);
   await page.getByTestId('lineage-focus').waitFor();
   await node(rawId).waitFor();
-  assert.equal(await canvas().locator('.react-flow__node').count(), 9);
+  assert.equal(await canvas().locator('.react-flow__node').count(), 8);
   assert.equal(await node(fixtureId(4)).count(), 0);
   assert.equal(await node(fixtureId(5)).count(), 0);
   assert.equal(await node(fixtureId(6)).count(), 0);

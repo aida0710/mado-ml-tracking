@@ -1,9 +1,6 @@
 import type { JsonValue, RunStatus, SweepObjective } from '@mmt/contracts';
 import { first, rows, type Connection } from '../db/database.js';
 
-// Run検索のコンパイラと同じ合わせ方。SDKで記録したparameterを実行時のparameterより優先する。
-const RUN_PARAMETERS_SQL = '(r.parameters||r.recorded_parameters)';
-
 /** 分析に要るものだけを持つRun1件。executionSnapshotなどほかはDBに残す。 */
 export interface RunAnalysisSource {
   runId: string;
@@ -30,7 +27,7 @@ export async function readRunAnalysisSources(
 ): Promise<RunAnalysisSource[]> {
   return rows<RunAnalysisSource>(
     connection,
-    `SELECT ${selectColumns(RUN_PARAMETERS_SQL)}
+    `SELECT ${selectColumns('r.parameters')}
     FROM runs r LEFT JOIN sweep_trials t ON t.run_id=r.id
     WHERE r.project_id=$1 AND r.id=ANY($2::uuid[])
     ORDER BY r.created_at DESC,r.id DESC`,
@@ -48,7 +45,7 @@ export async function readSweepAnalysisSources(
 ): Promise<RunAnalysisSource[]> {
   return rows<RunAnalysisSource>(
     connection,
-    `SELECT ${selectColumns(`(${RUN_PARAMETERS_SQL}||t.parameters)`)}
+    `SELECT ${selectColumns('(r.parameters||t.parameters)')}
     FROM sweep_trials t JOIN runs r ON r.id=t.run_id
     WHERE t.project_id=$1 AND t.sweep_id=$2 AND r.lifecycle_stage='active'
     ORDER BY t.trial_index

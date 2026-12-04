@@ -1,10 +1,7 @@
 import type { JsonObject } from './index.js';
 
-/**
- * native: SDKが登録した1つのtarのArtifact（log_checkpoint）。manifestにその中身を並べる。
- * mlflow: MLflowがcheckpoints/step-<N>/の下に記録したファイル。1ファイルが1つのArtifact。
- */
-export type RunCheckpointSource = 'native' | 'mlflow';
+/** native: SDKが登録した1つのtarのArtifact（log_checkpoint）。manifestにその中身を並べる。 */
+export type RunCheckpointSource = 'native';
 
 /** checkpointのディレクトリの中のファイル。pathはそのディレクトリからの相対パス。 */
 export interface RunCheckpointFile {
@@ -19,7 +16,7 @@ export interface RunCheckpointManifest {
   framework: string | null;
 }
 
-/** checkpointの保存済みのArtifact。MLflowのcheckpointでは、pathはstep-<N>/からの相対パス。 */
+/** checkpointの保存済みのArtifact。 */
 export interface RunCheckpointArtifact {
   id: string;
   path: string;
@@ -87,5 +84,3 @@ export interface WorkerResumeCheckpoint {
 
 // MMT_CHECKPOINT_KEEP_COUNTの既定値。Runごとに保持するcheckpointの数。
 export const DEFAULT_CHECKPOINT_KEEP_COUNT = 5;
-// この接頭辞（checkpoints/step-<N>/...）の下のMLflowのArtifactは、自動でcheckpointになる。
-export const MLFLOW_CHECKPOINT_PATH_PREFIX = 'checkpoints/step-';

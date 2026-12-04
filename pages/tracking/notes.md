@@ -28,7 +28,7 @@ Runの［詳細］タブには、Runごとの「説明」と「コメント」�
 
 説明の編集にはeditor以上の役割が必要です。WorkerのJobで動いたRunも、終わったあとに説明を書き足せます。説明は実験の結果ではないためです。
 
-説明はMLflowのRunの説明（`mlflow.note.content`のtag）と同じ場所に保存します。MLflowの`set_tag("mlflow.note.content", ...)`で書いた説明もこの画面に表示され、この画面で書いた説明はMLflowからも読めます。ただし、WorkerのJobで動いたRunが終わったあとは、MLflowからのtagの書き込みが拒否されます。その場合は画面で編集してください。
+説明はRunのtag`mlflow.note.content`に保存します。tagの名前は、MLflowのRunの説明のtagと同じです。APIでは`PUT /api/projects/<Project ID>/runs/<Run ID>/note`で書けます。
 
 ## コメントする
 

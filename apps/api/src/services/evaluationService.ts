@@ -6,11 +6,10 @@ import {
 import type { Principal } from '../auth/principal.js';
 import { first, type Connection, type Database } from '../db/database.js';
 import { DomainError, notFound } from '../domain/errors.js';
-import { compareMetrics } from '../domain/evaluationComparison.js';
+import { compareMetrics, evaluatedLatestMetrics } from '../domain/evaluationComparison.js';
 import { referenceDatasetVersionIds } from '../domain/evaluationInputs.js';
 import {
   findLatestEvaluationRun,
-  loadEvaluationMetrics,
   type EvaluationRunRecord,
 } from '../repositories/evaluationRunRepository.js';
 import { assertProjectReferences, assertProjectReference } from '../repositories/registryRepository.js';
@@ -181,13 +180,7 @@ export async function compareToBaselineInternal(
         })
       : undefined;
   const loadMetrics = (run: EvaluationRunRecord | undefined) =>
-    run
-      ? loadEvaluationMetrics(connection, {
-          projectId,
-          run,
-          referenceDatasetVersionIds: references ?? [],
-        })
-      : null;
+    run ? evaluatedLatestMetrics(run) : null;
   return {
     status: comparisonStatus({ baselineVersionId, candidateRun, baselineRun }),
     modelId: request.modelId,
@@ -200,8 +193,8 @@ export async function compareToBaselineInternal(
     codeVersionId: codeVersionId ?? null,
     evaluationRuleId,
     metrics: compareMetrics({
-      candidate: await loadMetrics(candidateRun),
-      baseline: await loadMetrics(baselineRun),
+      candidate: loadMetrics(candidateRun),
+      baseline: loadMetrics(baselineRun),
       metricKeys: request.metrics,
     }),
   };

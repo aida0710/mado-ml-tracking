@@ -43,7 +43,7 @@ describe('メディア表のセル', () => {
     expect(describeTableCell(audio, failed('audio', 'a.wav', 'something_new'))).toMatchObject({ kind: 'error', reason: 'unresolved' });
   });
 
-  it('MLflowの書いたままのセルやmmt-artifactの文字列は推測で解決しない', () => {
+  it('{type, filepath}のままのセルやmmt-artifactの文字列は推測で解決しない', () => {
     expect(describeTableCell(image, { type: 'image', filepath: 'table_images/a.png' })).toEqual({
       kind: 'error',
       reason: 'unresolved',

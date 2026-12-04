@@ -17,23 +17,17 @@ describe.skipIf(!testDatabaseUrl)('Job・GPU予約・worker lease（独立Postgr
     await harness?.close();
   });
 
-  it('MLflowで削除したqueued RunにはJobを作れず、復元すると作成できる', async () => {
+  it('削除済み（lifecycleStageがdeleted）のqueued RunにはJobを作れない', async () => {
     const fixture = await executionFixture(harness);
     const run = await fixture.newRun();
-    const trackingBase = `/api/mlflow/projects/${fixture.project.id}/api/2.0/mlflow/runs`;
-    expect((await request(harness.app, `${trackingBase}/delete`, {
-      method: 'POST', cookie: fixture.editor.cookie, body: { run_id: run.id },
-    })).status).toBe(200);
+    // Runをdeletedにする経路は消したMLflow互換APIだけだったので、その時期に消したRunを直接作る。
+    await harness.database.query("UPDATE runs SET lifecycle_stage='deleted' WHERE id=$1", [run.id]);
     const jobRequest = {
       method: 'POST', cookie: fixture.editor.cookie,
       body: { runId: run.id, targetId: fixture.target.id, gpuIds: ['0'] },
     };
     expect((await request(harness.app, `${fixture.basePath}/jobs`, jobRequest)).status).toBe(409);
     expect((await harness.database.query('SELECT id FROM jobs')).rows).toHaveLength(0);
-    expect((await request(harness.app, `${trackingBase}/restore`, {
-      method: 'POST', cookie: fixture.editor.cookie, body: { run_id: run.id },
-    })).status).toBe(200);
-    expect((await request(harness.app, `${fixture.basePath}/jobs`, jobRequest)).status).toBe(201);
   });
 
   it('同時claimでも同じGPUを予約するJobは一つだけになる', async () => {

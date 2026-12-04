@@ -259,8 +259,9 @@ describe.skipIf(!testDatabaseUrl)('Registryのライフサイクル（独立Post
     });
   });
 
-  it('MLflowで削除したExperimentは取得が404、変更が409', async () => {
+  it('削除済み（lifecycleStageがdeleted）のExperimentは取得が404、変更が409', async () => {
     const fixture = await executionFixture(harness);
+    // 消したMLflow互換APIで削除したExperiment。
     await harness.database.query(
       "UPDATE experiments SET lifecycle_stage='deleted' WHERE id=$1",
       [fixture.experiment.id],

@@ -10,17 +10,14 @@ export type ArtifactReferenceKind =
   | 'preprocessing_report';
 
 /**
- * 参照の種類ごとのSQLの条件。`artifact`という別名を付けたartifactsの行に対して使う。登録した
- * モデルバージョンは、Artifactを直接指すか、変更できないMLflowのmanifestを通して指す。
+ * 参照の種類ごとのSQLの条件。`artifact`という別名を付けたartifactsの行に対して使う。
  * checkpointは、残している間かRunがそこから続いている間はファイルを守る。隠したcheckpoint
  * （retained=false）は守らないので、古いcheckpointのファイルは削除できるようになる。
  */
 function referenceConditions(artifact: string): Record<ArtifactReferenceKind, string> {
   return {
     model_version: `EXISTS(SELECT 1 FROM model_versions version
-      WHERE version.project_id=${artifact}.project_id AND (version.artifact_id=${artifact}.id
-        OR version.metadata #> '{mlflow,artifactManifest}'
-           @> jsonb_build_array(jsonb_build_object('artifactId',${artifact}.id::text))))`,
+      WHERE version.project_id=${artifact}.project_id AND version.artifact_id=${artifact}.id)`,
     code_version: `EXISTS(SELECT 1 FROM code_versions code
       WHERE code.project_id=${artifact}.project_id
         AND (code.source->>'artifactId'=${artifact}.id::text
@@ -62,9 +59,7 @@ export async function listArtifactReferences(
     connection,
     `SELECT a.id AS artifact_id,version.id,version.model_id,model.name AS model_name,version.version
      FROM artifacts a
-     JOIN model_versions version ON version.project_id=a.project_id AND (version.artifact_id=a.id
-       OR version.metadata #> '{mlflow,artifactManifest}'
-          @> jsonb_build_array(jsonb_build_object('artifactId',a.id::text)))
+     JOIN model_versions version ON version.project_id=a.project_id AND version.artifact_id=a.id
      JOIN models model ON model.id=version.model_id
      WHERE a.project_id=$1 AND a.id=ANY($2::uuid[])
      ORDER BY model.name,version.created_at DESC`,

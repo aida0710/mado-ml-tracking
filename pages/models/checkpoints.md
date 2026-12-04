@@ -71,8 +71,6 @@ with start_run(kind="training", parameters={"steps": TOTAL_STEPS}) as run:
 - 再開した後も、メトリクスのstepは続きの値で記録してください。0から数え直さないことで、グラフが1本につながります。
 - シンボリックリンクを含むディレクトリと空のディレクトリは保存できません。同じRunで同じstepを2回保存すると拒否します。
 
-MLflow 3 SDKで`mlflow.log_artifacts("ckpt", "checkpoints/step-100")`のように`checkpoints/step-<整数>/`の下へ保存したファイルも、学習とファインチューニングのRunなら自動でcheckpointになります。
-
 ## 保存したcheckpointを見る
 
 Run詳細の［Checkpoint］タブに、そのRunのcheckpointをstep、ファイル数、optimizerの状態を含むか、frameworkと一緒に表示します。

@@ -70,8 +70,6 @@ with start_run(kind="training", parameters={"steps": TOTAL_STEPS}) as run:
 - Keep logging metrics with continuing step numbers after resuming. Not restarting from 0 keeps the chart as one line.
 - Directories containing symbolic links and empty directories are rejected. Saving the same step twice in a Run is rejected.
 
-Files the MLflow 3 SDK saves under `checkpoints/step-<integer>/`, for example with `mlflow.log_artifacts("ckpt", "checkpoints/step-100")`, also become checkpoints in training and fine-tuning Runs.
-
 ## See saved checkpoints
 
 The **Checkpoint** tab of a Run lists its checkpoints with the step, number of files, whether the optimizer state is included, and the framework.

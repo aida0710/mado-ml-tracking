@@ -27,7 +27,6 @@ A hook starts Jobs with its owner's permissions, and the owner becomes the creat
 | **Checkpoint saved** | A training Run saves a checkpoint with the SDK | That checkpoint (`MMT_INPUT_CHECKPOINT_DIR` in the Job, usually `/mmt/inputs/checkpoint`) |
 | **External webhook** | A POST with a valid signature arrives | The body that was sent |
 
-- Checkpoints placed under MLflow's `checkpoints/step-N/` do not start hooks, because there is no point at which the files are known to be complete. Use the SDK's `run.log_checkpoint()` ([Resume training](/en/models/checkpoints)).
 - A model version registered during training starts the hook when the training Run succeeds. It does not start when the Run fails or is canceled, or when the Run has not ended after 7 days.
 - One event starts a hook only once. Resent webhooks and Runs that are reopened and end again do not add Jobs.
 

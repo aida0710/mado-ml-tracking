@@ -101,11 +101,6 @@ const captures = {
     await open(versionPath);
     await scrollToHeading(label.modelVersionLineage, 8);
   },
-  'guide-mlflow-connection': async () => {
-    await open(`${projectPath}/settings`);
-    await page.getByRole('tab', { name: 'MLflow 3', exact: true }).click();
-    await scrollToHeading(label.recordingConnection, 8);
-  },
   // 実験の記録と分析
   'tracking-runs': () => open(trainingExperiment),
   'tracking-runs-search': () => open(`${projectPath}/experiments?q=${encodeURIComponent('metrics.val_loss < 0.1')}`),
@@ -147,11 +142,6 @@ const captures = {
     open(`${projectPath}/compare?runs=${sweepRuns.map((run) => run.id).join(',')}&tab=analysis`),
   'tracking-sweeps': () => open(`${projectPath}/sweeps`),
   'tracking-sweep-detail': () => open(`${projectPath}/sweeps/${state.sweepId}`),
-  'tracking-mlflow-connection': async () => {
-    await open(`${projectPath}/settings`);
-    await page.getByRole('tab', { name: 'MLflow 3', exact: true }).click();
-    await scrollToHeading(label.recordingConnection, 24);
-  },
   // データと保存先
   'data-artifacts-run': async () => {
     await open(dataRunArtifacts);

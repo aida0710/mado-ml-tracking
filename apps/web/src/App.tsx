@@ -3,8 +3,6 @@ import { Navigate, Route, Routes } from 'react-router-dom';
 import { AuthGate } from './components/AuthGate';
 import { AppShell } from './layout/AppShell';
 import { SettingsShell } from './layout/SettingsShell';
-import { MlflowUiRedirect } from './layout/MlflowUiRedirect';
-import { MLFLOW_UI_ROUTE } from './layout/mlflowUiPaths';
 import {
   DEFAULT_SETTINGS_SECTION,
   PASSWORD_CHANGE_PATH,
@@ -130,7 +128,6 @@ export function App() {
             <Route path="tasks" element={<TasksPage />} />
             <Route path="compute" element={<ComputePage />} />
             <Route path="settings" element={<SettingsPage />} />
-            <Route path={MLFLOW_UI_ROUTE} element={<MlflowUiRedirect />} />
             <Route path="*" element={<Navigate replace to="experiments" />} />
           </Route>
           <Route path="*" element={<Navigate replace to="/" />} />

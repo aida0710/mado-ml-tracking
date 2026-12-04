@@ -122,7 +122,7 @@ compute targetからも`MMT_API_URL`に到達できる必要がある。SSH targ
 
 ## 実行コードにはJob限定tokenを渡す
 
-実行コードの`MMT_API_TOKEN`と`MLFLOW_TRACKING_TOKEN`には、APIがJobごとに発行するJob限定token（`mado_mtj_`で始まる）が入る。worker自身のtokenは実行コードの環境変数に入らない。
+実行コードの`MMT_API_TOKEN`には、APIがJobごとに発行するJob限定token（`mado_mtj_`で始まる）が入る。worker自身のtokenは実行コードの環境変数に入らない。
 
 - 権限はRunの作成者のもの。scopeは`read`・`runs:write`・`artifacts:write`・`registry:write`で、Project権限は作成者の現在のmembershipで決まる（editorが投入したコードはeditorの権限で動く。作成者をProjectから外すと403）。
 - 書けるのは対象Run（metrics・params・tags・logs・入力Dataset・Artifact）、そのRunをsourceとするモデル・データセットのバージョン、そのRunのLogged Model、出力先Modelの作成だけ。同じProjectの別Run、worker API、token発行、Project設定、自動実行rule、Runの説明文とコメントは403。読み出しは同じProject内なら可能（上流RunのArtifact取得など）。
@@ -224,7 +224,7 @@ workerは実行コードを起動する前に、入力DatasetVersionごとに本
 |---|---|---|
 | `contentKind=artifacts` | files API（`GET /projects/:p/datasets/:d/versions/:v/files`）の一覧のArtifact | 一覧からmanifest digestを計算し直してバージョンの`digest`と一致させ、各ファイルのsha256・sizeを照合する |
 | `reference`の`file://` | target上の既存path。copyしない | 存在と読み取り権限だけ確かめる |
-| `reference`の`https://` | 認証無しのGET。redirectは追わない。保存名はURLの最後のpath区間 | `digest`が`sha256:<64桁hex>`か`<64桁hex>`（小文字）ならsha256を照合する。ネイティブAPIで登録した参照のバージョンは必ずこのどちらかの形（APIがほかの形を422 `dataset_digest_invalid`で断る）。MLflowの`log_inputs`と外部参照（`externalRef`）付きの登録は元のシステムの値のままなので、ほかの形なら照合しない |
+| `reference`の`https://` | 認証無しのGET。redirectは追わない。保存名はURLの最後のpath区間 | `digest`が`sha256:<64桁hex>`か`<64桁hex>`（小文字）ならsha256を照合する。ネイティブAPIで登録した参照のバージョンは必ずこのどちらかの形（APIがほかの形を422 `dataset_digest_invalid`で断る）。外部参照（`externalRef`）付きの登録は元のシステムの値のままなので、ほかの形なら照合しない |
 | `reference`の`s3://bucket/key` | target上の`AWS_ACCESS_KEY_ID`・`AWS_SECRET_ACCESS_KEY`・`AWS_SESSION_TOKEN`・`AWS_REGION`（無ければ`us-east-1`）・`AWS_ENDPOINT_URL_S3`/`AWS_ENDPOINT_URL`・`AWS_CA_BUNDLE`で署名v4。keyがobjectそのものならその1つ、それ以外は`key/`配下の全object | sizeを照合する（S3のETagはsha256ではない） |
 | `reference`の`urn:`・`mmt-artifact:` | 取得しない（記述子だけ。上流RunのArtifactはSDKで読む） | Runのログにinfoで残す |
 | それ以外のscheme（`gs:`、`hf:`、schemeなしのpathなど） | 取得できないのでJobを開始前に失敗させる | — |
@@ -361,7 +361,7 @@ training/finetuningのTaskに`outputModel`を保存すると、そのTaskから�
 | `artifactPath` | Run Artifactのファイルpath。`MMT_OUTPUTS_DIR/model/weights.bin`なら`container/model/weights.bin`。同じpathが複数あれば最新 |
 | バージョン名 | 省略時は整数の自動採番。`versionTemplate`は`{runId}`・`{runName}`・`{taskRevision}`を使える |
 | 親バージョン・source | 親バージョンはRunの入力モデルバージョン（finetuningの元）、sourceRunはそのRun |
-| 二重登録 | 学習コードが同じModelへSDKやMLflowで登録済みなら、Task側は`skipped`（`already_registered_by_run`）でバージョンは1件。下流の自動推論も1回だけ。別のModelへの登録はTask側を妨げない |
+| 二重登録 | 学習コードが同じModelへSDKで登録済みなら、Task側は`skipped`（`already_registered_by_run`）でバージョンは1件。下流の自動推論も1回だけ。別のModelへの登録はTask側を妨げない |
 | 失敗 | Artifactが無い、Runの作成者が編集権限を失った、などは`failed`と理由を記録し、Runは`finished`のまま |
 | 対象外 | failed/canceledのRun、テスト実行 |
 
@@ -458,7 +458,6 @@ with start_run(kind="training", parameters={"steps": 1000}) as run:
 - tarは所有者・mode・時刻を固定して作るので、同じファイルからは同じbytesになる。
 - `step`は「そこまでに終えたstep数」として扱うと、再開側が`range(checkpoint.step, total)`でそのまま続けられる。**metricの`step`は再開後も続きの値で記録する**（0から数え直さない）。Run詳細のグラフが1本につながる。
 - `run.resume_checkpoint()`は`ResumeCheckpoint(path, step, checkpoint_id, source_run_id, includes_optimizer, metadata)`かNoneを返す。APIなしで試すときは`mado_tracking.checkpoints.resume_checkpoint_from_environment()`で同じ値を読める。
-- MLflowで`mlflow.log_artifacts(dir, "checkpoints/step-<N>")`のように`checkpoints/step-<整数>/`の下へ保存したファイルも、training/finetuningのRunなら自動でcheckpointになる（同じstepの最初のファイルで作り、以降のファイルをmanifestへ足す）。Runが終わった後はそのstepへファイルを足せない（409）。
 - checkpointはRunごとに既定5件（APIの`MMT_CHECKPOINT_KEEP_COUNT`）を一覧に出し、古いものは`retained=false`で既定の一覧から外す。Artifactは消さないので、外れたcheckpointからも再開できる。
 
 ### 再開する
@@ -470,7 +469,7 @@ with start_run(kind="training", parameters={"steps": 1000}) as run:
 ### workerが行うこと
 
 1. claimしたWorkerJobの`resumeCheckpoint`（id、元のRun、step、source、Artifact一覧、manifest）を、RunのresumeCheckpointIdと一致するか確かめる。
-2. Artifactを認証済みAPIからRange再開つきで取得し、Artifactごとにsha256とsizeを照合する。SDKのcheckpoint（tar 1個）はそのまま、MLflowのcheckpoint（ファイルごとのArtifact）は検証後にtarへまとめる。
+2. Artifactを認証済みAPIからRange再開つきで取得し、sha256とsizeを照合する。checkpointはtar 1個のArtifactで、そのまま使う。
 3. tarの中身がmanifestと完全に一致する（余分なファイル・不足・sha256違い・`..`やsymlinkが無い）ことを確かめてからtargetへ送り、target側でもtarのsha256を確かめてから展開する。
 4. 展開先はworkspaceの`inputs/checkpoint`で、ファイルは400、ディレクトリは500。コンテナでは`/mmt/inputs`のread-only mountの下（`/mmt/inputs/checkpoint`）に見える。
 5. `MMT_RESUME_CHECKPOINT_DIR`、`MMT_RESUME_STEP`、`MMT_RESUME_CHECKPOINT_FILE`を渡す。`resume-checkpoint.json`は`{checkpointId, sourceRunId, step, source, files, includesOptimizer, framework, metadata}`で、host pythonはworkspace直下、コンテナは`/mmt/context/resume-checkpoint.json`。
@@ -594,37 +593,6 @@ SDKとworkerは同じ収集処理`mado_tracking.system_metrics`を使う。名�
 - `psutil`が無い環境では`/proc`からCPU（`/proc/stat`の差分）、memory（`/proc/meminfo`）、network（`/proc/net/dev`）、disk（`/proc/diskstats`。`/sys/block`にある物理diskだけを数え、partition・loop・dm・mdは二重計上を避けて除く）を読む。Linux以外では出せる分だけ出す。どの段階で失敗しても例外を外へ出さず、取得できない値を架空の数値で埋めない。
 - 間隔: workerは`telemetry_seconds`（既定10秒）。SDKの`SystemMetricsMonitor`は既定15秒、下限1秒（毎秒だとmetricsの行数が増えすぎるため）。stepは0からの連番。monitorの`stop()`はthreadの終了を待ち、停止後に採取した値は送らない。送信先（sink）の例外は数えて警告し、採取は続ける。
 - `pip install 'mado-tracking[telemetry]'`で`psutil`と`nvidia-ml-py`が入る。どちらも無くても動く。
-
-### MLflowの`system/`名との対応
-
-公式MLflow 3（`mlflow.enable_system_metrics_logging()`）は`system/`接頭辞で記録する。MadoのMLflow APIはこの名前をそのまま保存し、get-historyで読める（2026-10-08、MLflow 3.0.0と3.17.0で確認。`artifacts/verification/2026-10-08/system-metrics/`）。WebのRun詳細「System metrics」タブは、両方の名前を同じ分類（CPU、メモリ、ディスク、ネットワーク、GPUごと）と単位の図にまとめる（`apps/web/src/lib/systemMetricKeys.ts`）。MLflowのMB（10^6）はbytesに換算して同じ図に置く。MLflowのnetworkは累積MBなので、Madoの毎秒量とは別の図「ネットワーク（開始からの累計 bytes）」にする。表に無い`system`名は1つずつ別の図にする。
-
-| Mado | MLflow | 単位の違い |
-|---|---|---|
-| `system.cpu.percent` | `system/cpu_utilization_percentage` | 同じ |
-| `system.memory.used_bytes` | `system/system_memory_usage_megabytes` | MLflowはMB（10^6） |
-| `system.memory.percent` | `system/system_memory_usage_percentage` | 同じ |
-| `system.disk.used_bytes` | `system/disk_usage_megabytes` | MLflowはMB |
-| `system.disk.percent` | `system/disk_usage_percentage` | 同じ |
-| （なし） | `system/disk_available_megabytes` | |
-| `system.network.received_bytes_per_second` | `system/network_receive_megabytes` | MLflowは監視開始からの累積MB。毎秒量ではない |
-| `system.network.sent_bytes_per_second` | `system/network_transmit_megabytes` | 同上 |
-| `system.gpu.<i>.utilization_percent` | `system/gpu_<i>_utilization_percentage` | 同じ |
-| `system.gpu.<i>.memory_used_bytes` | `system/gpu_<i>_memory_usage_megabytes` | MLflowはMB |
-| （`memory_used_bytes`/`memory_total_bytes`から算出） | `system/gpu_<i>_memory_usage_percentage` | |
-| `system.gpu.<i>.power_watts` | `system/gpu_<i>_power_usage_watts` | 同じ |
-| `system.gpu.<i>.temperature_celsius` | （なし） | |
-
-MLflowのGPU値は`pynvml`が入っているときだけ出る。GPUの無い環境ではGPU系は出ない（上記の確認もGPUなしのコンピュータで行った）。
-
-公式MLflowでの確認は次で行う。
-
-```bash
-<MLflow 3の検証用venv>/bin/python -I scripts/mlflow3_checks/system_metrics.py
-<MLflow 3の検証用venv>/bin/python -I scripts/mlflow3_checks/system_metrics.py --mado-api-url http://127.0.0.1:<検証API>
-```
-
-venvには`mlflow`・`psutil`・`httpx`が要る（MLflow 3.0.0は`sqlalchemy<2.1`も）。既定は一時的なローカルMLflow storeへ記録する。`--mado-api-url`ではdev-loginでProjectと1時間の一時tokenを作ってMadoのMLflow APIへ記録し、最後にtokenを失効する。結果は`artifacts/verification/<日付>/system-metrics/mlflow-<バージョン>-<local|mado>.json`。
 
 ## テストと型検証を実行する
 

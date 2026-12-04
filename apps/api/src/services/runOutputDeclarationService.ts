@@ -225,13 +225,6 @@ async function resolveTaskModel(
 
 function assertUsableModel(model: OutputModel | undefined): asserts model is OutputModel {
   if (!model) notFound('model');
-  // MLflowで論理削除した登録モデルは行が残る。登録すると、利用者が消した登録モデルを
-  // 生き返らせてしまう。
-  if (model.deleted) throw new DomainError({
-    status: 422,
-    code: 'model_deleted',
-    message: 'the model has been deleted',
-  });
 }
 
 async function requireOutputArtifact(

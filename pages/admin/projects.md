@@ -162,4 +162,4 @@ Projectの作成と管理の操作は、監査ログに残ります（[監査ロ
 | 完全に削除 | `DELETE /api/admin/projects/<Project ID>` | 全体管理者 |
 | メンバーの候補の検索 | `GET /api/users?query=<名前の先頭>` | Projectを作れる人。Projectに限定したtokenでは、そのProjectのAdminと`admin` scope |
 
-`visibility`は`public`か`private`、`members`は`{"userId": "<ユーザーID>", "role": "editor"}`の配列です。同じユーザーを2回書くと400、存在しないユーザーは404、Service Accountや無効なユーザーは400になり、Projectは作られません。詳しくは[独自API](/reference/api)を参照してください。
+`visibility`は`public`か`private`、`members`は`{"userId": "<ユーザーID>", "role": "editor"}`の配列です。同じユーザーを2回書くと400、存在しないユーザーは404、Service Accountや無効なユーザーは400になり、Projectは作られません。詳しくは[API](/reference/api)を参照してください。

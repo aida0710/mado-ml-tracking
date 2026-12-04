@@ -49,10 +49,6 @@ with mado_tracking.start_run(name="tts") as run:
 - 別のRunのファイルを表のセルに置くときは、`artifact_reference(run_id, path)`を使います
 - オフライン記録（`mode="offline"`）でも使えます。`mado-tracking sync`がファイルを送ったあとに登録します
 
-## MLflowで記録したもの
-
-MLflowの`log_image(image, key=..., step=...)`で記録した画像と、`log_table`で記録した表も［Media］タブに出ます。MLflowには音声と動画のstep付きの記録が無いので、音声を聴き比べるならPython SDKを使ってください。詳しくは[MLflow 3から記録する](/tracking/mlflow#media)を参照してください。
-
 ## Runの［Media］タブで見る
 
 左側に、記録したキーごとの種類（音声・画像・動画・表）、stepの範囲、件数が並びます。キーを選ぶと右側に表示します。

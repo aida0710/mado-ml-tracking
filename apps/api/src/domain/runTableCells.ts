@@ -9,15 +9,14 @@ import type {
 export const DATASET_VERSION_SEPARATOR = '; ';
 
 /**
- * Runのparameterを表のセルにしたもの。ネイティブのparameterをSDKが記録した文字列より優先し、
- * 数値を数値のまま保つ。入れ子のオブジェクトと配列はJSONの文字列にする。
+ * Runのparameterを表のセルにしたもの。数値を数値のまま保つ。入れ子のオブジェクトと配列は
+ * JSONの文字列にする。
  */
 export function getRunParameterCells(
-  run: Pick<Run, 'parameters' | 'recordedParameters'>,
+  run: Pick<Run, 'parameters'>,
 ): Record<string, RunComparisonValue> {
-  const merged = { ...run.recordedParameters, ...run.parameters };
   return Object.fromEntries(
-    Object.entries(merged).map(([key, value]) => [
+    Object.entries(run.parameters).map(([key, value]) => [
       key,
       value === null || typeof value !== 'object' ? value : JSON.stringify(value),
     ]),

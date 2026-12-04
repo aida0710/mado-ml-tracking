@@ -37,7 +37,7 @@ function artifactInUse(kinds: ArtifactReferenceKind[]): never {
   });
 }
 
-type DeletionOrigin = 'native' | 'mlflow' | 'derived';
+type DeletionOrigin = 'native' | 'derived';
 
 /**
  * 参照を確かめる前に、新しい参照が付かないようArtifactをロックする。migration 049のtriggerは
@@ -57,8 +57,8 @@ async function lockLiveArtifacts(
 
 /**
  * ロックした、参照の無いArtifactを削除済みにし、それを説明するだけのものを消す。メディア情報、
- * Runのメディアの行、MLflowのパスの対応付け、サーバー側のプレビュー（生成したファイルも一緒に
- * 消す）。blobはgarbage collectorの猶予期間が終わるまで残る。
+ * Runのメディアの行、サーバー側のプレビュー（生成したファイルも一緒に消す）。blobはgarbage
+ * collectorの猶予期間が終わるまで残る。
  */
 async function markArtifactsDeleted(
   connection: Connection,
@@ -86,9 +86,6 @@ async function markArtifactsDeleted(
     'UPDATE run_media SET thumbnail_artifact_id=NULL WHERE thumbnail_artifact_id=ANY($1::uuid[])',
     [ids],
   );
-  await connection.query('DELETE FROM mlflow_artifact_paths WHERE artifact_id=ANY($1::uuid[])', [
-    ids,
-  ]);
   const previews = await rows<{ previewArtifactId: string | null }>(
     connection,
     `DELETE FROM artifact_previews
@@ -225,110 +222,5 @@ export class ArtifactDeletionService {
         return result;
       }),
     );
-  }
-
-  /**
-   * Runのパスかディレクトリ（''はRun全体）に対するMLflowのdelete_artifacts。Runの認可とロックを
-   * 済ませた呼び出し側のトランザクションの中で動く。対象のパスに保存されたバージョンは、何かが
-   * 参照していない限りすべて削除する。残したバージョンはArtifactを持たない対応付けの後ろに
-   * 隠れるので、新たにアップロードされるまで、どちらのAPIもそのパスを再び表示しない。
-   */
-  async deleteMlflowRunPath(
-    connection: Connection,
-    deletion: { principal: Principal; projectId: string; runId: string; path: string },
-  ): Promise<{ deleted: number; kept: number }> {
-    const stored = await rows<{ id: string; path: string }>(
-      connection,
-      `SELECT id,path FROM artifacts WHERE project_id=$1 AND run_id=$2 AND deleted_at IS NULL
-       AND ($3='' OR path=$3 OR starts_with(path,$3 || '/'))`,
-      [deletion.projectId, deletion.runId, deletion.path],
-    );
-    const result = await this.deleteUnreferenced(connection, {
-      ...deletion,
-      artifactIds: stored.map((artifact) => artifact.id),
-    });
-    const keptPaths = [
-      ...new Set(stored.filter((artifact) => result.kept.has(artifact.id)).map(({ path }) => path)),
-    ];
-    // 削除したバージョンの対応付けは上で消えた。残したバージョンのあるパスには、空の対応付けを
-    // 入れる。
-    await connection.query(
-      `INSERT INTO mlflow_artifact_paths(project_id,owner_kind,owner_id,path,artifact_id)
-       SELECT $1,'run',$2,path,NULL FROM unnest($3::text[]) AS path
-       ON CONFLICT(project_id,owner_kind,owner_id,path) DO UPDATE SET artifact_id=NULL`,
-      [deletion.projectId, deletion.runId, keptPaths],
-    );
-    return this.recordMlflowDeletion(connection, {
-      ...deletion,
-      owner: { kind: 'run', id: deletion.runId },
-      result,
-    });
-  }
-
-  /**
-   * Logged Modelのパスに対するMLflowのdelete_artifacts。呼び出し側のトランザクションの中で動く。
-   * Logged Modelは対応付けだけを一覧にするので、対応付けを消す。対応付けていたArtifactのうち、
-   * 何からも参照されていないものは削除する。
-   */
-  async deleteMlflowModelPath(
-    connection: Connection,
-    deletion: { principal: Principal; projectId: string; modelId: string; path: string },
-  ): Promise<{ deleted: number; kept: number }> {
-    const mappings = await rows<{ artifactId: string | null }>(
-      connection,
-      `DELETE FROM mlflow_artifact_paths WHERE project_id=$1 AND owner_kind='model' AND owner_id=$2
-       AND ($3='' OR path=$3 OR starts_with(path,$3 || '/')) RETURNING artifact_id`,
-      [deletion.projectId, deletion.modelId, deletion.path],
-    );
-    const result = await this.deleteUnreferenced(connection, {
-      ...deletion,
-      artifactIds: mappings.flatMap((mapping) => (mapping.artifactId ? [mapping.artifactId] : [])),
-    });
-    return this.recordMlflowDeletion(connection, {
-      ...deletion,
-      owner: { kind: 'model', id: deletion.modelId },
-      result,
-    });
-  }
-
-  private async recordMlflowDeletion(
-    connection: Connection,
-    deletion: {
-      principal: Principal;
-      projectId: string;
-      owner: { kind: 'run' | 'model'; id: string };
-      path: string;
-      result: { deleted: number; kept: Set<string> };
-    },
-  ): Promise<{ deleted: number; kept: number }> {
-    const summary = { deleted: deletion.result.deleted, kept: deletion.result.kept.size };
-    await writeAuditEvent(connection, {
-      ...auditActor(deletion.principal),
-      action: 'artifact.mlflow_delete',
-      outcome: 'success',
-      resourceType: deletion.owner.kind === 'run' ? 'run' : 'logged_model',
-      resourceId: deletion.owner.id,
-      projectId: deletion.projectId,
-      details: { path: deletion.path, ...summary },
-    });
-    return summary;
-  }
-
-  private async deleteUnreferenced(
-    connection: Connection,
-    deletion: { principal: Principal; projectId: string; artifactIds: string[] },
-  ): Promise<{ deleted: number; kept: Set<string> }> {
-    const locked = await lockLiveArtifacts(connection, deletion);
-    const references = await findArtifactReferences(connection, {
-      projectId: deletion.projectId,
-      artifactIds: locked.map((artifact) => artifact.id),
-    });
-    const deleted = await markArtifactsDeleted(connection, {
-      projectId: deletion.projectId,
-      artifactIds: locked.filter((artifact) => !references.has(artifact.id)).map(({ id }) => id),
-      deletedBy: deletion.principal.user.id,
-      origin: 'mlflow',
-    });
-    return { deleted: deleted.length, kept: new Set(references.keys()) };
   }
 }

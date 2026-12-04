@@ -1,11 +1,11 @@
 ---
 title: クイックスタート
-description: 最初のProjectを作り、Python SDKと公式MLflow 3 SDKでRunを記録して画面で確かめる。モデルの登録から自動評価までを試す手順も示す。
+description: 最初のProjectを作り、Python SDKでRunを記録して画面で確かめる。モデルの登録から自動評価までを試す手順も示す。
 ---
 
 # クイックスタート
 
-最初のProjectと実験を作り、Python SDKと公式のMLflow 3 SDKで学習のRunを記録します。最後に、モデルを登録して推論と評価を自動で回すまでの手順を示します。
+最初のProjectと実験を作り、Python SDKで学習のRunを2つ記録します。最後に、モデルを登録して推論と評価を自動で回すまでの手順を示します。
 
 サーバーは[インストール](/guide/install)の手順で起動済みとします。以下の`https://tracking.example.com`は、実際の`MMT_PUBLIC_URL`に読み替えてください。
 
@@ -30,26 +30,26 @@ description: 最初のProjectを作り、Python SDKと公式MLflow 3 SDKでRun�
 
 実験がまだ無いProjectでは、Experimentsの画面の右上に［最初の実験を作成］が表示されます。押して、名前に`whisper-small-finetune`と入力して［保存］を押します。2つ目からは、左側の実験の一覧の見出し「Experiments」の右端にある［＋］（実験を作成）から作ります。
 
-作った実験は自動で選ばれ、名前の下に`実験ID`と［コピー］が表示されます。Runがまだ無い実験では、「SDK・MLflow 3から接続」の案内が最初から開いています。このProjectと実験のIDを入れた環境変数とコードの例が並び、どれも［コピー］で写せます。閉じたあとは、見出しの右の［SDKで記録］でまた開けます。
+作った実験は自動で選ばれ、名前の下に`実験ID`と［コピー］が表示されます。Runがまだ無い実験では、「SDKから接続」の案内が最初から開いています。このProjectと実験のIDを入れた環境変数とコードの例が並び、どれも［コピー］で写せます。閉じたあとは、見出しの右の［SDKで記録］でまた開けます。
 
-見出しの右の［Runを作成］は、コードバージョンを選んでJobとして実行するためのRunを画面で作るものです。学習コードから記録するときは使いません（SDKやMLflowが記録を始めたときにRunが作られます）。
+見出しの右の［Runを作成］は、コードバージョンを選んでJobとして実行するためのRunを画面で作るものです。学習コードから記録するときは使いません（SDKが記録を始めたときにRunが作られます）。
 
 ## 3. API tokenを発行する
 
 SDKからの記録には、ログインのパスワードではなくAPI tokenを使います。
 
-1. 実験の画面の［SDKで記録］（またはサイドバーの［プロジェクト設定］）の「SDK・MLflow 3から接続」で、［このProject用のAPI tokenを発行］を押します。
+1. 実験の画面の［SDKで記録］（またはサイドバーの［プロジェクト設定］）の「SDKから接続」で、［このProject用のAPI tokenを発行］を押します。
 2. 名前に`laptop-sdk`のように用途が分かる名前を入力します。
-3. 用途は「SDK・MLflow 3から記録する」が選ばれ、Scopeの`read`、`runs:write`、`registry:write`、`artifacts:write`にチェックが入っています。そのままにします。
+3. 用途は「SDKから記録する」が選ばれ、Scopeの`read`、`runs:write`、`registry:write`、`artifacts:write`にチェックが入っています。そのままにします。
 4. 有効期限を選んで［保存］を押します。
 
-［プロジェクト設定］の「自分のAPI token」や、［アカウント］の［API tokenを発行］から開いても同じ画面で、用途は同じく「SDK・MLflow 3から記録する」から始まります。
+［プロジェクト設定］の「自分のAPI token」や、［アカウント］の［API tokenを発行］から開いても同じ画面で、用途は同じく「SDKから記録する」から始まります。
 
 ![名前、用途、Scope、有効期限を入力するAPI tokenの発行画面](/images/guide-token-dialog.png)
 
 tokenの値は一度だけ表示されます。閉じる前に［tokenをコピー］でコピーし、パスワードマネージャーなど安全な場所へ保存してください。tokenは発行したProjectだけで使えます。
 
-同じ画面の「設定例」は、手順4と5の環境変数をまとめたものです。tokenは入っていません。［設定例をコピー］で写してターミナルに貼り付けると`API token:`と聞かれるので、コピーしたtokenを貼り付けます。
+同じ画面の「設定例」は、手順4の環境変数をまとめたものです。tokenは入っていません。［設定例をコピー］で写してターミナルに貼り付けると`API token:`と聞かれるので、コピーしたtokenを貼り付けます。
 
 ## 4. Python SDKで記録する
 
@@ -94,45 +94,32 @@ with start_run(name="lr-1e-4") as run:
 
 `Run: <RunのID>`と表示されれば記録できています。`with`を抜けるとRunは完了になり、例外で抜けた場合は失敗になります。
 
-実験はIDの代わりに名前でも指定できます。`start_run(experiment_name="whisper-small-finetune", name="lr-1e-4")`のように渡すと、その名前の実験に記録し、無ければ作ります（MLflowの`set_experiment`と同じです）。
+実験はIDの代わりに名前でも指定できます。`start_run(experiment_name="whisper-small-finetune", name="lr-1e-4")`のように渡すと、その名前の実験に記録し、無ければ作ります。
 
 SDKの詳しい使い方（system metrics、途中からの再開、オフラインで記録してあとから送る方法）は[Python SDK](/tracking/sdk)を参照してください。
 
-## 5. MLflow 3 SDKで記録する
+## 5. 条件を変えてもう1つ記録する
 
-既存の学習コードがMLflowで記録している場合は、接続先を変えるだけで同じProjectへ記録できます。［プロジェクト設定］（または実験の画面の［SDKで記録］）の「SDK・MLflow 3から接続」の［MLflow 3］に、このProjectの`MLFLOW_TRACKING_URI`と設定例が表示されます。
-
-![MLFLOW_TRACKING_URIと環境変数の設定例を表示した「SDK・MLflow 3から接続」](/images/guide-mlflow-connection.png)
-
-```sh
-~/.venvs/mmt/bin/pip install 'mlflow>=3,<4'
-export MLFLOW_TRACKING_URI=https://tracking.example.com/api/mlflow/projects/<ProjectのID>
-export MLFLOW_REGISTRY_URI="$MLFLOW_TRACKING_URI"
-printf 'API token: '; read -r -s MLFLOW_TRACKING_TOKEN; echo
-export MLFLOW_TRACKING_TOKEN
-```
-
-tokenは手順3で発行したものを使えます。次の内容を`train_mlflow.py`として保存して実行します。
+比べるために、学習率を変えたRunをもう1つ記録します。次の内容を`train_sdk_lr5e-5.py`として保存して実行します。
 
 ```python
 import math
 
-import mlflow
+from mado_tracking import start_run
 
-mlflow.set_experiment("whisper-small-finetune")
-with mlflow.start_run(run_name="lr-5e-5"):
-    mlflow.log_params({"learning_rate": 5e-5, "batch_size": 16})
+with start_run(name="lr-5e-5") as run:
+    run.log_params({"learning_rate": 5e-5, "batch_size": 16})
     for step in range(50):
-        mlflow.log_metric("train.loss", 1.8 * math.exp(-step / 20) + 0.15, step=step)
+        loss = 1.8 * math.exp(-step / 20) + 0.15
+        run.log_metrics({"train.loss": loss}, step=step)
+    print("Run:", run.id)
 ```
 
 ```sh
-~/.venvs/mmt/bin/python train_mlflow.py
+~/.venvs/mmt/bin/python train_sdk_lr5e-5.py
 ```
 
-`set_experiment`は同じ名前の実験があればそれを使うので、手順4と同じ実験に記録されます。SDKが最後に表示する`View run ...`のリンクを開くと、このアプリのRunの画面が開きます。
-
-対応しているMLflowの機能は[MLflow 3 SDKから記録](/tracking/mlflow)を参照してください。
+環境変数は手順4のままなので、同じ実験に記録されます。
 
 ## 6. 画面で確かめる
 
@@ -175,25 +162,21 @@ Run名を押すとRunの詳細が開き、メトリクス、Artifact、ログ、
 
 ### モデルバージョンを登録する
 
-MLflow 3 SDKで登録する場合は、登録モデルの`mmt.model_family` tagでモデル系列を指定します。
+Python SDKで、学習Runの中で重みを保存して登録します。`model_name`のモデルが無ければ、`family`の系列で作ります。次の内容を`register_model.py`として保存し、手順4と同じ環境変数で実行します。重みの`weight`と`bias`は、例の`inference.py`が読む形です。
 
 ```python
-import mlflow
-import mlflow.pyfunc
+import json
+from pathlib import Path
 
+from mado_tracking import start_run
 
-class EchoModel(mlflow.pyfunc.PythonModel):
-    def predict(self, context, model_input):
-        return model_input
-
-
-client = mlflow.MlflowClient()
-client.create_registered_model("whisper-small-ja", tags={"mmt.model_family": "whisper"})
-mlflow.set_experiment("whisper-small-finetune")
-with mlflow.start_run(run_name="lr-5e-5 (model)"):
-    recorded = mlflow.pyfunc.log_model(name="model", python_model=EchoModel())
-version = mlflow.register_model(recorded.model_uri, "whisper-small-ja")
-print("version", version.version)
+with start_run(name="lr-5e-5 (model)") as run:
+    Path("weights.json").write_text(json.dumps({"weight": 2.0, "bias": 0.5}))
+    artifact = run.log_artifact("weights.json", path="model/weights.json")
+    version = run.register_output_model(
+        model_name="whisper-small-ja", family="whisper", artifact_id=artifact["id"],
+    )
+    print("version", version["version"])
 ```
 
 `version 1`と表示されれば登録できています。バージョンの番号は1から順に自動で採番されます。［Models］の一覧にも`whisper-small-ja`がモデル系列`whisper`で表示されます。

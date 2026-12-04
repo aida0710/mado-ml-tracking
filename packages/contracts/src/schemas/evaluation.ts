@@ -16,7 +16,7 @@ export const evaluationComparisonStatusSchema = z.enum([
   'baseline_not_evaluated',
   'candidate_not_evaluated',
 ]);
-export const metricValueSourceSchema = z.enum(['dataset_context', 'run_latest']);
+export const metricValueSourceSchema = z.enum(['run_latest']);
 export const metricValueStatusSchema = z.enum(['present', 'missing', 'not_finite']);
 export const metricComparisonSchema = namedContractSchema(
   'MetricComparison',

@@ -23,11 +23,8 @@ const UNREACHABLE_DATABASE_URL = 'postgresql://mmt@127.0.0.1:1/mmt_unreachable';
 // api-contract.mdには書いてあるが、それを実装する同じwaveの経路がまだこのブランチに
 // マージされていないもの。取りまとめ役が経路を一覧に足すときに、ここから消す。
 const DOCUMENTED_ROUTES_PENDING_IMPLEMENTATION = new Set<string>();
-// 契約に名前があるが、ネイティブの経路はどれも返さないコード（MLflowの応答、worker側の検査）。
-const DOCUMENTED_CODES_OUTSIDE_NATIVE_ROUTES = new Set([
-  // MLflowのArtifact APIから、その独自のエラー形式で返る。
-  '409 checkpoint_finalized',
-]);
+// 契約に名前があるが、ネイティブの経路はどれも返さないコード（worker側の検査など）。
+const DOCUMENTED_CODES_OUTSIDE_NATIVE_ROUTES = new Set<string>();
 
 type MutuallyAssignable<A, B> = [A] extends [B] ? ([B] extends [A] ? true : false) : false;
 // APIのIssuedToken（contractsの型ではない）が、文書で公開している形と一致する。
@@ -37,17 +34,20 @@ function routeKey(method: string, path: string): string {
   return `${method.toUpperCase()} ${path}`;
 }
 
-function applicationRoutes(): Set<string> {
+function servedRoutes(): { method: string; path: string }[] {
   const database = new pg.Pool({ connectionString: UNREACHABLE_DATABASE_URL });
   const config = loadConfig({
     MMT_DATABASE_URL: UNREACHABLE_DATABASE_URL,
     MMT_AUTH_MODE: 'development',
   });
-  const { app } = createApplication({ config, database, environment: {} });
+  return createApplication({ config, database, environment: {} }).app.routes;
+}
+
+function applicationRoutes(): Set<string> {
   return new Set(
-    app.routes
-      // ミドルウェアの登録（app.use）はメソッドALLとして現れる。
-      .filter((route) => route.method !== 'ALL' && !route.path.startsWith('/api/mlflow/'))
+    servedRoutes()
+      // ミドルウェアの登録（app.use）と、消したMLflow互換APIの410（app.all）はメソッドALLとして現れる。
+      .filter((route) => route.method !== 'ALL')
       .map((route) => routeKey(route.method, route.path)),
   );
 }
@@ -69,8 +69,6 @@ function documentedRoutes(contract: string): Set<string> {
   for (const [, methods, path] of contract.matchAll(
     /`((?:GET|POST|PUT|PATCH|DELETE)(?:\/(?:GET|POST|PUT|PATCH|DELETE))*) (\/[^`\s]*)/g,
   )) {
-    // MLflowのパス（/api/2.0/...、/api/3.0/...、/server-info）はMLflowの節で扱う。
-    if (/^\/(api\/[23]\.0|server-info)/.test(path!)) continue;
     for (const method of methods!.split('/')) mentions.add(`${method} ${normalizedPath(path!)}`);
   }
   return mentions;
@@ -78,12 +76,9 @@ function documentedRoutes(contract: string): Set<string> {
 
 /** `409 \`run_finalized\``のような、契約のどこかで約束しているステータスとコード。 */
 function documentedErrors(contract: string): Set<string> {
-  const native = contract.split(/^## /m).filter((section) => !section.startsWith('MLflow'));
   return new Set(
-    native.flatMap((section) =>
-      [...section.matchAll(/(\d{3})\s*`([a-z][a-z0-9_]*)`/g)].map(
-        ([, status, code]) => `${status} ${code}`,
-      ),
+    [...contract.matchAll(/(\d{3})\s*`([a-z][a-z0-9_]*)`/g)].map(
+      ([, status, code]) => `${status} ${code}`,
     ),
   );
 }
@@ -104,6 +99,14 @@ describe('OpenAPI document of the native API', () => {
     const declared = new Set(NATIVE_ROUTES.map((route) => routeKey(route.method, route.path)));
     expect([...served].filter((route) => !declared.has(route)).sort()).toEqual([]);
     expect([...declared].filter((route) => !served.has(route)).sort()).toEqual([]);
+  });
+
+  it('serves the removed MLflow-compatible API only as the catch-all that returns 410', () => {
+    const removed = servedRoutes().filter((route) => /^\/api\/mlflow(\/|$)/.test(route.path));
+    expect(removed.map((route) => routeKey(route.method, route.path)).sort()).toEqual([
+      'ALL /api/mlflow',
+      'ALL /api/mlflow/*',
+    ]);
   });
 
   it('puts the worker protocol under its own tag', () => {
@@ -190,7 +193,6 @@ describe('OpenAPI document of the native API', () => {
     ).toBe(128 * 1024 * 1024);
     expect(Object.keys(document.components.securitySchemes).sort()).toEqual([
       'bearerToken',
-      'mlflowBasic',
       'sessionCookie',
     ]);
   });

@@ -8,10 +8,10 @@ import type {
   Project,
   Run,
 } from '@mmt/contracts';
-import { artifactFixture, transferUrl } from './mlflow-artifacts-fixtures.js';
+import { runFixture } from './fixtures.js';
 import { createHarness, entity, request, testDatabaseUrl, type Harness } from './harness.js';
 
-type Fixture = Awaited<ReturnType<typeof artifactFixture>>;
+type Fixture = Awaited<ReturnType<typeof runFixture>>;
 
 async function uploadRunArtifact(
   harness: Harness,
@@ -84,7 +84,7 @@ describe.skipIf(!testDatabaseUrl)('Artifactブラウザの一覧・tree・catalo
   });
 
   it('同じpathへ3回保存すると、latestは最新の1件、allは3件を新しい順に返す', async () => {
-    const fixture = await artifactFixture(harness);
+    const fixture = await runFixture(harness);
     const saved: Artifact[] = [];
     for (const body of ['first', 'second', 'third'])
       saved.push(await uploadRunArtifact(harness, fixture, { path: 'eval/result.json', body }));
@@ -96,38 +96,8 @@ describe.skipIf(!testDatabaseUrl)('Artifactブラウザの一覧・tree・catalo
     expect(all.items.map((item) => item.id)).toEqual(saved.map((item) => item.id).reverse());
   });
 
-  it('MLflowで上書きしたpathは、後からnativeで保存してもmapping先を最新として返す', async () => {
-    const fixture = await artifactFixture(harness);
-    await uploadRunArtifact(harness, fixture, { path: 'worker.bin', body: 'native first' });
-    const url = transferUrl(fixture.mlflowPath, fixture.runRoot, 'worker.bin');
-    await entity(
-      await request(fixture.app, url, {
-        method: 'PUT',
-        cookie: fixture.editor.cookie,
-        binary: 'SDK mapped',
-      }),
-      200,
-    );
-    const later = await uploadRunArtifact(harness, fixture, {
-      path: 'worker.bin',
-      body: 'later native',
-    });
-    const latest = await getPage(
-      harness,
-      fixture.viewer.cookie,
-      `${fixture.basePath}/runs/${fixture.run.id}/artifacts`,
-    );
-    expect(latest.items).toHaveLength(1);
-    expect(latest.items[0]!.size).toBe(Buffer.byteLength('SDK mapped'));
-    expect(latest.items[0]!.id).not.toBe(later.id);
-    // MLflowの一覧も同じ規則に従い、同じArtifactを返す。
-    expect(await (await request(fixture.app, url, { cookie: fixture.viewer.cookie })).text()).toBe(
-      'SDK mapped',
-    );
-  });
-
   it('treeはprefixの直下のディレクトリと、その下の最新バージョンの件数・合計サイズを返す', async () => {
-    const fixture = await artifactFixture(harness);
+    const fixture = await runFixture(harness);
     for (const [path, body] of [
       ['audio/a.wav', 'aaaa'],
       ['audio/a.wav', 'aaaaaa'],
@@ -185,7 +155,7 @@ describe.skipIf(!testDatabaseUrl)('Artifactブラウザの一覧・tree・catalo
   });
 
   it('prefixの%と_は文字として扱い、ほかのpathに一致させない', async () => {
-    const fixture = await artifactFixture(harness);
+    const fixture = await runFixture(harness);
     await uploadRunArtifact(harness, fixture, { path: 'a_b/x.txt' });
     await uploadRunArtifact(harness, fixture, { path: 'acb/y.txt' });
     await uploadRunArtifact(harness, fixture, { path: '100%/z.txt' });
@@ -208,7 +178,7 @@ describe.skipIf(!testDatabaseUrl)('Artifactブラウザの一覧・tree・catalo
   });
 
   it('Runの一覧はcursorで重複・欠落なく全件を辿れ、同じcreated_atの境界はIDで分ける', async () => {
-    const fixture = await artifactFixture(harness);
+    const fixture = await runFixture(harness);
     const tiedTimestamp = '2026-10-08T00:00:00.123456Z';
     const rows = [];
     for (let index = 0; index < 23; index += 1)
@@ -236,7 +206,7 @@ describe.skipIf(!testDatabaseUrl)('Artifactブラウザの一覧・tree・catalo
   });
 
   it('Project catalogは新しい順のcursorで全件を辿れ、同じcreated_atの境界はIDで分ける', async () => {
-    const fixture = await artifactFixture(harness);
+    const fixture = await runFixture(harness);
     const rows = [];
     for (let index = 0; index < 17; index += 1)
       rows.push({
@@ -259,7 +229,7 @@ describe.skipIf(!testDatabaseUrl)('Artifactブラウザの一覧・tree・catalo
   });
 
   it('Project catalogをMIME種別・Run・モデルバージョン・最新バージョンだけで絞り込める', async () => {
-    const fixture = await artifactFixture(harness);
+    const fixture = await runFixture(harness);
     const wav = await uploadRunArtifact(harness, fixture, {
       path: 'audio/a.wav',
       contentType: 'audio/wav',
@@ -363,7 +333,7 @@ describe.skipIf(!testDatabaseUrl)('Artifactブラウザの一覧・tree・catalo
   });
 
   it('他Projectと権限のない利用者には見えず、不正なcursorは400で拒否する', async () => {
-    const fixture = await artifactFixture(harness);
+    const fixture = await runFixture(harness);
     await uploadRunArtifact(harness, fixture, { path: 'private/a.txt' });
     const other = await entity<Project>(
       await request(harness.app, '/api/projects', {

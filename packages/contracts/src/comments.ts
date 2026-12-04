@@ -39,9 +39,9 @@ export interface CommentPage {
   nextCursor: string | null;
 }
 
-/** Runの説明はこのタグに保存し、MLflowのクライアントが同じ値を読み書きできるようにする。 */
+/** Runの説明はこのタグに保存する。名前はMLflowのRunの説明のタグと同じで、保存済みの説明もこのタグにある。 */
 export const RUN_NOTE_TAG = 'mlflow.note.content';
-/** MLflowのタグの値の上限と同じ。MLflowから書いたノートも、ネイティブの側で必ず編集できる。 */
+/** タグの値の上限と同じ。 */
 export const RUN_NOTE_MAX_LENGTH = 8000;
 export const COMMENT_MAX_LENGTH = 20000;
 

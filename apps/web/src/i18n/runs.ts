@@ -44,7 +44,7 @@ export const runsText = localized({
   chartTarget: '図にするRun',
   chartGroupingAppliesToAll: 'すべての図で、グループごとの平均と範囲を描きます。',
   systemMetricsEmpty:
-    'システムメトリクスはまだありません。SDKでは start_run(..., system_metrics=True)、MLflow 3では mlflow.start_run(log_system_metrics=True) で、CPU・GPU・メモリの使用量を記録します。',
+    'システムメトリクスはまだありません。SDKの start_run(..., system_metrics=True) で、CPU・GPU・メモリの使用量を記録します。',
   resumeTimeline: '実行区間',
   resumeSegmentRunning: '実行中',
   resumeSegmentStart: '開始',
@@ -59,7 +59,7 @@ export const runsText = localized({
   runsNoneForViewer:
     'まだRunがありません。Runを記録できるのは、このプロジェクトのEditor以上のメンバーです。',
   experimentsNoneYet:
-    'まだ実験がありません。実験は、同じ目的のRunをまとめる単位です（例: whisper-small-finetune）。［最初の実験を作成］で作るか、SDKのexperiment_name・MLflowのset_experimentに名前を渡すと、記録を始めたときに作られます。',
+    'まだ実験がありません。実験は、同じ目的のRunをまとめる単位です（例: whisper-small-finetune）。［最初の実験を作成］で作るか、SDKのexperiment_nameに名前を渡すと、記録を始めたときに作られます。',
   experimentsNoneForViewer: 'まだ実験がありません。',
   experimentSidebarEmpty: 'まだ実験がありません。右上の［＋］で作成します。',
   experimentSidebarNoMatch: '一致する実験はありません。',
@@ -82,12 +82,11 @@ export const systemMetricCategoryLabels = localized({
   other: 'その他',
 } as const, english.systemMetricCategoryLabels);
 
-/** システムメトリクスのパネルの単位。MLflowのメガバイトはバイトにして描く。 */
+/** システムメトリクスのパネルの単位。 */
 export const systemMetricUnitLabels = localized({
   percent: '%',
   bytes: 'bytes',
   bytes_per_second: 'bytes/秒',
-  bytes_total: '開始からの累計 bytes',
   load: 'load average',
   celsius: '℃',
   watts: 'W',

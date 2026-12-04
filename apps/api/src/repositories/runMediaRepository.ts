@@ -57,12 +57,6 @@ const RECORD_SELECT = `SELECT m.id,m.project_id,m.run_id,m.key,m.step::text AS s
   ${CURSOR_TIMESTAMP_SQL} AS cursor_created_at
   FROM run_media m JOIN artifacts a ON a.id=m.artifact_id AND a.project_id=m.project_id`;
 
-/**
- * MLflowの行は、Artifactの一覧と同じく、Runがそのパスで今見せているファイルに従う。同じ画像の
- * パスにアップロードし直すと、2つ目を足さずに項目を置き換える。
- */
-const VISIBLE_CONDITION = `(m.source='native' OR ${currentRunArtifactCondition('a')})`;
-
 type RecordRow = Omit<RunMediaRecord, 'step'> & { step: string; cursorCreatedAt: string };
 
 function toRecord({ cursorCreatedAt: _cursor, ...row }: RecordRow): RunMediaRecord {
@@ -187,7 +181,7 @@ export async function listRunMediaPage(
   const listed = await rows<RecordRow>(
     connection,
     `${RECORD_SELECT}
-     WHERE m.project_id=$1 AND m.run_id=$2 AND ${VISIBLE_CONDITION}
+     WHERE m.project_id=$1 AND m.run_id=$2
        AND ($3::text IS NULL OR m.key=$3) AND ($4::text IS NULL OR m.kind=$4)
        AND ($5::bigint IS NULL OR m.step>=$5) AND ($6::bigint IS NULL OR m.step<=$6)
        AND ($7::bigint IS NULL OR (m.step,m.key COLLATE "C",m.created_at,m.id)
@@ -223,7 +217,7 @@ export async function listRunMediaKeys(
     connection,
     `SELECT m.key,m.kind,count(*) AS count,min(m.step)::text AS min_step,max(m.step)::text AS max_step
      FROM run_media m JOIN artifacts a ON a.id=m.artifact_id AND a.project_id=m.project_id
-     WHERE m.project_id=$1 AND m.run_id=$2 AND ${VISIBLE_CONDITION}
+     WHERE m.project_id=$1 AND m.run_id=$2
      GROUP BY m.key,m.kind ORDER BY m.key COLLATE "C",m.kind`,
     [reference.projectId, reference.runId],
   );
@@ -249,7 +243,7 @@ export async function listComparedMedia(
     `WITH visible AS (
        ${RECORD_SELECT}
        WHERE m.project_id=$1 AND m.run_id=ANY($2::uuid[]) AND m.key=$3
-         AND ($4::text IS NULL OR m.kind=$4) AND ${VISIBLE_CONDITION}
+         AND ($4::text IS NULL OR m.kind=$4)
      )
      -- RECORD_SELECT returns step as text (bigint beyond 2^53 stays exact), so compare it as bigint.
      SELECT * FROM visible v
@@ -298,7 +292,7 @@ export interface CurrentRunArtifact {
 }
 
 /**
- * 各Runが各パスで今見せているArtifact（MLflowのパスの対応付け、無ければ最新のアップロード）。
+ * 各Runが各パスで今見せているArtifact（削除されていない最新のアップロード）。
  * そのProjectのRunに限る。無いパスは結果に含まれない。
  */
 export async function findCurrentRunArtifacts(
@@ -316,89 +310,15 @@ export async function findCurrentRunArtifacts(
   );
 }
 
-/** idsのうち、既にrun_mediaの行が説明しているArtifactのid。 */
-export async function findIndexedArtifactIds(
-  connection: Connection,
-  artifactIds: readonly string[],
-): Promise<Set<string>> {
-  if (artifactIds.length === 0) return new Set();
-  const found = await rows<{ artifactId: string }>(
-    connection,
-    'SELECT DISTINCT artifact_id FROM run_media WHERE artifact_id=ANY($1::uuid[])',
-    [[...artifactIds]],
-  );
-  return new Set(found.map((row) => row.artifactId));
-}
-
-/** MLflowのlog_imageの呼び出しの画像の行を挿入する。同じ呼び出しを繰り返しても既存の行を残す。 */
-export async function insertMlflowImage(
-  connection: Connection,
-  image: {
-    projectId: string;
-    runId: string;
-    key: string;
-    step: number;
-    artifactId: string;
-    thumbnailArtifactId: string | null;
-    metadata: JsonObject;
-  },
-): Promise<void> {
-  await connection.query(
-    `INSERT INTO run_media(id,project_id,run_id,key,step,kind,artifact_id,thumbnail_artifact_id,metadata,source)
-     VALUES(gen_random_uuid(),$1,$2,$3,$4,'image',$5,$6,$7,'mlflow')
-     ON CONFLICT (run_id,key,step,artifact_id) DO NOTHING`,
-    [
-      image.projectId,
-      image.runId,
-      image.key,
-      image.step,
-      image.artifactId,
-      image.thumbnailArtifactId,
-      JSON.stringify(image.metadata),
-    ],
-  );
-}
-
-/** RunのimagePathにある画像のArtifactについて、MLflowの画像の行にサムネイルを付ける。 */
-export async function attachMlflowThumbnail(
-  connection: Connection,
-  thumbnail: { projectId: string; runId: string; imagePath: string; thumbnailArtifactId: string },
-): Promise<void> {
-  await connection.query(
-    `UPDATE run_media m SET thumbnail_artifact_id=$4 FROM artifacts a
-     WHERE a.id=m.artifact_id AND a.project_id=m.project_id AND m.project_id=$1 AND m.run_id=$2
-       AND m.source='mlflow' AND a.path=$3`,
-    [thumbnail.projectId, thumbnail.runId, thumbnail.imagePath, thumbnail.thumbnailArtifactId],
-  );
-}
-
-/**
- * images/の下にあるRunのArtifactを作成順に返す。この機能より前に保存したファイルを索引に
- * 載せるため。
- */
-export async function listRunImageArtifacts(
-  connection: Connection,
-  page: { after: { createdAt: string; id: string } | null; limit: number },
-): Promise<{ id: string; projectId: string; runId: string; path: string; createdAt: string; cursorCreatedAt: string }[]> {
-  return rows(
-    connection,
-    `SELECT a.id,a.project_id,a.run_id,a.path,a.created_at,
-       to_char(a.created_at AT TIME ZONE 'UTC','YYYY-MM-DD"T"HH24:MI:SS.US"Z"') AS cursor_created_at
-     FROM artifacts a
-     WHERE a.run_id IS NOT NULL AND a.path COLLATE "C" LIKE 'images/%'
-       AND ($1::timestamptz IS NULL OR (a.created_at,a.id)>($1::timestamptz,$2::uuid))
-     ORDER BY a.created_at,a.id LIMIT $3`,
-    [page.after?.createdAt ?? null, page.after?.id ?? null, page.limit],
-  );
-}
-
-/** runIdsのうちそのProjectのRunのタグ。ほかのProjectのRunは含まれない。 */
-export async function findRunTags(
+/** runIdsのうちそのProjectのRunのid。ほかのProjectのRunは含まれない。 */
+export async function findRunIds(
   connection: Connection,
   query: { projectId: string; runIds: readonly string[] },
-): Promise<{ id: string; tags: Record<string, string> }[]> {
-  return rows(connection, 'SELECT id,tags FROM runs WHERE project_id=$1 AND id=ANY($2::uuid[])', [
-    query.projectId,
-    [...query.runIds],
-  ]);
+): Promise<string[]> {
+  const found = await rows<{ id: string }>(
+    connection,
+    'SELECT id FROM runs WHERE project_id=$1 AND id=ANY($2::uuid[])',
+    [query.projectId, [...query.runIds]],
+  );
+  return found.map((run) => run.id);
 }

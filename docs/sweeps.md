@@ -56,7 +56,7 @@ lr = parameters["lr"]
 
 Python SDK では `trial_parameters` で1行で読める（下の「Python SDK」）。
 
-目的メトリクスは、Run のメトリクスとして step 付きで記録する（Python SDK の `run.log_metrics({"val_loss": v}, step=epoch)`、または MLflow の `log_metric`）。早期打ち切りを使うときは step を epoch などの進み具合にする。
+目的メトリクスは、Run のメトリクスとして step 付きで記録する（Python SDK の `run.log_metrics({"val_loss": v}, step=epoch)`）。早期打ち切りを使うときは step を epoch などの進み具合にする。
 
 ## Python SDK
 

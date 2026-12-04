@@ -2,7 +2,6 @@ import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import type { Experiment, Run, RunSearchPage, RunSearchRequest } from '@mmt/contracts';
 import { createHarness, entity, request, testDatabaseUrl, type Harness } from './harness.js';
 import { projectFixture } from './fixtures.js';
-import { trackingClient, trackingTestApp, type WireRun } from './mlflow-tracking-fixtures.js';
 
 // 以前のブラウザ側の一覧が持てた500件より多いRunの数。
 const HISTORY_RUN_COUNT = 650;
@@ -173,65 +172,52 @@ describe.skipIf(!testDatabaseUrl)('全履歴のRun検索（独立PostgreSQL）',
     ).toBe(200);
   });
 
-  it('NaNと欠損のmetricsをMLflowと同じ順に並べ、同じfilterで同じRunを返す', async () => {
-    const mlflow = trackingClient(trackingTestApp(harness), fixture);
-    const runIdsByName = new Map<string, string>();
-    for (const [name, value] of [
+  it('NaNと欠損のmetricsは、昇順でも降順でも数値のmetricsのあとに並ぶ', async () => {
+    for (const [name, score] of [
       ['high', 3],
       ['nan', 'NaN'],
       ['low', 1],
       ['missing', null],
     ] as const) {
-      const run = await mlflow.createRun({ run_name: name });
-      runIdsByName.set(name, run.info.run_id);
-      await entity(
-        await mlflow.post('/runs/log-batch', {
-          run_id: run.info.run_id,
-          params: [{ key: 'variant', value: name === 'missing' ? 'B' : 'A' }],
-          metrics:
-            value === null ? [] : [{ key: 'score', value, timestamp: 1700000000000, step: 1 }],
-        }),
-        200,
-      );
+      const run = await createRun({
+        name,
+        parameters: { variant: name === 'missing' ? 'B' : 'A' },
+      });
+      // JSONはNaNを運べないので、PostgreSQLがlatest_metricsに書く形（'NaN'の文字列）で直接入れる。
+      if (score !== null)
+        await harness.database.query(
+          "UPDATE runs SET latest_metrics=jsonb_build_object('score',$2::float8) WHERE id=$1",
+          [run.id, score],
+        );
     }
-    for (const orderBy of ['metrics.score ASC', 'metrics.score DESC']) {
-      const mlflowRuns = await entity<{ runs: WireRun[] }>(
-        await mlflow.post('/runs/search', {
-          experiment_ids: [fixture.experiment.id],
-          order_by: [orderBy],
-        }),
-        200,
-      );
-      const native = await searchPage({ orderBy: [orderBy] });
-      expect(native.items.map((run) => run.name)).toEqual(
-        mlflowRuns.runs.map((run) => run.info.run_name),
-      );
-      expect(native.items.slice(-2).map((run) => run.name)).toEqual(['nan', 'missing']);
-    }
-    for (const filter of [
-      "params.variant = 'A' AND metrics.score >= 1",
-      'metrics.score != 1',
-      'tags.none IS NULL AND attributes.status = "RUNNING"',
-    ]) {
-      const mlflowRuns = await entity<{ runs?: WireRun[] }>(
-        await mlflow.post('/runs/search', { experiment_ids: [fixture.experiment.id], filter }),
-        200,
-      );
-      const native = await searchPage({ filter });
-      expect(native.items.map((run) => run.id).sort()).toEqual(
-        (mlflowRuns.runs ?? []).map((run) => run.info.run_id).sort(),
-      );
-    }
+    const names = async (body: RunSearchRequest) =>
+      (await searchPage(body)).items.map((run) => run.name);
+    expect(await names({ orderBy: ['metrics.score ASC'] })).toEqual(['low', 'high', 'nan', 'missing']);
+    expect(await names({ orderBy: ['metrics.score DESC'] })).toEqual([
+      'high',
+      'low',
+      'nan',
+      'missing',
+    ]);
+    const filtered = async (filter: string) => (await names({ filter })).sort();
+    expect(await filtered("params.variant = 'A' AND metrics.score >= 1")).toEqual(['high', 'low']);
+    // !=だけはNaNを含める（MLflowのsearch_runsと同じ）。
+    expect(await filtered('metrics.score != 1')).toEqual(['high', 'nan']);
+    expect(await filtered('tags.none IS NULL AND attributes.status = "SCHEDULED"')).toEqual([
+      'high',
+      'low',
+      'missing',
+      'nan',
+    ]);
   });
 
-  it('実行paramsとSDKが記録したparamsを合成して検索する', async () => {
+  it('あとからPATCHで足したparamsも、実行時のparamsと合わせて検索できる', async () => {
     const run = await createRun({ name: 'merged', parameters: { batch_size: 32, lr: 0.1 } });
-    const mlflow = trackingClient(trackingTestApp(harness), fixture);
     await entity(
-      await mlflow.post('/runs/log-parameter', {
-        run_id: run.id,
-        key: 'optimizer',
-        value: 'adamw',
+      await request(harness.app, `${fixture.basePath}/runs/${run.id}`, {
+        method: 'PATCH',
+        cookie: fixture.editor.cookie,
+        body: { parameters: { optimizer: 'adamw' } },
       }),
       200,
     );
@@ -254,8 +240,10 @@ describe.skipIf(!testDatabaseUrl)('全履歴のRun検索（独立PostgreSQL）',
     const child = await createRun({ name: 'child', kind: 'evaluation', parentRunId: parent.id });
     const removed = await createRun({ name: 'removed' });
     await createRun({ name: 'elsewhere', experimentId: other.id, kind: 'evaluation' });
-    const mlflow = trackingClient(trackingTestApp(harness), fixture);
-    await entity(await mlflow.post('/runs/delete', { run_id: removed.id }), 200);
+    // 消したMLflow互換APIで削除したRun。
+    await harness.database.query("UPDATE runs SET lifecycle_stage='deleted' WHERE id=$1", [
+      removed.id,
+    ]);
 
     const names = async (body: RunSearchRequest) =>
       (await searchPage(body)).items.map((run) => run.name).sort();

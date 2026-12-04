@@ -8,7 +8,7 @@ from urllib.parse import urlsplit
 
 from .errors import ConfigurationError
 
-# 値が無いときのエラーで示す、値の出どころ。画面ではどちらも"SDK・MLflow 3から接続"の下にある
+# 値が無いときのエラーで示す、値の出どころ。画面ではどちらも"SDKから接続"の下にある
 # （Projectの設定、または実験のページの[SDKで記録]）。
 API_URL_HINT = "set MMT_API_URL to the address of the web app, for example https://tracking.example.com"
 API_TOKEN_HINT = (

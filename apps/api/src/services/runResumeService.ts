@@ -19,7 +19,7 @@ import type { RunCompletionService } from './runCompletionService.js';
 
 /**
  * Jobの無い終わったRunを開き直し、SDKが続きを書き足せるようにする（wandbのresume、MLflowの
- * start_run(run_id=)）。開き直すたびに、追記だけのresumeのイベントとして残す。
+ * start_run(run_id=)と同じ）。開き直すたびに、追記だけのresumeのイベントとして残す。
  */
 export class RunResumeService {
   constructor(

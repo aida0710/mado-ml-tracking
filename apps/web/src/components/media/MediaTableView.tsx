@@ -10,9 +10,8 @@ import { useLocale } from '../../i18n/useLocale';
 import { text, textTemplates } from '../../i18n/catalog';
 
 /**
- * メディアの表（MLflowのlog_tableまたはネイティブの表）を、APIから1ページずつ読んで出す。
- * メディアのセルはAPIがArtifactに解決する。MLflowとネイティブの表は形式が同じなので、
- * 見た目も同じになる。
+ * メディアの表（MLflowのlog_tableと同じsplit形式）を、APIから1ページずつ読んで出す。
+ * メディアのセルはAPIがArtifactに解決する。
  */
 export function MediaTableView({ projectId, runId, mediaId }: { projectId: string; runId: string; mediaId: string }) {
   useLocale();

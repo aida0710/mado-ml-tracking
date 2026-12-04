@@ -21,7 +21,7 @@ export function isRetryableFailure(failure: {
  * 失敗した自動実行のRunを、ルールのmaxAttemptsまで再試行する。連鎖と昇格のあと、Sweepのtrialと
  * 通知の前に動く。再試行するのはその実行自身のRunだけ。人がJobを再試行して作ったRunは、
  * 探すときにはたどるが、再試行した人のもの。Runのtagは見ないので、人が手でtagを付けたRunは
- * 再試行しない。1つの実行からの再試行は1回だけなので、完了の再送やMLflowで開き直して終えた
+ * 再試行しない。1つの実行からの再試行は1回だけなので、完了の再送や再開して終えた
  * 場合に2回目の試行を始めない。再試行が終わったら、連鎖のハンドラが次の段を始める。
  */
 export class AutomationRetryHandler implements RunCompletionHandler {

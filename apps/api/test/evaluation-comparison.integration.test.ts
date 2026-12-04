@@ -77,7 +77,8 @@ async function evaluationFixture(harness: Harness) {
     endedAt?: string;
     lifecycleStage?: 'active' | 'deleted';
     kind?: 'evaluation' | 'inference';
-    latestMetrics?: Record<string, number>;
+    // PostgreSQLはNaNと±Infinityを文字列としてlatest_metricsに書く。
+    latestMetrics?: Record<string, number | 'NaN' | 'Infinity' | '-Infinity'>;
   }): Promise<string> {
     const inserted = await harness.database.query<{ id: string }>(
       `INSERT INTO runs(project_id,experiment_id,name,kind,status,model_version_id,code_version_id,
@@ -99,19 +100,6 @@ async function evaluationFixture(harness: Harness) {
       ],
     );
     return inserted.rows[0]!.id;
-  }
-  async function insertMetricPoint(point: {
-    runId: string;
-    name: string;
-    value: number;
-    step: number;
-    datasetDigest: string | null;
-  }): Promise<void> {
-    await harness.database.query(
-      `INSERT INTO metrics(run_id,name,value,step,timestamp,mlflow_logged,mlflow_dataset_digest)
-      VALUES($1,$2,$3,$4,now(),true,$5)`,
-      [point.runId, point.name, point.value, point.step, point.datasetDigest],
-    );
   }
   async function compare(
     query: Record<string, string> = {},
@@ -138,7 +126,6 @@ async function evaluationFixture(harness: Harness) {
     candidatePredictions,
     baselinePredictions,
     insertEvaluationRun,
-    insertMetricPoint,
     compare,
   };
 }
@@ -434,69 +421,12 @@ describe.skipIf(!testDatabaseUrl)('評価結果の基準バージョンとの比
     expect(comparison.metrics[0]).toMatchObject({ candidate: 0.9, baseline: 0.8 });
   });
 
-  it('正解セットのdigestを持つMLflowのDataset文脈付きの点を優先し、無いmetricはlatest_metricsを使う', async () => {
-    const fixture = await evaluationFixture(harness);
-    const inputs = [fixture.referenceA.id];
-    const candidateRunId = await fixture.insertEvaluationRun({
-      modelVersionId: fixture.candidate.id,
-      inputs,
-      latestMetrics: { accuracy: 0.2, loss: 0.4 },
-    });
-    await fixture.insertMetricPoint({
-      runId: candidateRunId,
-      name: 'accuracy',
-      value: 0.7,
-      step: 1,
-      datasetDigest: fixture.referenceA.digest,
-    });
-    await fixture.insertMetricPoint({
-      runId: candidateRunId,
-      name: 'accuracy',
-      value: 0.8,
-      step: 2,
-      datasetDigest: fixture.referenceA.digest,
-    });
-    // latest_metricsに取り込まれたのは、別のデータセットでのより後の点。これを採ってはいけない。
-    await fixture.insertMetricPoint({
-      runId: candidateRunId,
-      name: 'accuracy',
-      value: 0.2,
-      step: 9,
-      datasetDigest: fixture.referenceC.digest,
-    });
-    await fixture.insertEvaluationRun({
-      modelVersionId: fixture.baseline.id,
-      inputs,
-      latestMetrics: { accuracy: 0.6, loss: 0.5 },
-    });
-    const comparison = await entity<EvaluationComparison>(await fixture.compare(), 200);
-    expect(comparison.metrics).toEqual([
-      expect.objectContaining({
-        key: 'accuracy',
-        candidate: 0.8,
-        baseline: 0.6,
-        source: { candidate: 'dataset_context', baseline: 'run_latest' },
-      }),
-      expect.objectContaining({
-        key: 'loss',
-        candidate: 0.4,
-        source: { candidate: 'run_latest', baseline: 'run_latest' },
-      }),
-    ]);
-  });
-
   it('NaNの評価値はnot_finiteとして返す', async () => {
     const fixture = await evaluationFixture(harness);
-    const candidateRunId = await fixture.insertEvaluationRun({
+    await fixture.insertEvaluationRun({
       modelVersionId: fixture.candidate.id,
       inputs: [fixture.referenceA.id],
-    });
-    await fixture.insertMetricPoint({
-      runId: candidateRunId,
-      name: 'score',
-      value: Number.NaN,
-      step: 0,
-      datasetDigest: fixture.referenceA.digest,
+      latestMetrics: { score: 'NaN' },
     });
     await fixture.insertEvaluationRun({
       modelVersionId: fixture.baseline.id,

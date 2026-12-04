@@ -176,11 +176,10 @@ async function checkRunMedia(page) {
 }
 
 async function checkDescriptionAndComments(page) {
-  step('Run detail: description from mlflow.note.content and comments');
+  step('Run detail: description and comments');
   await openTab(page, '詳細');
   const description = page.locator('section.run-description .markdown-view');
   await description.getByRole('heading', { name: '学習の説明' }).waitFor();
-  await description.getByText('MLflow の set-tag から追記').waitFor();
   const comments = page.getByRole('region', { name: 'コメント' });
   const [threadBody, replyBody] = fixture.commentBodies;
   const thread = comments.locator('li.comment-thread-group', { hasText: threadBody });

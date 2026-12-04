@@ -95,7 +95,7 @@ ProjectのRoleは2つの方法で付けます。どちらもProjectのAdminが�
 
 「Members」の一覧では、［実効Role］と［付与元］（「直接付与: Editor」「group mmt-proj-asr-editors」）で、どこから付いたRoleかを確認できます。この一覧には、直接付与かgroupへの付与がある人だけが出ます。Publicで使っているだけの人は出ず、［実効Role］にもPublicのEditorは含みません。
 
-実効Roleの判定は、画面、独自API、MLflow互換API、API token、Job限定tokenのどれでも同じです。
+実効Roleの判定は、画面、API、API token、Job限定tokenのどれでも同じです。
 
 ### メンバーを追加する
 

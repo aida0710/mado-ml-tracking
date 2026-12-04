@@ -46,7 +46,7 @@ import type { RunService } from './runService.js';
 const OPENLINEAGE_RUN_ORIGIN = 'openlineage';
 // 受け口の作るRunの種類。OpenLineageのJobは取得・変換などの処理で、学習かどうかは分からない。
 const OPENLINEAGE_RUN_KIND = 'processing';
-// 出力のバージョンを作るときの同一性のロック。MLflowのデータセットのロック（4183）とは別の名前空間。
+// 出力のバージョンを作るときの同一性のロック。4183は以前MLflowのデータセットが使っていたので避けた。
 const OPENLINEAGE_VERSION_LOCK_NAMESPACE = 4184;
 
 /**

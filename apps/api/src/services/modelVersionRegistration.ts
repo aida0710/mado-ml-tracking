@@ -37,9 +37,8 @@ export interface ModelVersionRegistration {
 
 /**
  * 呼び出し元のトランザクションで、変更できないModelVersionを挿入し、モデルの自動実行を始める。
- * 元のRunにはmodel_versionsの外部キーと同じFOR KEY SHAREのロックをかける。MLflowの登録はここで
- * 既にLogged Modelのロックを持っており、Runにより強いロックをかけると、RunをLogged Modelより
- * 先にロックするruns/outputsとデッドロックするため。
+ * 元のRunにはmodel_versionsの外部キーと同じFOR KEY SHAREのロックをかける。登録のあいだも、
+ * Runの状態の変更などの更新を妨げないため。
  */
 export async function registerModelVersion(
   connection: PoolClient,

@@ -27,7 +27,7 @@ export const runMediaSchema = namedContractSchema(
     thumbnailArtifactId: idSchema.nullable(),
     caption: z.string().nullable(),
     metadata: jsonObjectSchema,
-    source: z.enum(['native', 'mlflow']),
+    source: z.enum(['native']),
     path: z.string(),
     mimeType: z.string(),
     size: z.number().int(),

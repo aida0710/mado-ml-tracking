@@ -213,26 +213,25 @@ def test_the_run_that_start_run_returns_in_a_job_records_distributions_at_the_me
     assert list(api.store.run_records) == [(run_id, "class_counts", 30)]
 
 
-def test_a_run_fetched_with_the_mlflow_run_id_records_distributions_at_explicit_steps(api):
-    # MLflowのAPIは、ネイティブのRunのID（UUID）をrun_idとして返す。学習のコードでは
-    # mlflow.active_run().info.run_idがこの値になる。
-    mlflow_run_id = api.create_run()
+def test_a_run_fetched_by_id_records_distributions_at_explicit_steps(api):
+    # SDKの外（APIや別のプロセス）で作ったRunを、IDで取ってきて記録する。
+    run_id = api.create_run()
     client = api.client()
 
-    run = client.get_run(PROJECT_ID, mlflow_run_id)
+    run = client.get_run(PROJECT_ID, run_id)
     run.log_distribution("train/class_counts", CLASS_COUNTS, step=500)
     run.log_distribution("train/class_counts", CLASS_COUNTS)
 
-    assert ("GET", f"runs/{mlflow_run_id}") in api.requests
+    assert ("GET", f"runs/{run_id}") in api.requests
     assert [item["step"] for item in sent_items(api)] == [500, 501]
     assert list(api.store.run_records) == [
-        (mlflow_run_id, "train/class_counts", 500),
-        (mlflow_run_id, "train/class_counts", 501),
+        (run_id, "train/class_counts", 500),
+        (run_id, "train/class_counts", 501),
     ]
 
 
-def test_without_sdk_metrics_the_default_steps_of_an_mlflow_run_start_at_zero(api):
-    # MLflowで記録したメトリクスはSDKの手元に無いので、current_stepは0のまま。
+def test_without_sdk_metrics_the_default_steps_of_a_fetched_run_start_at_zero(api):
+    # ほかで記録したメトリクスはSDKの手元に無いので、current_stepは0のまま。
     run = api.client().get_run(PROJECT_ID, api.create_run())
 
     run.log_distribution("class_counts", CLASS_COUNTS)

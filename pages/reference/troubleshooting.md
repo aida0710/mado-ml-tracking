@@ -86,13 +86,19 @@ Authentikに接続できないあいだは、前回の確認から`MMT_OIDC_RECH
 | 403 `project_forbidden` | 所有者のProjectのRoleが足りない、またはtokenを限定したProjectと違う | Roleを確かめる。groupから外れていないかも確かめる |
 | 403 `session_required` | ブラウザでだけ使える操作（自分のパスワード変更、コンピュータの自分の設定、Projectの完全な削除など） | 画面から操作する |
 | 403 `job_token_forbidden` | Job限定tokenで許されていない操作 | 実行コードから行える操作か確かめる（[API tokenとService Account](/admin/tokens)） |
-| 401 `basic_auth_unsupported` | 独自APIにBasic認証を使った | Bearer tokenにする。Basic認証はMLflow互換APIだけ |
+| 401 `basic_auth_unsupported` | Basic認証を使った | `Authorization: Bearer <API token>`にする。APIはBasic認証を受け付けない |
 
 tokenのscopeと限定したProjectは、次のコマンドで確かめられます。
 
 ```sh
 curl -sS -H "Authorization: Bearer $MMT_API_TOKEN" "$MMT_API_URL/api/auth/token"
 ```
+
+## MLflowのSDKからの記録が410になる {#mlflow-410}
+
+MLflow互換のAPI（`/api/mlflow/...`）はありません。どの要求にも410が返り、本文の`error_code`は`ENDPOINT_NOT_FOUND`です。
+
+学習コードを、[Python SDK](/tracking/sdk)か`/api/projects/<Project ID>/`の下のAPIで記録するように書き換えます。環境変数は`MLFLOW_TRACKING_URI`・`MLFLOW_TRACKING_TOKEN`の代わりに、`MMT_API_URL`・`MMT_API_TOKEN`・`MMT_PROJECT_ID`・`MMT_EXPERIMENT_ID`を設定します。MLflowの呼び出しとの対応は[API](/reference/api#mlflow-api)にあります。
 
 ## ブラウザの操作が403 `invalid_origin`になる
 

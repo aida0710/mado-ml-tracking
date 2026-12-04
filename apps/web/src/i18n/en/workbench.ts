@@ -65,7 +65,6 @@ export const workbenchText = {
   applySample: 'Add sample',
   smokeSample: 'Smoke test (standard library)',
   sdkSample: 'MMT SDK metrics',
-  mlflowSample: 'MLflow 3 metrics',
   inferenceSample: 'CPU inference',
   trainingSample: 'CPU training',
   trainingSampleTaskRegistersModel: "The Task's output model setting (Artifact path model/weights.json) registers these weights after the Run succeeds.",
@@ -100,7 +99,6 @@ export const workbenchText = {
 // キーは、APIがRunOutputRegistration.errorに保存する変わらないコード。
 export const outputRegistrationErrorLabels = {
   model_not_found: 'Destination model not found',
-  model_deleted: 'Destination model was deleted',
   model_family_mismatch: 'A model with the same name already exists in another family',
   artifact_not_found: 'No artifact at the specified path in this run',
   invalid_version: 'Could not generate a valid version name from the template',

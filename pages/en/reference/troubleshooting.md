@@ -86,13 +86,19 @@ The login attempt limit was exceeded (429 `rate_limited`). Wait for the `Retry-A
 | 403 `project_forbidden` | The owner's Project role is insufficient, or the Project differs from the token's | Check the role, and whether the owner left a group |
 | 403 `session_required` | A browser-only operation (changing your own password, your own settings on a computer, purging a Project, and so on) | Use the screen |
 | 403 `job_token_forbidden` | Not allowed for Job tokens | Check what running code may do ([API tokens and Service Accounts](/en/admin/tokens)) |
-| 401 `basic_auth_unsupported` | Basic authentication on the native API | Use a Bearer token. Basic authentication works only on the MLflow-compatible API |
+| 401 `basic_auth_unsupported` | Basic authentication was used | Send `Authorization: Bearer <API token>`. The API does not accept Basic authentication |
 
 Check a token's scopes and Project with:
 
 ```sh
 curl -sS -H "Authorization: Bearer $MMT_API_TOKEN" "$MMT_API_URL/api/auth/token"
 ```
+
+## Recording from the MLflow SDK returns 410 {#mlflow-410}
+
+There is no MLflow-compatible API (`/api/mlflow/...`). Every request returns 410, with `error_code` `ENDPOINT_NOT_FOUND` in the body.
+
+Change the training code to record with the [Python SDK](/en/tracking/sdk) or the API under `/api/projects/<Project ID>/`. Instead of `MLFLOW_TRACKING_URI` and `MLFLOW_TRACKING_TOKEN`, set `MMT_API_URL`, `MMT_API_TOKEN`, `MMT_PROJECT_ID`, and `MMT_EXPERIMENT_ID`. [API](/en/reference/api#mlflow-api) lists which calls correspond to MLflow's.
 
 ## Browser actions return 403 `invalid_origin`
 

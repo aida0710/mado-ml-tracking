@@ -1,7 +1,7 @@
 import { findComparisonKindError } from './runFilterValueKinds';
 import { text, textTemplates } from '../i18n/catalog';
 
-/** Runの検索欄が送るもの。名前の部分文字列か、MLflowの検索の絞り込み。 */
+/** Runの検索欄が送るもの。名前の部分文字列か、検索式の絞り込み。 */
 export type RunSearchConditions = { name: string } | { filter: string } | Record<string, never>;
 
 // 先頭に`group.`があれば絞り込みとみなす。それ以外はRunの名前と照らし合わせる。

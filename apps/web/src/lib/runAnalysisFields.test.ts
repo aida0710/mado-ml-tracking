@@ -73,11 +73,11 @@ describe('既定の平行座標の軸', () => {
 });
 
 describe('分析の目的metric', () => {
-  it('system.*とsystem/はほかのmetricの後ろに並べ、既定に選ばない', () => {
+  it('system.*はほかのmetricの後ろに並べ、既定に選ばない', () => {
     const metricKeys = orderAnalysisMetricKeys([
       'system.cpu.percent',
       'val_loss',
-      'system/gpu_0_utilization_percentage',
+      'system.gpu.0.utilization_percent',
       'evaluation.duration_match_rate',
       'val_loss',
     ]);
@@ -85,7 +85,7 @@ describe('分析の目的metric', () => {
       'evaluation.duration_match_rate',
       'val_loss',
       'system.cpu.percent',
-      'system/gpu_0_utilization_percentage',
+      'system.gpu.0.utilization_percent',
     ]);
     expect(resolveAnalysisTarget(null, { metricKeys: orderAnalysisMetricKeys(['system.cpu.percent', 'val_loss']), objectiveMetric: null })).toEqual({
       source: 'latest_metric',

@@ -3,13 +3,11 @@ import type {
   AuditEventPage,
   Comment,
   CommentPage,
-  ModelVersion,
   Project,
 } from '@mmt/contracts';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { executionFixture } from './fixtures.js';
 import { createHarness, entity, login, request, testDatabaseUrl, type Harness } from './harness.js';
-import { trackingClient } from './mlflow-tracking-fixtures.js';
 
 describe.skipIf(!testDatabaseUrl)('Run・モデルバージョンのスレッド形式コメント（独立PostgreSQL）', () => {
   let harness: Harness;
@@ -239,39 +237,12 @@ describe.skipIf(!testDatabaseUrl)('Run・モデルバージョンのスレッド
     ).toBe(404);
   });
 
-  it('削除済みのRun・モデルバージョンへの投稿は409になる', async () => {
-    await entity(
-      await trackingClient(harness.app, fixture).post('/runs/delete', { run_id: runId }),
-      200,
-    );
+  it('削除済みのRunへの投稿は409になる', async () => {
+    // Runをdeletedにする経路は消したMLflow互換APIだけだったので、その時期に消したRunを直接作る。
+    await harness.database.query("UPDATE runs SET lifecycle_stage='deleted' WHERE id=$1", [runId]);
     const runResponse = await postComment({ body: 'late' });
     expect(runResponse.status).toBe(409);
     expect(((await runResponse.json()) as { code: string }).code).toBe('comment_target_deleted');
-
-    // MLflowはバージョンを番号で指すので、自動で番号を振ったバージョンを削除する。
-    const numbered = await entity<ModelVersion>(
-      await request(harness.app, `${fixture.basePath}/models/${fixture.model.id}/versions`, {
-        method: 'POST',
-        cookie: fixture.editor.cookie,
-        body: { defaultCodeVersionId: fixture.codeVersion.id },
-      }),
-    );
-    await entity(
-      await request(
-        harness.app,
-        `/api/mlflow/projects/${fixture.project.id}/api/2.0/mlflow/model-versions/delete`,
-        {
-          method: 'DELETE',
-          cookie: fixture.editor.cookie,
-          body: { name: fixture.model.name, version: numbered.version },
-        },
-      ),
-      200,
-    );
-    expect(
-      (await postComment({ targetType: 'model_version', targetId: numbered.id, body: 'late' }))
-        .status,
-    ).toBe(409);
   });
 
   it('モデルバージョンへの投稿にはregistry:writeが要り、runs:writeだけのtokenは403になる', async () => {

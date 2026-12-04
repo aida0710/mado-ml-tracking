@@ -107,7 +107,6 @@ export const runSchema = namedContractSchema(
     kind: runKindSchema,
     status: runStatusSchema,
     parameters: jsonObjectSchema,
-    recordedParameters: jsonObjectSchema.optional(),
     tags: stringMapSchema,
     latestMetrics: z.record(z.string(), latestMetricValueSchema),
     modelVersionId: idSchema.nullable(),
@@ -132,19 +131,11 @@ export const runSchema = namedContractSchema(
     endedAt: timestampSchema.nullable(),
     error: z.string().nullable(),
     syncOrigin: z.string().nullable().optional(),
-    // ネイティブのAPIは、Run型には無いこれらのMLflowの管理用の列を返す。公開するスキーマが
-    // 応答と一致するよう宣言している（契約の担当者に報告済み）。
+    // ネイティブのAPIは、Run型には無いこの列を返す。公開するスキーマが応答と一致するよう
+    // 宣言している。
     lifecycleStage: describedField(
       z.enum(['active', 'deleted']).optional(),
-      'MLflowの削除状態。contractsのRun型には無いが、native APIの応答に含まれる',
-    ),
-    mlflowManaged: describedField(
-      z.boolean().optional(),
-      'MLflow互換APIで作ったRunか。contractsのRun型には無いが、native APIの応答に含まれる',
-    ),
-    mlflowUserId: describedField(
-      z.string().nullable().optional(),
-      'MLflowのuser_id。contractsのRun型には無いが、native APIの応答に含まれる',
+      '削除状態。deletedは、消したMLflow互換APIで削除したRunだけ。contractsのRun型には無いが、native APIの応答に含まれる',
     ),
   }),
 );

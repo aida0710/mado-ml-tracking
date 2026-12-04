@@ -5,11 +5,11 @@ description: Personal API tokens, Service Accounts that belong to no person, sco
 
 # API tokens and Service Accounts
 
-The SDK, MLflow, workers, and CI authenticate to the API with API tokens. There are three kinds.
+The SDK, workers, and CI authenticate to the API with API tokens. There are three kinds.
 
 | Kind | Owner | Where it is issued | Good for |
 | --- | --- | --- | --- |
-| Personal API token | The signed-in user | **My API tokens** in **Account** or **Project settings**, or **Connect from SDK or MLflow 3** | Recording Runs from your own PC or notebook |
+| Personal API token | The signed-in user | **My API tokens** in **Account** or **Project settings**, or **Connect from SDK** | Recording Runs from your own PC or notebook |
 | Service Account token | A Service Account (not tied to a person) | **Service accounts** in **Project settings** | Long-running workers, automation, CI |
 | Job token | The creator of the Run | Workers receive one automatically for each Job | Recording to the Run from the running code. Nobody issues these by hand |
 
@@ -68,26 +68,26 @@ An expired token returns 401. Issue a new token and replace the old one before i
 | Field | Example |
 | --- | --- |
 | **Name** | `laptop-notebook` (a name that says where it is used) |
-| **Purpose** | **Record from SDK or MLflow 3** to record Runs (the default: `read`, `runs:write`, `registry:write`, `artifacts:write`) |
+| **Purpose** | **Record from SDK** to record Runs (the default: `read`, `runs:write`, `registry:write`, `artifacts:write`) |
 | **Expires at** | **90 days** |
 
 The purposes on offer are below. A purpose that needs a scope above the owner's role is not shown.
 
 | Purpose | Scopes |
 | --- | --- |
-| **Record from SDK or MLflow 3** | `read`, `runs:write`, `registry:write`, `artifacts:write` |
+| **Record from SDK** | `read`, `runs:write`, `registry:write`, `artifacts:write` |
 | **Submit jobs from the command line** | `read`, `jobs:write` |
 | **Run jobs as a worker** (Service Accounts only) | `read`, `worker:execute`, `artifacts:write` |
 | **Read only** | `read` |
 | **Choose scopes manually** | The checked ones |
 
-Besides recording, a token for **Record from SDK or MLflow 3** can delete dataset versions that nothing uses, and a Project admin's token can delete Artifacts as well (on the same conditions as on the screen).
+Besides recording, a token for **Record from SDK** can delete dataset versions that nothing uses, and a Project admin's token can delete Artifacts as well (on the same conditions as on the screen).
 
 3. Click **Copy token** and store the token somewhere safe. It is never shown again after you close the dialog.
 
-Tokens issued on the screen are limited to that Project. **Issue API token for this project** in **Connect from SDK or MLflow 3**, on **Project settings** or under **Record with SDK** on the experiment page, opens the same dialog.
+Tokens issued on the screen are limited to that Project. **Issue API token for this project** in **Connect from SDK**, on **Project settings** or under **Record with SDK** on the experiment page, opens the same dialog.
 
-The **Configuration example** in the dialog holds the environment variables for the Python SDK and MLflow 3 together, without the token. Copy it with **Copy example** and paste it into a terminal; it asks for `API token:`, where you paste the token you copied.
+The **Configuration example** in the dialog holds the environment variables for the Python SDK, without the token. Copy it with **Copy example** and paste it into a terminal; it asks for `API token:`, where you paste the token you copied.
 
 In a terminal, type the token into an environment variable instead of writing it in command arguments or files. The example works in both bash and zsh (the macOS default):
 
@@ -161,23 +161,15 @@ While a Project is archived, tokens limited to it (including those of Service Ac
 
 ## Job tokens
 
-For each Job, the worker receives a token valid only for that Job (starting with `mado_mtj_`) and passes it to the running code as `MMT_API_TOKEN` and `MLFLOW_TRACKING_TOKEN`. The worker's own token is never passed to the code. Nobody issues or manages Job tokens by hand.
+For each Job, the worker receives a token valid only for that Job (starting with `mado_mtj_`) and passes it to the running code as `MMT_API_TOKEN`. The worker's own token is never passed to the code. Nobody issues or manages Job tokens by hand.
 
 - Permissions follow the Run creator's current effective role. The scopes are `read`, `runs:write`, `artifacts:write`, and `registry:write`.
-- The token can write only to the target Run (metrics, params, tags, logs, input datasets, Artifacts), model and dataset versions whose source is that Run, the Run's Logged Models, and the creation of the output Model. Writing to other Runs in the Project, issuing tokens, Project settings, and automation rules return 403 `job_token_forbidden`.
+- The token can write only to the target Run (metrics, tags, logs, Artifacts, media, distributions, checkpoints), model and dataset versions whose source is that Run, and the creation of the output Model. Writing to other Runs in the Project, issuing tokens, Project settings, and automation rules return 403 `job_token_forbidden`.
 - It can read anything in the same Project, for example to fetch an upstream Run's Artifacts.
 - When the Job ends (finished, failed, or canceled), the token returns 401.
 
 See [Worker](/en/compute/worker) for using it from the running code.
 
-## MLflow Basic authentication
+## Basic authentication is not accepted
 
-For tools that only accept a username and password, the MLflow-compatible API (`/api/mlflow/...`) also accepts Basic authentication. Put the API token in the password; the username may be empty. Local account passwords are not accepted.
-
-```sh
-export MLFLOW_TRACKING_USERNAME=token
-printf 'API token: '; read -r -s MLFLOW_TRACKING_PASSWORD; echo
-export MLFLOW_TRACKING_PASSWORD
-```
-
-Basic authentication to the native API returns 401 `basic_auth_unsupported`. See [Recording from MLflow 3](/en/tracking/mlflow) for the MLflow connection.
+The API accepts a token only as `Authorization: Bearer <API token>`. Basic authentication returns 401 `basic_auth_unsupported`.

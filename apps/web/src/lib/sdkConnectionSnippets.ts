@@ -2,9 +2,8 @@ import { clientApiUrl } from './clientApiUrl';
 import { madoTrackingInstallLines } from './madoTrackingPackage';
 import { pythonString } from './pythonSnippet';
 import { exportLine, joinLines, promptedSecretLines } from './shellSnippet';
-import { EXAMPLE_EXPERIMENT_NAME } from './tokenUsageSnippet';
 
-/** SDKとMLflowの案内の、Python SDKのタブでコピーできるもの。 */
+/** SDKの案内でコピーできるもの。 */
 export interface SdkConnectionSnippets {
   install: string;
   environment: string;
@@ -16,11 +15,14 @@ export interface SdkConnectionSnippets {
 const SDK_VENV_DIRECTORY = '.venv';
 const SDK_INSTALL_EXTRAS = ['telemetry'];
 const EXAMPLE_RUN_NAME = 'first-run';
+// 画面で選ばれたExperimentが無いときに例が記録する先。start_runのexperiment_nameは、まだ無ければ
+// これを作る。
+const EXAMPLE_EXPERIMENT_NAME = 'my-experiment';
 
 /**
  * Python SDK（mado-tracking）の、このProjectについての設定。選んだExperimentがあればその
  * Experimentについての設定（MMT_EXPERIMENT_ID）も含む。無ければ例は代わりにExperimentの名前を
- * 書き、start_runはそのExperimentが無ければ作る。tokenはMLflowの例と同じく端末から読み込む。
+ * 書き、start_runはそのExperimentが無ければ作る。tokenは端末から読み込む。
  */
 export function buildSdkConnectionSnippets(settings: {
   origin: string;

@@ -21,7 +21,7 @@ const revisionSchema = z.number().int().min(1).max(MAX_TASK_REVISION);
 // ポーリングと履歴の移動の負荷を抑えつつ、より大きなページの要求も許す。
 export const DEFAULT_TASK_HISTORY_LIMIT = 50;
 export const MAX_TASK_HISTORY_LIMIT = 200;
-// Artifactのパスは、artifactsテーブルのMLflowのArtifactのパスと同じ上限で保存する。
+// 出力として宣言するArtifactのパスの上限。保存できるArtifactのパス（1024文字まで）に収まる。
 const MAX_OUTPUT_ARTIFACT_PATH_LENGTH = 1000;
 const outputModelSchema = z
   .strictObject({

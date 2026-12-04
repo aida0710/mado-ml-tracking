@@ -2,12 +2,8 @@ import type { Artifact } from '@mmt/contracts';
 import type { ArtifactContent } from '@mmt/platform';
 import { isInlineArtifactMimeType } from '../domain/artifactMimeType.js';
 
-// Artifactのidが指す中身は変わらないので、ネイティブの中身のURLは1年間のprivateキャッシュで安全。
-export const IMMUTABLE_ARTIFACT_CACHE_CONTROL = 'private, max-age=31536000, immutable';
-// MLflowのパスは別のArtifactを指し直せるので、その応答をキャッシュしてはならない。
-export const MUTABLE_ARTIFACT_CACHE_CONTROL = 'private, no-store';
-
-export type ArtifactDisposition = 'inline-when-safe' | 'attachment';
+// Artifactのidが指す中身は変わらないので、中身のURLは1年間のprivateキャッシュで安全。
+const IMMUTABLE_ARTIFACT_CACHE_CONTROL = 'private, max-age=31536000, immutable';
 
 export function artifactEntityTag(artifact: Pick<Artifact, 'sha256'>): string {
   return `"sha256-${artifact.sha256}"`;
@@ -21,34 +17,28 @@ function encodeFilename(filename: string): string {
   );
 }
 
-function contentDisposition(artifact: Artifact, disposition: ArtifactDisposition): string {
-  const isInline =
-    disposition === 'inline-when-safe' && isInlineArtifactMimeType(artifact.mimeType);
+function contentDisposition(artifact: Artifact): string {
+  const isInline = isInlineArtifactMimeType(artifact.mimeType);
   const filename = artifact.path.split('/').at(-1)!;
   return `${isInline ? 'inline' : 'attachment'}; filename*=UTF-8''${encodeFilename(filename)}`;
 }
 
 /** 1つのArtifactの全体・部分・not-modifiedの応答で共通のヘッダー。 */
-export function artifactValidatorHeaders(
-  artifact: Artifact,
-  cacheControl: string,
-): Record<string, string> {
-  return { ETag: artifactEntityTag(artifact), 'Cache-Control': cacheControl };
+export function artifactValidatorHeaders(artifact: Artifact): Record<string, string> {
+  return { ETag: artifactEntityTag(artifact), 'Cache-Control': IMMUTABLE_ARTIFACT_CACHE_CONTROL };
 }
 
 export function artifactContentHeaders(download: {
   artifact: Artifact;
   content: ArtifactContent;
-  disposition: ArtifactDisposition;
-  cacheControl: string;
 }): Record<string, string> {
   const { artifact, content } = download;
   const headers: Record<string, string> = {
-    ...artifactValidatorHeaders(artifact, download.cacheControl),
+    ...artifactValidatorHeaders(artifact),
     'Content-Type': artifact.mimeType,
     'Content-Length': String(content.size),
     'Accept-Ranges': 'bytes',
-    'Content-Disposition': contentDisposition(artifact, download.disposition),
+    'Content-Disposition': contentDisposition(artifact),
     'X-Content-Type-Options': 'nosniff',
     'Content-Security-Policy': "sandbox; default-src 'none'",
   };

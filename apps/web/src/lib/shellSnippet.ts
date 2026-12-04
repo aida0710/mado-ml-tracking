@@ -21,11 +21,6 @@ export function promptedSecretLines(variable: string, prompt = 'API token'): str
   return [`printf ${shellQuote(`${prompt}: `)}; read -r -s ${variable}; echo`, `export ${variable}`];
 }
 
-/** `variable`に、別の変数がすでに持つ値を入れる。秘密の値の入力を1回で済ませるため。 */
-export function exportFromVariableLine(variable: string, sourceVariable: string): string {
-  return `export ${variable}="$${sourceVariable}"`;
-}
-
 export function joinLines(lines: string[]): string {
   return `${lines.join('\n')}\n`;
 }

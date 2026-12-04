@@ -47,7 +47,6 @@ import {
   type AuditEventDraft,
 } from './auditService.js';
 import type { ReportSnapshotService } from './reportSnapshotService.js';
-import type { RunMediaService } from './runMediaService.js';
 
 interface ReportReference {
   projectId: string;
@@ -107,7 +106,6 @@ export class ReportService {
     private readonly database: Database,
     private readonly dependencies: {
       snapshots: ReportSnapshotService;
-      runMedia: RunMediaService;
       /** 1つのバージョンのスナップショットデータの上限（MMT_REPORT_SNAPSHOT_MAX_BYTES）。 */
       snapshotMaxBytes: number;
     },
@@ -505,24 +503,17 @@ export class ReportService {
         message: 'a private saved view cannot be referenced from a report; share it with the project first',
       });
     for (const media of references.media)
-      await this.requireMediaTable(principal, { projectId, ...media });
+      await this.requireMediaTable({ projectId, ...media });
   }
 
-  // MLflowが記録した表にはrun_mediaの行が無い。最初の行を開いて、表があることを確かめる。
-  private async requireMediaTable(
-    principal: Principal,
-    media: { projectId: string; runId: string; mediaId: string },
-  ): Promise<void> {
+  private async requireMediaTable(media: {
+    projectId: string;
+    runId: string;
+    mediaId: string;
+  }): Promise<void> {
     const kind = await findRunMediaKind(this.database, media);
-    if (kind === 'table') return;
-    if (kind !== undefined) invalidReference('media that the report references is not a table');
-    try {
-      await this.dependencies.runMedia.table(principal, media, { offset: 0, limit: 1 });
-    } catch (error) {
-      if (error instanceof DomainError && [404, 422].includes(error.status))
-        invalidReference('a table that the report references is not in this run');
-      throw error;
-    }
+    if (kind === undefined) invalidReference('a table that the report references is not in this run');
+    if (kind !== 'table') invalidReference('media that the report references is not a table');
   }
 
   private async requireViewer(principal: Principal, projectId: string): Promise<void> {

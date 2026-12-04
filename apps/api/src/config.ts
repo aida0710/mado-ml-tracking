@@ -46,9 +46,6 @@ const DEFAULT_ARTIFACT_DELETE_GRACE_DAYS = 7;
 const DEFAULT_UPLOAD_REQUEST_TIMEOUT_MS = 0;
 // 止まったクライアントのソケットは、2分間何も受け取らなければ解放する。
 const DEFAULT_UPLOAD_IDLE_TIMEOUT_MS = 120_000;
-// MLflowのmpu/completeは同期で応答する。待ち時間をSDKの既定のリクエストタイムアウト（120秒）
-// より短くし、検証が遅いときはSDKが諦めて中断する前に503を返す。
-const DEFAULT_UPLOAD_FINALIZE_WAIT_MS = 100_000;
 // APIのリクエストが有効期限を省いたときは、以前の既定の1年を保つ。
 const DEFAULT_TOKEN_LIFETIME_DAYS = 365;
 // 運用者が決める既定値には従来の10年の上限を残す。明示した有効期限には長さの上限が無い。
@@ -153,15 +150,6 @@ const environmentSchema = z.object({
     .int()
     .min(0)
     .default(DEFAULT_UPLOAD_IDLE_TIMEOUT_MS),
-  MMT_MLFLOW_MULTIPART_UPLOADS: z.enum(['true', 'false']).default('true'),
-  // 署名付きURLでのダウンロードは実装していない。trueにするとMLflow 3.17以降のSDKの
-  // ダウンロードが失敗する。
-  MMT_MLFLOW_MULTIPART_DOWNLOADS: z.enum(['true', 'false']).default('false'),
-  MMT_UPLOAD_FINALIZE_WAIT_MS: z.coerce
-    .number()
-    .int()
-    .min(0)
-    .default(DEFAULT_UPLOAD_FINALIZE_WAIT_MS),
   // 32バイトのbase64。無いと、秘密情報が要る保存先を作れない。
   MMT_STORAGE_SECRET_KEY: optionalSetting,
   // 鍵を分けて、連携の認証情報を保存先の秘密情報から切り離す。
@@ -233,10 +221,6 @@ export interface ApiConfig {
   // 0はタイムアウトを無効にする。
   uploadRequestTimeoutMs: number;
   uploadIdleTimeoutMs: number;
-  // MLflowのserver-infoで知らせる。uploads=falseならmpu/*に、SDKが別の方法へ切り替える501を返す。
-  mlflowMultipart: { uploadsEnabled: boolean; downloadsEnabled: boolean };
-  // MLflowのmpu/completeが、503を返す前にアップロードの確定処理（finalizer）を待つ時間。
-  uploadFinalizeWaitMs: number;
   // DBにある保存先の秘密情報を暗号化する。MMT_STORAGE_SECRET_KEYが無ければnull。
   storageSecretKey: SecretKey | null;
   pluginSecretKey: SecretKey | null;
@@ -424,11 +408,6 @@ export function loadConfig(environment: NodeJS.ProcessEnv = process.env): ApiCon
     artifactDeleteGraceDays: settings.MMT_ARTIFACT_DELETE_GRACE_DAYS,
     uploadRequestTimeoutMs: settings.MMT_UPLOAD_REQUEST_TIMEOUT_MS,
     uploadIdleTimeoutMs: settings.MMT_UPLOAD_IDLE_TIMEOUT_MS,
-    mlflowMultipart: {
-      uploadsEnabled: settings.MMT_MLFLOW_MULTIPART_UPLOADS === 'true',
-      downloadsEnabled: settings.MMT_MLFLOW_MULTIPART_DOWNLOADS === 'true',
-    },
-    uploadFinalizeWaitMs: settings.MMT_UPLOAD_FINALIZE_WAIT_MS,
     storageSecretKey,
     pluginSecretKey,
     hookSecretKey,

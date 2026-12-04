@@ -40,7 +40,7 @@ export const runsText = {
   chartTarget: 'Runs to chart',
   chartGroupingAppliesToAll: "All charts show each group's average and range.",
   systemMetricsEmpty:
-    'No system metrics yet. Record CPU, GPU, and memory usage with start_run(..., system_metrics=True) in the SDK or mlflow.start_run(log_system_metrics=True) in MLflow 3.',
+    'No system metrics yet. Record CPU, GPU, and memory usage with start_run(..., system_metrics=True) in the SDK.',
   resumeTimeline: 'Execution segments',
   resumeSegmentRunning: 'Running',
   resumeSegmentStart: 'Start',
@@ -55,7 +55,7 @@ export const runsText = {
   runsNoneForViewer:
     'No runs yet. Only project members with the Editor role or above can record runs.',
   experimentsNoneYet:
-    'No experiments yet. An experiment groups runs with the same purpose (e.g. whisper-small-finetune). Create one with “Create first experiment”, or pass a name to experiment_name in the SDK or set_experiment in MLflow; the experiment is created when recording starts.',
+    'No experiments yet. An experiment groups runs with the same purpose (e.g. whisper-small-finetune). Create one with “Create first experiment”, or pass a name to experiment_name in the SDK; the experiment is created when recording starts.',
   experimentsNoneForViewer: 'No experiments yet.',
   experimentSidebarEmpty: 'No experiments yet. Create one with the + button at the top right.',
   experimentSidebarNoMatch: 'No matching experiments.',
@@ -78,12 +78,11 @@ export const systemMetricCategoryLabels = {
   other: 'Other',
 } as const;
 
-/** システムメトリクスのパネルの単位。MLflowのメガバイトはバイトにして描く。 */
+/** システムメトリクスのパネルの単位。 */
 export const systemMetricUnitLabels = {
   percent: '%',
   bytes: 'bytes',
   bytes_per_second: 'bytes/s',
-  bytes_total: 'Cumulative bytes since start',
   load: 'load average',
   celsius: '℃',
   watts: 'W',

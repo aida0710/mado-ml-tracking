@@ -1,12 +1,10 @@
 import { DomainError } from '../errors.js';
 import { inClauseSql } from '../search/inClauseSql.js';
 
-// ネイティブAPIもMLflow APIも、このコードをそれぞれの400の応答に変換する。
 function invalidParameter(message: string): never {
   throw new DomainError({ status: 400, code: 'invalid_request', message });
 }
 
-export type SearchEntity = 'run' | 'experiment';
 interface Token {
   kind: 'word' | 'quoted' | 'number' | 'symbol';
   value: string;
@@ -44,10 +42,7 @@ const runAttributes: Record<string, { expression: string; kind: 'string' | 'numb
   run_uuid: { expression: 'r.id::text', kind: 'string' },
   experiment_id: { expression: 'r.experiment_id::text', kind: 'string' },
   run_name: { expression: 'r.name', kind: 'string' },
-  user_id: {
-    expression: 'COALESCE(r.mlflow_user_id,r.created_by::text)',
-    kind: 'string',
-  },
+  user_id: { expression: 'r.created_by::text', kind: 'string' },
   status: {
     expression:
       "CASE r.status WHEN 'queued' THEN 'SCHEDULED' WHEN 'running' THEN 'RUNNING' WHEN 'finished' THEN 'FINISHED' WHEN 'failed' THEN 'FAILED' ELSE 'KILLED' END",
@@ -60,10 +55,6 @@ const runAttributes: Record<string, { expression: string; kind: 'string' | 'numb
   end_time: {
     expression: '(EXTRACT(EPOCH FROM r.ended_at)*1000)',
     kind: 'number',
-  },
-  artifact_uri: {
-    expression: "'mlflow-artifacts:/runs/'||r.id::text||'/artifacts'",
-    kind: 'string',
   },
   lifecycle_stage: { expression: 'r.lifecycle_stage', kind: 'string' },
 };
@@ -88,19 +79,6 @@ function mlflowRunStatus(value: string): string {
     `unsupported status: ${value} (allowed: ${[...MLFLOW_RUN_STATUSES, ...Object.keys(nativeStatusToMlflow)].join(', ')})`,
   );
 }
-
-const experimentAttributes: Record<string, { expression: string; kind: 'string' | 'number' }> = {
-  name: { expression: 'e.name', kind: 'string' },
-  experiment_id: { expression: 'e.id::text', kind: 'string' },
-  creation_time: {
-    expression: '(EXTRACT(EPOCH FROM e.created_at)*1000)',
-    kind: 'number',
-  },
-  last_update_time: {
-    expression: '(EXTRACT(EPOCH FROM e.updated_at)*1000)',
-    kind: 'number',
-  },
-};
 
 function tokenize(text: string): Token[] {
   const tokens: Token[] = [];
@@ -139,10 +117,7 @@ class SearchCompiler {
   readonly parameters: unknown[];
   private tokens: Token[] = [];
   private offset = 0;
-  constructor(
-    private readonly entity: SearchEntity,
-    initialParameters: unknown[],
-  ) {
+  constructor(initialParameters: unknown[]) {
     this.parameters = [...initialParameters];
   }
   private bind(value: unknown): string {
@@ -180,18 +155,15 @@ class SearchCompiler {
     if (['metric'].includes(group)) group = 'metrics';
     if (['param', 'parameter', 'parameters'].includes(group)) group = 'params';
     if (group === 'tag') group = 'tags';
-    if (group === 'dataset') group = 'datasets';
     if (group === 'attributes') {
       if (['created', 'Created'].includes(key)) key = 'start_time';
       if (['run name', 'Run name', 'Run Name'].includes(key)) key = 'run_name';
-      const attributes = this.entity === 'run' ? runAttributes : experimentAttributes;
-      if (!Object.hasOwn(attributes, key)) invalidParameter(`unsupported search attribute: ${key}`);
-      const attribute = attributes[key]!;
+      if (!Object.hasOwn(runAttributes, key)) invalidParameter(`unsupported search attribute: ${key}`);
+      const attribute = runAttributes[key]!;
       return { ...attribute, group, key };
     }
-    const alias = this.entity === 'run' ? 'r' : 'e';
-    if (group === 'tags' || (this.entity === 'run' && group === 'params')) {
-      const values = group === 'params' ? '(r.parameters||r.recorded_parameters)' : `${alias}.tags`;
+    if (group === 'tags' || group === 'params') {
+      const values = group === 'params' ? 'r.parameters' : 'r.tags';
       return {
         expression: `${values} ->> ${this.bind(key)}::text`,
         kind: 'string',
@@ -199,22 +171,10 @@ class SearchCompiler {
         key,
       };
     }
-    if (this.entity === 'run' && group === 'metrics') {
+    if (group === 'metrics') {
       return {
-        expression: `(${alias}.latest_metrics ->> ${this.bind(key)}::text)::double precision`,
+        expression: `(r.latest_metrics ->> ${this.bind(key)}::text)::double precision`,
         kind: 'number',
-        group,
-        key,
-      };
-    }
-    if (
-      this.entity === 'run' &&
-      group === 'datasets' &&
-      ['name', 'digest', 'context'].includes(key)
-    ) {
-      return {
-        expression: key === 'context' ? 'i.context' : `d.dataset ->> ${this.bind(key)}::text`,
-        kind: 'string',
         group,
         key,
       };
@@ -254,8 +214,8 @@ class SearchCompiler {
     }
     let comparison: string;
     if (operator === 'IN' || operator === 'NOT IN') {
-      if (field.group !== 'datasets' && !(field.group === 'attributes' && field.key === 'run_id'))
-        invalidParameter('IN and NOT IN are supported only for the run_id and datasets attributes');
+      if (!(field.group === 'attributes' && field.key === 'run_id'))
+        invalidParameter('IN and NOT IN are supported only for the run_id attribute');
       if (!this.accept('(')) invalidParameter('IN requires a list of values in parentheses');
       const values: unknown[] = [this.literal(field)];
       while (this.accept(',')) values.push(this.literal(field));
@@ -271,16 +231,12 @@ class SearchCompiler {
       if (!allowed.includes(operator)) invalidParameter(unsupportedOperatorMessage(field, operator));
       const value = this.literal(field);
       const isStatusEquality =
-        this.entity === 'run' &&
         field.group === 'attributes' &&
         field.key === 'status' &&
         (operator === '=' || operator === '!=');
       comparison = `(${field.expression}) ${operator} ${this.bind(
         isStatusEquality ? mlflowRunStatus(String(value)) : value,
       )}`;
-    }
-    if (field.group === 'datasets') {
-      return `EXISTS (SELECT 1 FROM mlflow_run_dataset_inputs i JOIN mlflow_datasets d ON d.project_id=i.project_id AND d.dataset_version_id=i.dataset_version_id WHERE i.project_id=r.project_id AND i.run_id=r.id AND ${comparison})`;
     }
     if (field.group === 'metrics') {
       // PostgreSQLはNaNをどの数より大きいものとして扱う。SDKは!=のときだけNaNに合わせる。
@@ -306,11 +262,6 @@ class SearchCompiler {
       this.tokens = tokenize(order);
       this.offset = 0;
       const field = this.field();
-      if (
-        field.group === 'datasets' ||
-        (this.entity === 'experiment' && field.group !== 'attributes')
-      )
-        invalidParameter('order_by is not supported for this target');
       const direction = this.accept('DESC') ? 'DESC' : 'ASC';
       if (direction === 'ASC') this.accept('ASC');
       if (this.offset !== this.tokens.length) invalidParameter('invalid order_by syntax');
@@ -323,33 +274,27 @@ class SearchCompiler {
       }
       clauses.push(`(${field.expression}) ${direction} NULLS LAST`);
     }
-    const alias = this.entity === 'run' ? 'r' : 'e';
-    if (!clauses.length)
-      clauses.push(
-        this.entity === 'run' ? 'COALESCE(r.started_at,r.created_at) DESC' : 'e.created_at DESC',
-      );
-    clauses.push(`${alias}.id ASC`);
+    if (!clauses.length) clauses.push('COALESCE(r.started_at,r.created_at) DESC');
+    clauses.push('r.id ASC');
     return clauses.join(',');
   }
 }
 
-/** SQLに変換する前の、MLflowの検索構文で書いたフィルタと並び順。 */
+/** SQLに変換する前の、検索構文で書いたフィルタと並び順。 */
 export interface SearchExpression {
   filter: string;
   orderBy: string[];
 }
 
 /**
- * MLflowの検索構文を、`runs r`か`experiments e`に対するSQLに変換する。値は常に`parameters`の
- * 後ろに足すので、呼び出し側は自分のプレースホルダーを先に置く。RunのparameterはMLflowの
- * 読み方と同じく、実行のparameterとSDKが記録したparameterを合わせ、後者を優先する。
+ * Runの検索構文（MLflowのsearch_runsと同じ書き方）を、`runs r`に対するSQLに変換する。値は常に
+ * `parameters`の後ろに足すので、呼び出し側は自分のプレースホルダーを先に置く。
  */
 export function compileSearchExpression(
-  entity: SearchEntity,
   search: SearchExpression,
   parameters: unknown[],
 ): CompiledSearch {
-  const compiler = new SearchCompiler(entity, parameters);
+  const compiler = new SearchCompiler(parameters);
   const filter = compiler.filter(search.filter);
   const orderBy = compiler.orderBy(search.orderBy);
   return { filter, orderBy, parameters: compiler.parameters };

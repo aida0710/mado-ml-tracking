@@ -1,4 +1,4 @@
-/* ブラウザの外からつなぐ手順（IDは埋めてある）。Python SDKとMLflow 3の案内（プロジェクト設定、
+/* ブラウザの外からつなぐ手順（IDは埋めてある）。Python SDKの案内（プロジェクト設定、
    Experiments）、コンピュータのworker、手動の投入。 */
 /* 全幅にして、exportの各行がシェルのキーワードの後で改行されずに収まるようにする。 */
 .recording-connection {
@@ -45,7 +45,7 @@
   white-space: pre;
   overflow-x: auto;
 }
-/* 畳んでおく追加の情報。Basic認証や、最初のコマンドの前に準備すること。 */
+/* 畳んでおく追加の情報。最初のコマンドの前に準備すること。 */
 .connection-more {
   margin-top: 12px;
 }

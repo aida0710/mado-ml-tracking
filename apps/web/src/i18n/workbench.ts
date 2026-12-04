@@ -67,7 +67,6 @@ export const workbenchText = localized({
   applySample: 'サンプルを追加',
   smokeSample: 'スモークテスト（標準ライブラリ）',
   sdkSample: 'MMT SDKのメトリクス',
-  mlflowSample: 'MLflow 3のメトリクス',
   inferenceSample: 'CPU inference',
   trainingSample: 'CPU training',
   trainingSampleTaskRegistersModel: 'Taskの出力モデル設定（Artifactのパス model/weights.json）が、Runの成功後にこの重みを登録する。',
@@ -102,7 +101,6 @@ export const workbenchText = localized({
 // キーは、APIがRunOutputRegistration.errorに保存する変わらないコード。
 export const outputRegistrationErrorLabels: Record<string, string> = localized({
   model_not_found: '登録先のモデルが見つかりません',
-  model_deleted: '登録先のモデルは削除されています',
   model_family_mismatch: '同じ名前のモデルが別の系列で既にあります',
   artifact_not_found: '指定したパスのArtifactがRunにありません',
   invalid_version: 'バージョン名のテンプレートから有効なバージョン名を作れませんでした',

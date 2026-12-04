@@ -8,7 +8,6 @@ const kinds: LineageNode['kind'][] = [
   'datasetVersion',
   'run',
   'modelVersion',
-  'loggedModel',
   'codeVersion',
 ];
 
@@ -30,20 +29,16 @@ describe('MMTの関係と詳細へのリンク', () => {
     expect(graph).toEqual(before);
   });
 
-  it('種類に応じた詳細を開き、Logged Modelは元のRunのArtifactsへ進む', () => {
+  it('種類に応じた詳細を開く', () => {
     const urls = kinds.map((kind) =>
-      lineageNodeUrl('project', { id: kind, kind, label: kind, sourceRunId: 'source-run' }),
+      lineageNodeUrl('project', { id: kind, kind, label: kind }),
     );
     expect(urls).toEqual([
       '/projects/project/datasets?version=datasetVersion',
       '/projects/project/runs/run',
       '/projects/project/models?version=modelVersion',
-      '/projects/project/runs/source-run?tab=artifacts',
       '/projects/project/codes?version=codeVersion',
     ]);
-    expect(lineageNodeUrl('project', { id: 'logged', kind: 'loggedModel', label: 'Logged' })).toBe(
-      '/projects/project/artifacts',
-    );
   });
 
   it('長い名前は先頭と末尾を残すので同じ前置きでも見分けられる', () => {

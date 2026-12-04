@@ -1,25 +1,33 @@
 import {
-  MLFLOW_CHECKPOINT_PATH_PREFIX,
-  TRAINING_RUN_KINDS,
+  containsControlCharacter,
   isTrainingRunKind,
   type RunCheckpointFile,
   type RunKind,
 } from '@mmt/contracts';
 import { z } from 'zod';
 import { DomainError } from './errors.js';
-import { isSafeArtifactPath } from '../mlflow/artifacts/artifactPath.js';
-import { jsonObjectSchema, stepSchema, uuidSchema } from './validation.js';
+import { isRelativeFilePath, jsonObjectSchema, stepSchema, uuidSchema } from './validation.js';
 
-/** checkpointを保存し、そこから続けるのは重みを学習するRunだけ。 */
-export const CHECKPOINT_RUN_KINDS: readonly RunKind[] = TRAINING_RUN_KINDS;
 // checkpointのディレクトリはモデルの重みと少数の状態ファイル。manifestの行の大きさをこれで抑える。
 export const MAX_CHECKPOINT_FILES = 10000;
 // metadataは小さな説明（epoch、lossなど）で、学習の状態を置く場所ではない。
 const MAX_CHECKPOINT_METADATA_BYTES = 64 * 1024;
 const MAX_FRAMEWORK_LENGTH = 100;
+// 保存するArtifactのパスと同じ上限。1文字がマルチバイトでも、パスの索引に収まる。
+const MAX_CHECKPOINT_FILE_PATH_BYTES = 1024;
+
+// workerはmanifestのパスにファイルを書き出すので、ドライブ名や制御文字を含むパスも断る。
+function isCheckpointFilePath(path: string): boolean {
+  return (
+    Buffer.byteLength(path, 'utf8') <= MAX_CHECKPOINT_FILE_PATH_BYTES &&
+    isRelativeFilePath(path) &&
+    !/^[a-z]:/i.test(path) &&
+    !containsControlCharacter(path)
+  );
+}
 
 const checkpointFileSchema = z.strictObject({
-  path: z.string().refine(isSafeArtifactPath, 'A safe relative path is required'),
+  path: z.string().refine(isCheckpointFilePath, 'A safe relative path is required'),
   sha256: z.string().regex(/^[a-f0-9]{64}$/, 'A SHA256 digest is required'),
   size: z.number().int().min(0).max(Number.MAX_SAFE_INTEGER),
 });
@@ -64,21 +72,7 @@ function hasUniquePaths(files: readonly RunCheckpointFile[]): boolean {
   return new Set(files.map((file) => file.path)).size === files.length;
 }
 
-/**
- * checkpoints/step-12/model/weights.ptのような、MLflowのRunのArtifactのパスを、stepと
- * checkpointのディレクトリ内のパスに分ける。それ以外のパスはnull。
- */
-export function parseMlflowCheckpointPath(
-  path: string,
-): { step: number; relativePath: string } | null {
-  if (!path.startsWith(MLFLOW_CHECKPOINT_PATH_PREFIX)) return null;
-  const match = /^(0|[1-9][0-9]*)\/(.+)$/.exec(path.slice(MLFLOW_CHECKPOINT_PATH_PREFIX.length));
-  if (!match) return null;
-  const step = Number(match[1]);
-  if (!Number.isSafeInteger(step)) return null;
-  return { step, relativePath: match[2]! };
-}
-
+/** checkpointを保存し、そこから続けるのは重みを学習するRunだけ。 */
 export function assertCheckpointRunKind(kind: RunKind): void {
   if (!isTrainingRunKind(kind))
     throw new DomainError({

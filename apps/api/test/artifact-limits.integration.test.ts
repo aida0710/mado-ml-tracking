@@ -8,7 +8,7 @@ import { createApplication } from '../src/app.js';
 import { serverTimeouts } from '../src/http/serverTimeouts.js';
 import { ArtifactSizeLimit } from '../src/services/artifactSizeLimit.js';
 import { DomainError } from '../src/domain/errors.js';
-import { artifactFixture, transferUrl } from './mlflow-artifacts-fixtures.js';
+import { runFixture } from './fixtures.js';
 import { createHarness, testDatabaseUrl, type Harness } from './harness.js';
 
 // 短い文字列をいくつか送れば超える小ささにして、テストを速く保つ。
@@ -116,7 +116,7 @@ describe.skipIf(!testDatabaseUrl)('Artifactのサイズ上限（独立PostgreSQL
   });
 
   it('Content-Lengthが上限を超えるnative uploadは保存を始めずに413を返し、blobもDB行も残さない', async () => {
-    const fixture = await artifactFixture(harness);
+    const fixture = await runFixture(harness);
     const response = await limitedApplication().request(
       `${fixture.basePath}/runs/${fixture.run.id}/artifacts?path=big.bin`,
       {
@@ -138,7 +138,7 @@ describe.skipIf(!testDatabaseUrl)('Artifactのサイズ上限（独立PostgreSQL
   });
 
   it('Content-Lengthの無いchunk転送が途中で上限を超えたら中断し、書きかけのblobを消す', async () => {
-    const fixture = await artifactFixture(harness);
+    const fixture = await runFixture(harness);
     const response = await limitedApplication().request(
       `${fixture.basePath}/artifacts?path=stream.bin`,
       {
@@ -160,7 +160,7 @@ describe.skipIf(!testDatabaseUrl)('Artifactのサイズ上限（独立PostgreSQL
   });
 
   it('上限以内のchunk転送は保存できる', async () => {
-    const fixture = await artifactFixture(harness);
+    const fixture = await runFixture(harness);
     const response = await limitedApplication().request(
       `${fixture.basePath}/artifacts?path=ok.bin`,
       {
@@ -172,27 +172,5 @@ describe.skipIf(!testDatabaseUrl)('Artifactのサイズ上限（独立PostgreSQL
     );
     expect(response.status).toBe(201);
     expect(await response.json()).toMatchObject({ size: TEST_MAX_BYTES });
-  });
-
-  it('MLflow PUTも同じ上限を通り、MLflow形式のRESOURCE_EXHAUSTEDを413で返す', async () => {
-    const fixture = await artifactFixture(harness);
-    const response = await limitedApplication().request(
-      transferUrl(fixture.mlflowPath, fixture.runRoot, 'weights.bin'),
-      {
-        method: 'PUT',
-        headers: { Origin: 'http://127.0.0.1:5182', Cookie: fixture.editor.cookie },
-        body: chunkedBody(['0123456789', '0123456789']),
-        duplex: 'half',
-      } as RequestInit,
-    );
-    expect(response.status).toBe(413);
-    expect(await response.json()).toEqual({
-      error_code: 'RESOURCE_EXHAUSTED',
-      message: expect.stringContaining('size limit'),
-    });
-    expect(await remainingBlobs()).toEqual([]);
-    expect(await artifactRowCount()).toBe(0);
-    const mappings = await harness.database.query('SELECT 1 FROM mlflow_artifact_paths');
-    expect(mappings.rowCount).toBe(0);
   });
 });

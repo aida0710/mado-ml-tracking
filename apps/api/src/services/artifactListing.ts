@@ -13,23 +13,15 @@ import { DomainError } from '../domain/errors.js';
 export const MAX_TREE_DIRECTORIES = 1000;
 
 /**
- * Runがそのパスで今表示しているArtifactに対して真になるSQLの条件。
- * MLflowのパスの対応付けは常に優先する（あとからnativeで再試行しても置き換わらない）。
- * Artifactを持たない対応付け（MLflowのdelete_artifacts）があるパスには何も表示しない。
- * 対応付けが無ければ、削除されていない最新のArtifactを採り、created_atが同じならidで決める。
- * MLflowのArtifact一覧も同じ規則を使うので、どちらのAPIでも同じパスには同じファイルが出る。
- * 削除済みのArtifactは呼び出し側で除く。
+ * Runがそのパスで今表示しているArtifactに対して真になるSQLの条件。削除されていない最新の
+ * Artifactを採り、created_atが同じならidで決める。削除済みのArtifactは呼び出し側で除く。
  */
 export function currentRunArtifactCondition(artifact: string): string {
-  return `COALESCE(
-    (SELECT mapping.artifact_id IS NOT DISTINCT FROM ${artifact}.id FROM mlflow_artifact_paths mapping
-     WHERE mapping.project_id=${artifact}.project_id AND mapping.owner_kind='run'
-       AND mapping.owner_id=${artifact}.run_id::text AND mapping.path=${artifact}.path),
-    NOT EXISTS(SELECT 1 FROM artifacts newer
+  return `NOT EXISTS(SELECT 1 FROM artifacts newer
      WHERE newer.project_id=${artifact}.project_id
        AND (newer.run_id=${artifact}.run_id OR (newer.run_id IS NULL AND ${artifact}.run_id IS NULL))
        AND newer.path COLLATE "C"=${artifact}.path COLLATE "C" AND newer.deleted_at IS NULL
-       AND (newer.created_at,newer.id)>(${artifact}.created_at,${artifact}.id)))`;
+       AND (newer.created_at,newer.id)>(${artifact}.created_at,${artifact}.id))`;
 }
 
 /** Runの一覧はパスの順。同じパスのバージョンは新しい順に続く。 */

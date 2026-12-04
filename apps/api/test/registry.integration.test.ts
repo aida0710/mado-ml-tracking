@@ -16,7 +16,6 @@ import { reserveModelVersion } from '../src/repositories/modelVersionNumbering.j
 import { createHarness, entity, request, testDatabaseUrl, type Harness } from './harness.js';
 import { applyMigrationsBefore } from './migrationFixtures.js';
 import { executionFixture, projectFixture, referenceDigest } from './fixtures.js';
-import { modelFixture, type VersionResponse } from './mlflow-models-fixtures.js';
 
 describe.skipIf(!testDatabaseUrl)('Project認可と不変なRegistry（独立PostgreSQL）', () => {
   let harness: Harness;
@@ -807,52 +806,19 @@ describe.skipIf(!testDatabaseUrl)('出力モデル登録とバージョンの自
     expect((await byName('qwen2 test')).items).toEqual([]);
   });
 
-  it('ネイティブとMLflowの登録を交互にしても重複せず、削除したバージョンを再利用せずRunの出力から外す', async () => {
-    const fixture = await modelFixture(harness);
-    await entity(await fixture.createRegistered('Classifier'), 200);
-    const ready = await fixture.readyModel();
-    const [model] = (
-      await entity<{ items: Model[] }>(
-        await request(harness.app, `${fixture.basePath}/models?name=Classifier`, {
-          cookie: fixture.viewer.cookie,
-        }),
-        200,
-      )
-    ).items;
-    const registerMlflow = async () =>
-      (await entity<VersionResponse>(await fixture.register(ready.model.info.model_id), 200))
-        .model_version.version;
-    const registerNative = async () =>
-      (
+  it('1つのRunから続けて登録したバージョンは、Runの詳細・一覧・来歴のどれでも出力として並ぶ', async () => {
+    const fixture = await executionFixture(harness);
+    const run = await createRun(fixture);
+    const versions: ModelVersion[] = [];
+    for (let index = 0; index < 3; index += 1)
+      versions.push(
         await entity<ModelVersion>(
-          await registerVersion(fixture, model!.id, { sourceRunId: fixture.run.id }),
-        )
-      ).version;
-    expect([
-      await registerMlflow(),
-      await registerNative(),
-      await registerMlflow(),
-      await registerNative(),
-    ]).toEqual(['1', '2', '3', '4']);
-    expect(
-      (
-        await request(fixture.app, `${fixture.versionEndpoint}/delete`, {
-          method: 'DELETE',
-          cookie: fixture.editor.cookie,
-          body: { name: 'Classifier', version: '4' },
-        })
-      ).status,
-    ).toBe(200);
-    expect([await registerNative(), await registerMlflow()]).toEqual(['5', '6']);
-    const versions = await entity<{ items: ModelVersion[] }>(
-      await request(harness.app, `${fixture.basePath}/models/${model!.id}/versions`, {
-        cookie: fixture.viewer.cookie,
-      }),
-      200,
-    );
-    const idsByVersion = new Map(versions.items.map((version) => [version.version, version.id]));
-    const activeIds = ['1', '2', '3', '5', '6'].map((version) => idsByVersion.get(version));
-    expect((await readRun(fixture, fixture.run.id)).outputModelVersionIds).toEqual(activeIds);
+          await registerVersion(fixture, fixture.model.id, { sourceRunId: run.id }),
+        ),
+      );
+    expect(versions.map((version) => version.version)).toEqual(['1', '2', '3']);
+    const outputIds = versions.map((version) => version.id);
+    expect((await readRun(fixture, run.id)).outputModelVersionIds).toEqual(outputIds);
     const listed = await entity<{ items: Run[] }>(
       await request(harness.app, `${fixture.basePath}/runs/search`, {
         cookie: fixture.viewer.cookie,
@@ -861,18 +827,17 @@ describe.skipIf(!testDatabaseUrl)('出力モデル登録とバージョンの自
       }),
       200,
     );
-    expect(listed.items.find((run) => run.id === fixture.run.id)?.outputModelVersionIds).toEqual(
-      activeIds,
+    expect(listed.items.find((item) => item.id === run.id)?.outputModelVersionIds).toEqual(
+      outputIds,
     );
     const graph = await entity<LineageGraph>(
       await request(harness.app, `${fixture.basePath}/lineage`, { cookie: fixture.viewer.cookie }),
       200,
     );
     const outputs = graph.edges
-      .filter((edge) => edge.relation === 'outputModel' && edge.source === fixture.run.id)
+      .filter((edge) => edge.relation === 'outputModel' && edge.source === run.id)
       .map((edge) => edge.target);
-    expect(outputs).toEqual(expect.arrayContaining(activeIds));
-    expect(outputs).not.toContain(idsByVersion.get('4'));
+    expect(outputs).toEqual(expect.arrayContaining(outputIds));
   });
 
   it('inference Runと削除済みRunをsourceRunIdにすると422になり、バージョンもcounterも残さない', async () => {
@@ -884,15 +849,10 @@ describe.skipIf(!testDatabaseUrl)('出力モデル登録とバージョンの自
     expect(rejectedKind.status).toBe(422);
     expect(((await rejectedKind.json()) as { code: string }).code).toBe('output_model_kind');
     const training = await createRun(fixture);
-    expect(
-      (
-        await request(
-          harness.app,
-          `/api/mlflow/projects/${fixture.project.id}/api/2.0/mlflow/runs/delete`,
-          { method: 'POST', cookie: fixture.editor.cookie, body: { run_id: training.id } },
-        )
-      ).status,
-    ).toBe(200);
+    // 消したMLflow互換APIで削除したRun。
+    await harness.database.query("UPDATE runs SET lifecycle_stage='deleted' WHERE id=$1", [
+      training.id,
+    ]);
     const rejectedDeleted = await registerVersion(fixture, fixture.model.id, {
       sourceRunId: training.id,
     });
@@ -957,7 +917,7 @@ describe.skipIf(!testDatabaseUrl)('バージョンcounterの移行（独立Postg
     await harness?.close();
   });
 
-  it('011は整数のバージョンの最大+1とMLflow側counterの大きい方から始め、以後のMLflow登録と重複しない', async () => {
+  it('011は整数のバージョンの最大+1とMLflow側counterの大きい方から始め、以後の登録と重複しない', async () => {
     await applyMigrationsBefore(harness.database, '011_run_output_models.sql');
     const project = (
       await harness.database.query<{ id: string }>(
@@ -987,7 +947,7 @@ describe.skipIf(!testDatabaseUrl)('バージョンcounterの移行（独立Postg
     const mlflowAhead = await createModel('MLflow ahead', ['3', 'v9', '12345678901234567890'], 10);
     const nativeAhead = await createModel('Native ahead', ['5', '01'], 2);
     const empty = await createModel('Empty', []);
-    await migrate(harness.database);
+    await applyMigrationsBefore(harness.database, '082_remove_mlflow_compat.sql');
     const counters = await harness.database.query<{ id: string; next_version: string }>(
       'SELECT id,next_version::text FROM models',
     );
@@ -997,6 +957,9 @@ describe.skipIf(!testDatabaseUrl)('バージョンcounterの移行（独立Postg
       '6',
       '1',
     ]);
+    // 082はMLflowの表に行が残っていると止まる。MLflowの登録モデルを使わなくなった状態にしてから上げる。
+    await harness.database.query('DELETE FROM mlflow_registered_model_metadata');
+    await migrate(harness.database);
     const reserved = await transaction(harness.database, async (connection) => [
       await reserveModelVersion(connection, { projectId: project.id, modelId: mlflowAhead }),
       await reserveModelVersion(connection, { projectId: project.id, modelId: mlflowAhead }),

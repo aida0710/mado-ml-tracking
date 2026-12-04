@@ -104,14 +104,14 @@ Artifactを削除できるのは、Project adminだけです。
 
 次のものから参照されているArtifactは、削除できません。［⋯］の［削除］は押せず、「使われているため削除できません」と出ます。プレビューの「使われている場所」から参照している側を開き、先に片付けてから削除します。
 
-- 登録したモデルバージョンの重み（MLflowで登録したモデルのファイルを含む）
+- 登録したモデルバージョンの重み
 - Code画面のコードバージョン（保存したzip・tar、SingularityやApptainerのイメージ）
 - データセットバージョンのファイル
 - 保持しているcheckpoint、または再開に使ったcheckpoint
 
 古いバージョンのArtifactは自動では削除しません。
 
-MLflow SDKの`delete_artifacts`でも同じ規則で削除します。APIでは`DELETE /api/projects/<Project ID>/artifacts/<Artifact ID>`を呼びます。
+APIでは`DELETE /api/projects/<Project ID>/artifacts/<Artifact ID>`を呼びます。画面と同じ規則で削除します。
 
 ## 使用量を確かめる
 

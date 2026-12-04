@@ -54,7 +54,6 @@ Codeで［コードを登録］を押してコードの名前を作り、［バ�
 
 - スモークテスト（標準ライブラリ）
 - MMT SDKのメトリクス
-- MLflow 3のメトリクス
 - CPU inference
 - CPU training
 

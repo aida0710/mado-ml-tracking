@@ -1,6 +1,6 @@
 ---
 title: 大きなファイルのアップロード
-description: 大きなArtifactを分割して送り、途中で止まっても続きから再開する。ブラウザ、Python SDK、worker、MLflow SDKのそれぞれの方法。
+description: 大きなArtifactを分割して送り、途中で止まっても続きから再開する。ブラウザ、Python SDK、workerのそれぞれの方法。
 ---
 
 # 大きなファイルのアップロード
@@ -9,14 +9,13 @@ description: 大きなArtifactを分割して送り、途中で止まっても�
 
 数GBを超える重みや音声データは、1回のリクエストで送ると、途中で通信が切れたときに最初から送り直しになります。mado ML Trackingでは、大きなファイルを決まった大きさのpartに分けて送り、途中で止まっても受信済みのpartを飛ばして続きから送れます。
 
-ブラウザ、Python SDK、workerは、ファイルの大きさに応じて自動でこの方法を使います。MLflow SDKからは、MLflowのmultipart uploadで同じように分割して送れます。
+ブラウザ、Python SDK、workerは、ファイルの大きさに応じて自動でこの方法を使います。
 
 ## こんなときに向いています
 
 - 数十GBのcheckpointや音声コーパスを、ブラウザから登録したい
 - 学習の出力を送っている途中でネットワークが切れても、最初からやり直したくない
 - フォルダごと、構成を保ったままアップロードしたい
-- MLflow SDKの`log_artifact`で、大きなファイルを送りたい
 
 ## 送り方の決まり
 
@@ -24,7 +23,6 @@ description: 大きなArtifactを分割して送り、途中で止まっても�
 | --- | --- | --- | --- |
 | ブラウザ | 8 MiB以上 | 16 MiB | 全体で3本 |
 | Python SDK、worker | 64 MiB以上 | 16 MiB | 1ファイルにつき4本 |
-| MLflow SDK | 既定で500 MiB以上 | 既定で10 MiB | SDKの設定どおり |
 
 partの数は1ファイルにつき10,000までです。ブラウザとPython SDKは、partの数が10,000を超える大きなファイルでは、partを自動で大きくします。1件の上限は既定で200 GiBです。
 
@@ -106,30 +104,6 @@ SDKの接続先とtokenの設定は[Python SDK](/tracking/sdk)を参照してく
 workerは、Jobが出力したファイルをRunのArtifactとして保存します。64 MiB以上のファイルは、Python SDKと同じ方法で分割して送ります。workerが途中で再起動しても、受信済みのpartを飛ばして続きから送ります。
 
 GPUマシンからworkerへの出力の回収が300秒止まった場合は、まだ確認できていないファイルだけを取り直します。workerのプロセスが異常終了した場合は、直前の1秒間に保存したファイルを送り直すことがあり、そのときは同じ内容のArtifactのバージョンが1つ増えます。
-
-## MLflow SDKのmultipart upload
-
-公式のMLflow 3 SDKからは、MLflowのmultipart uploadで分割して送れます。途中のpartが失敗した場合、SDKはファイル全体ではなく、そのpartだけを送り直します。
-
-- MLflow 3.17以降のSDKは、サーバーの設定を読んで自動でmultipart uploadを使います
-- MLflow 3.0〜3.16のSDKでは、環境変数`MLFLOW_ENABLE_PROXY_MULTIPART_UPLOAD=true`を設定します
-
-```sh
-export MLFLOW_TRACKING_URI=https://mmt.example.com
-export MLFLOW_ENABLE_PROXY_MULTIPART_UPLOAD=true
-export MLFLOW_MULTIPART_UPLOAD_CHUNK_SIZE=33554432   # 32 MiB
-export MLFLOW_HTTP_REQUEST_TIMEOUT=600
-```
-
-| 環境変数 | 内容 |
-| --- | --- |
-| `MLFLOW_MULTIPART_UPLOAD_MINIMUM_FILE_SIZE` | 分割して送るファイルの大きさ。SDKの既定は500 MiB |
-| `MLFLOW_MULTIPART_UPLOAD_CHUNK_SIZE` | partの大きさ。既定は10 MiBで、5 MiB以上にします。200 GiBのファイルでは21 MiB以上にします |
-| `MLFLOW_HTTP_REQUEST_TIMEOUT` | SDKが応答を待つ秒数。既定は120秒 |
-
-最後のpartを送ったあと、SDKはAPIがファイル全体を確かめて登録するまで待ちます。API側で待つのは既定で100秒までで、超えると503が返ります。その場合もAPIは確認を続け、終わればArtifactの一覧に表示されます。数十GBのファイルを送る環境では、`MLFLOW_HTTP_REQUEST_TIMEOUT`とAPIの`MMT_UPLOAD_FINALIZE_WAIT_MS`を大きくしてください。
-
-MLflow SDKの接続とtokenの設定は[MLflow 3 SDKから記録する](/tracking/mlflow)を参照してください。
 
 ## APIで直接送る
 

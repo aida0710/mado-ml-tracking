@@ -1,18 +1,11 @@
 ---
-title: 独自API
-description: mado ML Trackingの独自API（native API）の認証、共通の形、エラー、機能ごとの分類と、OpenAPI（openapi.json）の取得方法。
+title: API
+description: mado ML TrackingのAPIの認証、共通の形、エラー、機能ごとの分類と、OpenAPI（openapi.json）の取得方法。MLflowの記録の呼び出しに当たるAPI。
 ---
 
-# 独自API
+# API
 
-mado ML TrackingのAPIは2つあります。
-
-| API | 接続先 | こんなときに向いています |
-| --- | --- | --- |
-| MLflow 3互換API | `/api/mlflow/projects/<Project ID>` | 公式のMLflow 3 SDKや、MLflowに対応したツールから記録する（[MLflow 3から記録する](/tracking/mlflow)） |
-| 独自API（native API） | `/api` | Python SDK（`mado-tracking`）、worker、画面、MLflowに無い機能（Job、自動実行、昇格ポリシー、監査ログなど）を使う |
-
-このページでは独自APIを説明します。Pythonから使う場合は、APIを直接呼ぶより[Python SDK](/tracking/sdk)が便利です。
+mado ML TrackingのAPIは`/api`の下にあります。Python SDK（`mado-tracking`）、worker、画面は、どれもこのAPIを使います。Pythonから使う場合は、APIを直接呼ぶより[Python SDK](/tracking/sdk)が便利です。
 
 ## 認証
 
@@ -20,6 +13,8 @@ mado ML TrackingのAPIは2つあります。
 | --- | --- |
 | `Authorization: Bearer <API token>` | SDK、スクリプト、CI、worker |
 | session cookie | ブラウザ（画面）。変更の操作ではOriginを検証します |
+
+Basic認証は受け付けません。`Authorization: Basic ...`で送ると、401 `basic_auth_unsupported`になります。
 
 API tokenの発行とscopeは[API tokenとService Account](/admin/tokens)を参照してください。tokenでの操作は、scopeとtokenの所有者のProjectのRoleを両方確かめます。
 
@@ -53,13 +48,14 @@ API tokenの発行と失効、Service Account、全体の監査ログ、ユー�
 エラーは次の形で返します。`error`は人が読むための英語の文、`code`はプログラムで判定するための値です。判定には`code`を使ってください。文に入る値（足りないscope、parameter名、上限など）は、`error`と`code`の横の項目にも入ります。画面は`code`と横の項目から日本語の文を作ります。
 
 ```json
-{"error": "the API token lacks the scope runs:write required for this operation; issue a new token with the purpose \"Record from SDK or MLflow 3\" from Issue API token in Project settings", "code": "scope_required", "scope": "runs:write", "purpose": "recording"}
+{"error": "the API token lacks the scope runs:write required for this operation; issue a new token with the purpose \"Record from SDK\" (scopes: read, runs:write, registry:write, artifacts:write) from Issue API token in Project settings", "code": "scope_required", "scope": "runs:write", "purpose": "recording"}
 ```
 
 | status | よくある`code` | 意味 |
 | --- | --- | --- |
 | 400 | `invalid_cursor`、`invalid_request` | 検索条件やcursorが正しくない |
 | 401 | `authentication_required`、`invalid_token` | ログインしていない、tokenが無効・失効・期限切れ |
+| 401 | `basic_auth_unsupported` | Basic認証で送った。`Authorization: Bearer <API token>`にする |
 | 401 | `identity_sync_required` | SSOのユーザーが7日以上ブラウザでログインしていない（[Authentik（SSO）](/admin/sso)） |
 | 403 | `scope_required` | tokenのscopeが足りない（`scope`に足りないscope、`purpose`に発行し直すときの用途が入る） |
 | 403 | `project_forbidden` | ProjectのRoleが足りない、またはtokenを限定したProjectと違う（後者は`tokenProjectName`にtokenのProject名が入る） |
@@ -69,11 +65,34 @@ API tokenの発行と失効、Service Account、全体の監査ログ、ユー�
 | 403 | `password_change_required` | 初回ログインのパスワード変更が済んでいない |
 | 404 | `not_found` | 対象が無い、または別のProjectのもの |
 | 409 | `conflict`ほか | 状態の競合（最後のAdminを外す、終わったJobへの操作、Jobが動いているProjectのアーカイブ（`project_has_active_jobs`）、アーカイブしていないProjectの削除（`project_not_archived`）、使われているデータセットのバージョンの削除（`dataset_version_in_use`）など） |
+| 410 | （`error_code`が`ENDPOINT_NOT_FOUND`） | `/api/mlflow/...`への要求（[MLflow互換のAPIは無い](#mlflow-api)） |
 | 413 | `artifact_too_large` | Artifactが上限（既定200GiB）を超えた |
 | 422 | `invalid_request`ほか | 入力の形式や値が正しくない |
 | 429 | `rate_limited` | ログインの試行回数の上限。`Retry-After`秒待つ |
 | 503 | `oidc_unavailable` | AuthentikにつながらずSSOのsessionを確かめられない |
 | 503 | `database_unavailable` | DBにつながらない（`GET /healthz`） |
+
+## MLflow互換のAPIは無い {#mlflow-api}
+
+MLflowのREST API（`/api/mlflow/...`）はありません。`MLFLOW_TRACKING_URI`にmado ML TrackingのURLを設定したMLflowのSDKやツールには、どの要求にも410が返ります。tokenの有無は問いません。
+
+```json
+{"error_code": "ENDPOINT_NOT_FOUND", "message": "the MLflow-compatible API was removed from mado ML Tracking; record with the mado_tracking SDK or the API under /api/projects/<project>/"}
+```
+
+本文は、MLflowのクライアントが例外の文に出せる形（`error_code`と`message`）です。ほかのエラーの形（`error`と`code`）とは違います。
+
+記録は、[Python SDK](/tracking/sdk)か、`/api/projects/<Project ID>/`の下のAPIで行います。MLflowの記録の呼び出しに当たるものは次のとおりです。
+
+| MLflow | Python SDK | API |
+| --- | --- | --- |
+| `start_run` | `start_run()` | `POST /api/projects/<Project ID>/runs` |
+| `log_param`、`log_params` | `run.log_params()` | `PATCH /api/projects/<Project ID>/runs/<Run ID>`の`parameters`（渡したキーを足し、同じキーは置き換えます） |
+| `set_tag`、`set_tags` | `run.set_tags()` | 同じ`PATCH`の`tags` |
+| `log_metric`、`log_metrics`、`log_batch` | `run.log_metrics()` | `POST /api/projects/<Project ID>/runs/<Run ID>/metrics` |
+| `log_artifact` | `run.log_artifact()` | `PUT /api/projects/<Project ID>/runs/<Run ID>/artifacts`。大きなファイルは[再開できるアップロード](/data/uploads) |
+| `end_run` | `with`を抜ける、`run.finish()` | 同じ`PATCH`の`status` |
+| `register_model` | `run.register_output_model()` | `POST /api/projects/<Project ID>/models/<Model ID>/versions` |
 
 ## 機能ごとの分類
 
@@ -107,7 +126,7 @@ OpenAPIでは、APIを次の分類（tag）に分けています。
 
 ## OpenAPI（openapi.json）
 
-すべてのrouteの認可、入力、出力、エラーコードを、OpenAPI 3.1の形式で公開しています。MLflow互換APIは含みません（MLflow公式のREST APIに従います）。
+すべてのrouteの認可、入力、出力、エラーコードを、OpenAPI 3.1の形式で公開しています。
 
 - 動いているサーバーから: ログインしたブラウザか、`read` scopeのtokenで`GET /api/openapi.json`を取得します。
 - リポジトリから: [docs/openapi.json](https://github.com/aida0710/mado-ml-tracking/blob/main/docs/openapi.json)

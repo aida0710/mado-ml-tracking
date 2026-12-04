@@ -19,7 +19,6 @@ export const evaluationText = {
   metricDelta: 'Difference',
   metricRelativeDelta: 'Relative difference',
   metricSource: 'Value source',
-  metricSourceDatasetContext: 'Value recorded for the ground truth set',
   metricSourceRunLatest: 'Latest run value',
   metricNotFinite: 'NaN/∞',
   noComparedMetrics: 'No comparable metrics',

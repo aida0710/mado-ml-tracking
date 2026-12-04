@@ -17,8 +17,7 @@
     "db:migrate": "npm run db:migrate -w @mmt/api",
     "db:migrate:dev": "npm run db:migrate:dev -w @mmt/api",
     "db:seed": "npm run db:seed -w @mmt/api",
-    "openapi:generate": "tsx scripts/generate_openapi.ts",
-    "backfill-run-media": "npm run backfill-run-media -w @mmt/api"
+    "openapi:generate": "tsx scripts/generate_openapi.ts"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",

@@ -41,8 +41,8 @@ export function SettingsPage() {
   const projectMembers = useProjectMembers(project.id);
   // Service Accountに発行したtokenがProjectのtokenの一覧に出るよう、共有する。
   const serviceAccounts = useServiceAccounts(project.id, isProjectAdmin);
-  // ProjectTokensは個人のtokenを自分で読むので、マウントし直して、SDKとMLflowのガイドから
-  // 発行したtokenを出す。
+  // ProjectTokensは個人のtokenを自分で読むので、マウントし直して、SDKのガイドから発行した
+  // tokenを出す。
   const [tokenListRevision, setTokenListRevision] = useState(0);
   const reloadTokenLists = () => {
     setTokenListRevision((revision) => revision + 1);

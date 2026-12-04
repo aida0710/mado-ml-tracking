@@ -1,23 +1,18 @@
-import type { Artifact, Run, RunCheckpoint, RunCheckpointManifest } from '@mmt/contracts';
+import type { Run, RunCheckpoint } from '@mmt/contracts';
 import type { Principal } from '../auth/principal.js';
 import { first, transaction, type Connection, type Database } from '../db/database.js';
 import {
   assertCheckpointRunKind,
-  CHECKPOINT_RUN_KINDS,
-  parseMlflowCheckpointPath,
   type RunCheckpointCreateInput,
 } from '../domain/checkpointValidation.js';
 import { DomainError, notFound } from '../domain/errors.js';
-import { isTerminalStatus } from '../domain/runTransitions.js';
 import {
   checkpointStepExists,
   findCheckpoint,
-  findMlflowCheckpointForUpdate,
   findSavedArtifacts,
   hideCheckpointsBeyond,
   insertCheckpoint,
   listRunCheckpoints,
-  updateMlflowCheckpointFiles,
 } from '../repositories/checkpointRepository.js';
 import { findRun } from '../repositories/registryRepository.js';
 import { requireProject } from './accessService.js';
@@ -28,8 +23,7 @@ type RunReference = { projectId: string; runId: string };
 
 /**
  * POST /runs/:r/checkpointsで保存されたcheckpointの通知を受ける（triggerがcheckpoint_savedの
- * フック）。MLflowのcheckpointは通知しない。ファイルが1つずつ届き、最後の1つが届いたことを
- * 知らせるものが無いため。
+ * フック）。
  */
 export interface CheckpointListener {
   readonly name: string;
@@ -116,92 +110,6 @@ export class CheckpointService {
           notify: () => listener.onCheckpointSaved(connection, { checkpoint, run }),
         });
       return checkpoint;
-    });
-  }
-
-  /**
-   * MLflowのArtifactを保存するときのフックから、ファイルを登録するトランザクションの中で呼ばれる。
-   * checkpoints/step-<N>/の最初のファイルがcheckpointを作り、後のファイルはそのmanifestに足す。
-   * Runが終わるとcheckpointは確定し、それ以降のファイルは拒む。
-   */
-  async recordMlflowArtifact(
-    connection: Connection,
-    saved: { projectId: string; runId: string; artifact: Artifact; artifactPath: string },
-  ): Promise<void> {
-    const location = parseMlflowCheckpointPath(saved.artifactPath);
-    if (!location) return;
-    const run = await findRun(connection, { projectId: saved.projectId, id: saved.runId });
-    // ほかの種類のRunが、同じ名前のディレクトリを無関係なファイルに使うことがある。
-    if (!CHECKPOINT_RUN_KINDS.includes(run.kind)) return;
-    const file = {
-      path: location.relativePath,
-      sha256: saved.artifact.sha256,
-      size: saved.artifact.size,
-    };
-    const existing = await findMlflowCheckpointForUpdate(connection, {
-      projectId: saved.projectId,
-      runId: run.id,
-      step: location.step,
-    });
-    if (existing?.final || (isTerminalStatus(run.status) && !existing))
-      throw new DomainError({
-        status: 409,
-        code: 'checkpoint_finalized',
-        message: 'files cannot be added to a checkpoint of a finished run',
-      });
-    if (existing) {
-      await this.replaceMlflowCheckpointFile(connection, {
-        projectId: saved.projectId,
-        checkpoint: existing,
-        artifactId: saved.artifact.id,
-        file,
-      });
-      return;
-    }
-    // このstepには既にネイティブのcheckpointがある。MLflowのファイルは普通のArtifactのままにする。
-    if (await checkpointStepExists(connection, { runId: run.id, step: location.step })) return;
-    await insertCheckpoint(connection, {
-      projectId: saved.projectId,
-      runId: run.id,
-      step: location.step,
-      source: 'mlflow',
-      artifactIds: [saved.artifact.id],
-      manifest: { files: [file], includesOptimizer: false, framework: null },
-      metadata: {},
-    });
-    await hideCheckpointsBeyond(connection, {
-      runId: run.id,
-      keepCount: this.retention.keepCount,
-    });
-  }
-
-  // 同じパスを記録し直すとそのファイルを置き換える。MLflowの同じパスのArtifactの上書きに合わせる。
-  private async replaceMlflowCheckpointFile(
-    connection: Connection,
-    update: {
-      projectId: string;
-      checkpoint: { id: string; artifactIds: string[]; manifest: RunCheckpointManifest };
-      artifactId: string;
-      file: RunCheckpointManifest['files'][number];
-    },
-  ): Promise<void> {
-    const { checkpoint, file } = update;
-    const previous = await findSavedArtifacts(connection, {
-      projectId: update.projectId,
-      ids: checkpoint.artifactIds,
-    });
-    const replacedIds = new Set(
-      previous
-        .filter((artifact) => parseMlflowCheckpointPath(artifact.path)?.relativePath === file.path)
-        .map((artifact) => artifact.id),
-    );
-    await updateMlflowCheckpointFiles(connection, {
-      id: checkpoint.id,
-      artifactIds: [...checkpoint.artifactIds.filter((id) => !replacedIds.has(id)), update.artifactId],
-      manifest: {
-        ...checkpoint.manifest,
-        files: [...checkpoint.manifest.files.filter((entry) => entry.path !== file.path), file],
-      },
     });
   }
 }

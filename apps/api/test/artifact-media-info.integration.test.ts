@@ -9,7 +9,6 @@ import {
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { createApplication } from '../src/app.js';
 import { flacFile, waveFile } from './audioFixtures.js';
-import { artifactFixture, transferUrl } from './mlflow-artifacts-fixtures.js';
 import { projectFixture } from './fixtures.js';
 import { createHarness, entity, request, testDatabaseUrl, type Harness } from './harness.js';
 
@@ -164,29 +163,6 @@ describe.skipIf(!testDatabaseUrl)('Artifactのmedia情報（独立PostgreSQL）'
       durationSeconds: 0.5,
       sampleRate: 8000,
     });
-  });
-
-  it('MLflowのArtifact uploadで登録したWAVにもmedia情報が入る', async () => {
-    const mlflow = await artifactFixture(harness);
-    const response = await request(
-      harness.app,
-      transferUrl(mlflow.mlflowPath, mlflow.runRoot, 'audio/mlflow.wav'),
-      {
-        method: 'PUT',
-        cookie: mlflow.editor.cookie,
-        binary: new Uint8Array(waveFile({ sampleRate: 44100, frames: 44100 })),
-      },
-    );
-    expect(response.status).toBe(200);
-    const {
-      rows: [stored],
-    } = await harness.database.query<{ id: string }>(
-      'SELECT id FROM artifacts WHERE project_id=$1 AND run_id=$2',
-      [mlflow.project.id, mlflow.run.id],
-    );
-    expect(
-      await entity(await mediaInfo(mlflow.project.id, stored!.id, mlflow.viewer.cookie), 200),
-    ).toMatchObject({ durationSeconds: 1, sampleRate: 44100, codec: 'pcm_s16le' });
   });
 
   it('他Projectからは404で、Projectに属さないユーザーは参照できない', async () => {

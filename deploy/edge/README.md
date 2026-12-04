@@ -11,7 +11,6 @@
 | `POST` `/api/projects/{p}/jobs/{j}/runner/{start,heartbeat,logs,metrics,outputs,finish}` | Job token |
 | `POST` `/api/projects/{p}/jobs/{j}/children`（ドライバーの子Job） | Job token |
 | 自分のRunへの書き込み: `PATCH` `/runs/{r}`、`POST` `/runs/{r}/{metrics,logs,media,checkpoints}`、`PUT` `/runs/{r}/artifacts`、`/artifact-uploads`（作成・部品・完了・中止）、`POST` `/models`、`/models/{m}/versions`、`/datasets/{d}/versions`、`/runs/search`、`/media/compare` | Job token |
-| MLflow互換API（`/api/mlflow/projects/{p}/...`）のうち、Job tokenで使えるもの | Job token |
 | `POST` `/api/hooks/{id}/webhook` | tokenなし（APIが署名を確かめる） |
 
 - 表に無いmethodとpathは、すべて404 `not_found`です。画面、SSO（`/api/auth/oidc/*`）、管理API、worker・launcherのAPI（`/api/worker/*`、`/api/manual-submissions`）は届きません。
@@ -99,7 +98,6 @@ Job tokenは動いているJobにしか無いので、200の確認は小さいJo
 
 ## 制限
 
-- MLflowのmultipart upload（`MLFLOW_ENABLE_PROXY_MULTIPART_UPLOAD=true`）は使えません。部品のPUTが`Authorization`を持たないためです。サイトで動かすコードでは、既定（無効）のままにします。
 - 大きな出力も、今はこのhostnameとAPIを通ります（署名付きURLでの直接のuploadは、[設計案](../../docs/design/external-execution.md)の後の段階です）。
 - edgeは`X-Forwarded-For`を接続元で置き換え、内側の`web`のnginxがその右に足します。edgeを通すときは、APIの`MMT_TRUSTED_PROXY_HOPS`を`2`にします。
-- 内側の`web`のnginxは`X-Forwarded-Proto`を`http`に書き換えます。APIがこの値を使うのはMLflowのmultipartの部品URLだけで、それは公開していないので影響はありません。
+- 内側の`web`のnginxは`X-Forwarded-Proto`を`http`に書き換えます。APIはこの値を使いません。

@@ -36,7 +36,6 @@ const statusMessages: Record<Exclude<EvaluationComparisonStatus, 'ok'>, string> 
 };
 
 const sourceLabels: Record<MetricValueSource, string> = {
-  get dataset_context() { return text.metricSourceDatasetContext; },
   get run_latest() { return text.metricSourceRunLatest; },
 };
 

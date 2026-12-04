@@ -104,14 +104,14 @@ The file itself is not removed from storage right away. After a grace period (7 
 
 Artifacts referenced by the following cannot be deleted: **Delete** in the **⋯** menu is disabled with "This file is in use and cannot be deleted." Open what uses it from **Used by** under the preview and remove the reference first.
 
-- Weights of a registered model version (including files of models registered through MLflow)
+- Weights of a registered model version
 - Code versions on the Code page (saved zip or tar archives, Singularity or Apptainer images)
 - Files of a dataset version
 - Checkpoints that are retained or were used to resume
 
 Old versions are never deleted automatically.
 
-MLflow SDK `delete_artifacts` follows the same rules. Through the API, call `DELETE /api/projects/<Project ID>/artifacts/<Artifact ID>`.
+Through the API, call `DELETE /api/projects/<Project ID>/artifacts/<Artifact ID>`. It follows the same rules as the screen.
 
 ## Check usage
 

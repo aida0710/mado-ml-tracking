@@ -50,7 +50,6 @@ import {
 import {
   groupSystemMetricKeys,
   isSystemMetricKey,
-  systemMetricValueScale,
 } from '../lib/systemMetricKeys';
 import { getRunChartKeys } from '../lib/runChartKeys';
 import { useChartDistributionOptions } from '../hooks/useChartDistributionOptions';
@@ -58,7 +57,6 @@ import { useChartPanelLayout } from '../hooks/useChartPanelLayout';
 import { useRunResumeEvents } from '../hooks/useRunResumeEvents';
 import { useRunJob } from '../hooks/useRunJob';
 import { useRunLogs } from '../hooks/useRunLogs';
-import { getRunParameters } from '../lib/runParameters';
 import { creatorName } from '../lib/creatorName';
 import { getResumeCheckpointRecord } from '../lib/checkpointResume';
 import { canControlJob } from '../lib/permissions';
@@ -312,7 +310,7 @@ export function RunDetailPage() {
                   <RunDownstream projectId={project.id} runId={runId} />
                   <section>
                     <h2>{text.parameters}</h2>
-                    <KeyValues values={getRunParameters(item)} />
+                    <KeyValues values={item.parameters} />
                   </section>
                   <section>
                     <h2>{text.tags}</h2>
@@ -461,8 +459,8 @@ function RunMetricCharts({
 }
 
 /**
- * 種類、GPU、単位ごとに1つのパネル。worker/SDKの名前でもMLflowの名前でも同じにする。パネルは
- * Runのメトリクスに従い、変更はタブを開いている間だけ続く。
+ * 種類、GPU、単位ごとに1つのパネル。パネルはRunのメトリクスに従い、変更はタブを開いている間だけ
+ * 続く。
  */
 function RunSystemMetricCharts({ run }: { run: Run }) {
   useLocale();
@@ -481,7 +479,6 @@ function RunSystemMetricCharts({ run }: { run: Run }) {
       runLabels={runLabelsOf(run)}
       live={run.status === 'running'}
       metricKeys={metricKeys}
-      valueScale={systemMetricValueScale}
       onLayoutChange={(change) => setChangedLayout(change(layout))}
       {...(changedLayout ? { onResetLayout: () => setChangedLayout(null) } : {})}
       emptyMessage={text.systemMetricsEmpty}

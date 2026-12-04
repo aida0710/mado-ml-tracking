@@ -1,19 +1,13 @@
 import type {
   JsonObject,
   RunCheckpoint,
-  RunCheckpointArtifact,
   RunCheckpointManifest,
   RunCheckpointSource,
   RunKind,
   RunResumeCheckpointRecord,
 } from '@mmt/contracts';
 import { first, rows, type Connection } from '../db/database.js';
-import { parseMlflowCheckpointPath } from '../domain/checkpointValidation.js';
 import { notFound } from '../domain/errors.js';
-
-interface RunCheckpointRow extends Omit<RunCheckpoint, 'artifacts'> {
-  artifacts: RunCheckpointArtifact[];
-}
 
 /** checkpointが確かめる形の保存済みArtifact。pathはRunのArtifactのパス。 */
 export interface SavedArtifact {
@@ -34,42 +28,29 @@ const checkpointSelect = `SELECT c.id,c.project_id,c.run_id,c.step::float8 AS st
     WHERE a.id=ANY(c.artifact_ids) AND a.project_id=c.project_id) AS total_size
   FROM run_checkpoints c`;
 
-/** MLflowのcheckpointのArtifactは、そのmanifestと同じくstep-<N>/の中のパスで並べる。 */
-function toCheckpoint(row: RunCheckpointRow): RunCheckpoint {
-  if (row.source !== 'mlflow') return row;
-  return {
-    ...row,
-    artifacts: row.artifacts.map((artifact) => ({
-      ...artifact,
-      path: parseMlflowCheckpointPath(artifact.path)?.relativePath ?? artifact.path,
-    })),
-  };
-}
-
 export async function listRunCheckpoints(
   connection: Connection,
   query: { projectId: string; runId: string; includeHidden: boolean },
 ): Promise<RunCheckpoint[]> {
-  const found = await rows<RunCheckpointRow>(
+  return rows<RunCheckpoint>(
     connection,
     `${checkpointSelect} WHERE c.project_id=$1 AND c.run_id=$2 AND ($3 OR c.retained)
     ORDER BY c.step DESC`,
     [query.projectId, query.runId, query.includeHidden],
   );
-  return found.map(toCheckpoint);
 }
 
 export async function findCheckpoint(
   connection: Connection,
   reference: { projectId: string; id: string },
 ): Promise<RunCheckpoint> {
-  const found = await first<RunCheckpointRow>(
+  const found = await first<RunCheckpoint>(
     connection,
     `${checkpointSelect} WHERE c.project_id=$1 AND c.id=$2`,
     [reference.projectId, reference.id],
   );
   if (!found) notFound('checkpoint');
-  return toCheckpoint(found);
+  return found;
 }
 
 /** 隠したかどうかによらず最大のstep。隠すのは一覧から外すだけで、ファイルは使えるまま。 */
@@ -83,20 +64,6 @@ export async function findLatestCheckpointId(
     [reference.projectId, reference.runId],
   );
   return found?.id ?? null;
-}
-
-export async function findMlflowCheckpointForUpdate(
-  connection: Connection,
-  reference: { projectId: string; runId: string; step: number },
-): Promise<{ id: string; artifactIds: string[]; manifest: RunCheckpointManifest; final: boolean } | null> {
-  return (
-    (await first(
-      connection,
-      `SELECT id,artifact_ids,manifest,run_checkpoint_is_final(run_id,created_at) AS final
-      FROM run_checkpoints WHERE project_id=$1 AND run_id=$2 AND step=$3 AND source='mlflow' FOR UPDATE`,
-      [reference.projectId, reference.runId, reference.step],
-    )) ?? null
-  );
 }
 
 export async function checkpointStepExists(
@@ -136,17 +103,6 @@ export async function insertCheckpoint(
     ],
   );
   return inserted!.id;
-}
-
-export async function updateMlflowCheckpointFiles(
-  connection: Connection,
-  update: { id: string; artifactIds: string[]; manifest: RunCheckpointManifest },
-): Promise<void> {
-  await connection.query('UPDATE run_checkpoints SET artifact_ids=$2,manifest=$3 WHERE id=$1', [
-    update.id,
-    update.artifactIds,
-    JSON.stringify(update.manifest),
-  ]);
 }
 
 /** Runのcheckpointのうち、stepの大きい順にkeepCount個より後ろのものをすべて隠す。 */

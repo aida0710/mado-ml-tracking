@@ -35,16 +35,16 @@ export interface HomeContent {
 
 const ja: HomeContent = {
   imageDirectory: '/images',
-  eyebrow: 'MLflow 3互換の実験管理',
+  eyebrow: '機械学習の実験管理',
   title: '学習の記録から、モデルの評価と昇格まで',
-  lead: '公式のMLflow 3 SDKからそのまま記録でき、モデルバージョンの登録をきっかけに推論と評価を自動で実行します。音声などの大きなArtifactは、ファイルシステムかS3互換ストレージに保存します。',
+  lead: 'Python SDKから学習を記録し、モデルバージョンの登録をきっかけに推論と評価を自動で実行します。音声などの大きなArtifactは、ファイルシステムかS3互換ストレージに保存します。',
   primaryAction: { text: '使い方を見る', link: '/guide/getting-started' },
   secondaryAction: { text: 'インストール', link: '/guide/install' },
   hero: { image: 'guide-runs', alt: '実験ごとにRunを並べたRunsの一覧', caption: '実験ごとにRunを並べ、メトリクスとパラメータで絞り込む。画面は見本データです。' },
   entriesLabel: '目的から探す',
   entries: [
     { label: 'Quickstart', title: '初めて使う', description: 'ログインから、最初のRunの記録まで', link: '/guide/quickstart' },
-    { label: 'MLflow 3', title: '今の学習コードから記録する', description: '接続先を変えるだけで同じProjectへ', link: '/tracking/mlflow' },
+    { label: 'Python SDK', title: '学習コードから記録する', description: 'params、メトリクス、Artifactを同じProjectへ', link: '/tracking/sdk' },
     { label: 'Reference', title: '困ったときは', description: 'ログイン、記録、Job、保存先を確認', link: '/reference/troubleshooting' },
   ],
   featuresHeading: '画面で見る、mado ML Trackingの使い方',
@@ -59,16 +59,16 @@ const ja: HomeContent = {
 
 const en: HomeContent = {
   imageDirectory: '/images/en',
-  eyebrow: 'Experiment tracking compatible with MLflow 3',
+  eyebrow: 'Experiment tracking for machine learning',
   title: 'From training records to model evaluation and promotion',
-  lead: 'Record from the official MLflow 3 SDK as is. Registering a model version starts inference and evaluation automatically. Large Artifacts such as audio are stored on a file system or in S3-compatible storage.',
+  lead: 'Record training with the Python SDK. Registering a model version starts inference and evaluation automatically. Large Artifacts such as audio are stored on a file system or in S3-compatible storage.',
   primaryAction: { text: 'Read the guide', link: '/en/guide/getting-started' },
   secondaryAction: { text: 'Install', link: '/en/guide/install' },
   hero: { image: 'guide-runs', alt: 'The Runs list grouped by experiment', caption: 'Runs grouped by experiment, filtered by metrics and parameters. The screen shows sample data.' },
   entriesLabel: 'Find by purpose',
   entries: [
     { label: 'Quickstart', title: 'First steps', description: 'From signing in to recording your first Run', link: '/en/guide/quickstart' },
-    { label: 'MLflow 3', title: 'Record from existing training code', description: 'Change the endpoint to record to the same Project', link: '/en/tracking/mlflow' },
+    { label: 'Python SDK', title: 'Record from training code', description: 'Send params, metrics and Artifacts to a Project', link: '/en/tracking/sdk' },
     { label: 'Reference', title: 'Troubleshooting', description: 'Sign-in, recording, Jobs and storage', link: '/en/reference/troubleshooting' },
   ],
   featuresHeading: 'See mado ML Tracking at work',

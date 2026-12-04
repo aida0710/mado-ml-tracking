@@ -23,20 +23,8 @@ import {
 import { apiErrorBody, asDomainError } from './http/apiErrorResponse.js';
 import { isAllowedOrigin } from './http/originPolicy.js';
 import { clientAddress } from './http/requestMetadata.js';
-import { principal, type ApiContext, type ApiEnvironment } from './http/request.js';
-import {
-  formatMlflowError,
-  isMlflowArtifactUpload,
-  isMlflowRequest,
-  isMlflowRequestWithoutProject,
-  mlflowProjectMissingError,
-} from './mlflow/errors.js';
-import { mlflowInformationRoutes } from './mlflow/informationRoutes.js';
-import { mlflowUiLinkRoutes } from './mlflow/uiLinkRoutes.js';
-import { mlflowTrackingRoutes } from './mlflow/tracking/index.js';
-import { mlflowModelRoutes } from './mlflow/models/index.js';
-import { mlflowArtifactRoutes } from './mlflow/artifacts/index.js';
-import { MlflowMultipartUploadService } from './mlflow/artifacts/multipartUploadService.js';
+import { principal, type ApiEnvironment } from './http/request.js';
+import { removedMlflowApiRoutes } from './http/removedMlflowApi.js';
 import { AuthService } from './services/authService.js';
 import { ArtifactService } from './services/artifactService.js';
 import { ArtifactMediaInfoService } from './services/artifactMediaInfoService.js';
@@ -311,19 +299,7 @@ export function createApplication(options: ApplicationOptions) {
     checkpointListeners,
   );
   const runMedia = new RunMediaService(database, new MediaTableService(artifacts));
-  const mlflowMultipartUploads = new MlflowMultipartUploadService({
-    database,
-    stores,
-    uploads: artifactUploads,
-    finalizeWaitMs: config.uploadFinalizeWaitMs,
-    checkpoints,
-  });
-  // MLflowのmultipartを無効にしても対応付けは続け、開いているsessionが最後まで終わるようにする。
-  const artifactUploadFinalizer = new ArtifactUploadFinalizer({
-    database,
-    stores,
-    onRegistered: mlflowMultipartUploads.mapRegisteredArtifact,
-  });
+  const artifactUploadFinalizer = new ArtifactUploadFinalizer({ database, stores });
   const artifactMediaInfo = new ArtifactMediaInfoService(database);
   // プレビューは別プロセスのプレビューworker（previewWorker.ts）が作る。
   const artifactPreviews = new ArtifactPreviewService(database);
@@ -444,43 +420,19 @@ export function createApplication(options: ApplicationOptions) {
       runAnalysis,
       runMedia,
     }),
-    runMedia,
     snapshotMaxBytes: config.reportSnapshotMaxBytes,
   });
   const savedViews = new SavedViewService(database);
   const operationsMonitor = new OperationsMonitor(database, { webOrigin: config.webOrigin });
   const operationsAlerts = new OperationsAlertService(database);
   const app = new Hono<ApiEnvironment>();
-  // tracking URIにProjectが無いとMLflowの経路はどれにも合わないので、そうした呼び出しには、
-  // 拒否された場合（tokenの拒否だと原因が隠れる）も見つからない場合も、先に使うべきURIを返す。
-  const answerMlflowRequestWithoutProject = (context: ApiContext) => {
-    const missingProject = mlflowProjectMissingError(config.publicUrl);
-    return context.json(missingProject.body, missingProject.status);
-  };
   app.onError((error, context) => {
-    if (isMlflowRequestWithoutProject(context.req.path))
-      return answerMlflowRequestWithoutProject(context);
-    if (isMlflowRequest(context.req.path)) {
-      const response = formatMlflowError(error);
-      if (error instanceof ArtifactRangeError)
-        context.header('Content-Range', `bytes */${error.totalSize}`);
-      if (response.status >= 500 && !(error instanceof DomainError))
-        console.error(JSON.stringify({ event: 'mlflow_request_failed', name: error.name }));
-      return context.json(response.body, response.status);
-    }
     if (error instanceof ArtifactRangeError)
       context.header('Content-Range', `bytes */${error.totalSize}`);
     const failure = asDomainError(error);
     return context.json(apiErrorBody(failure), failure.status);
   });
   app.notFound((context) => {
-    if (isMlflowRequestWithoutProject(context.req.path))
-      return answerMlflowRequestWithoutProject(context);
-    if (isMlflowRequest(context.req.path))
-      return context.json(
-        { error_code: 'ENDPOINT_NOT_FOUND', message: 'this MLflow API is not supported' },
-        404,
-      );
     const missingRoute = new DomainError({
       status: 404,
       code: 'not_found',
@@ -498,6 +450,8 @@ export function createApplication(options: ApplicationOptions) {
       exposeHeaders: ['Content-Range', 'Accept-Ranges', 'Content-Disposition'],
     }),
   );
+  // 認証と本文の上限より前に置き、トークンの有無や本文の大きさにかかわらず、消えたことを知らせる。
+  app.route('/api/mlflow', removedMlflowApiRoutes());
   app.use('/api/*', async (context, next) => {
     context.header('X-Content-Type-Options', 'nosniff');
     context.header('Cache-Control', 'no-store');
@@ -505,7 +459,7 @@ export function createApplication(options: ApplicationOptions) {
     const isNativeArtifactUpload =
       context.req.method === 'PUT' &&
       (context.req.path.endsWith('/artifacts') || ARTIFACT_UPLOAD_PART_PATH.test(context.req.path));
-    if (!isNativeArtifactUpload && !isMlflowArtifactUpload(context.req)) {
+    if (!isNativeArtifactUpload) {
       const isSyncBatch = context.req.method === 'POST' && SYNC_BATCH_PATH.test(context.req.path);
       const carriesDatasetFiles =
         context.req.method === 'POST' &&
@@ -655,20 +609,6 @@ export function createApplication(options: ApplicationOptions) {
   app.route('/api', targetCheckRoutes(targetChecks, targetDirectoryListings));
   app.route('/api', workerPresenceRoutes(worker));
   app.route('/api/tokens', tokenRoutes(tokens));
-  app.route('/api/mlflow/projects', mlflowUiLinkRoutes());
-  app.route('/api/mlflow/projects/:p', mlflowInformationRoutes(database, config.mlflowMultipart));
-  app.route('/api/mlflow/projects/:p', mlflowTrackingRoutes({ database, runs, registry, runCompletion }));
-  app.route('/api/mlflow/projects/:p', mlflowModelRoutes({ database, registry, artifacts }));
-  app.route(
-    '/api/mlflow/projects/:p',
-    mlflowArtifactRoutes({
-      database,
-      artifacts,
-      multipart: config.mlflowMultipart.uploadsEnabled ? mlflowMultipartUploads : undefined,
-      checkpoints,
-      deletions: artifactDeletions,
-    }),
-  );
   app.route('/api/admin', storageBackendRoutes(storageBackends, new StorageDirectoryService()));
   app.route('/api/admin', dataCatalogPluginRoutes(dataCatalogConnection));
   app.route('/api/admin', adminProjectRoutes(new ProjectAdministrationService(database)));

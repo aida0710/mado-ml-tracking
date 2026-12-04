@@ -51,7 +51,7 @@ For every chart or table except the media comparison and the media table, set **
 | --- | --- |
 | **Selected runs** | Runs you pick directly, up to 200 |
 | **Saved view** | Runs matching a saved view. Only saved views shared with the Project can be chosen |
-| **Search expression** | An MLflow search expression, for example `metrics.val_loss < 0.5` |
+| **Search expression** | A search expression in the same syntax as MLflow `search_runs`, for example `metrics.val_loss < 0.5` |
 | **Sweep** | Trials of a Sweep |
 
 ### Media comparison

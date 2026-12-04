@@ -123,7 +123,7 @@ MMT_TEST_DATABASE_URL=postgresql://mmt@127.0.0.1:55490/mmt_test \
 PYTHONPATH=python/src python/.venv/bin/python scripts/verify_pipeline.py
 ```
 
-APIは`scripts/serve_mlflow_verification.ts`でloopbackの47001に起動します（`MMT_VERIFY_PIPELINE_API_PORT`で変更）。workerは同じprocess内で`--once`と同じ処理（復帰または1件claim）を繰り返し、Service Accountのworker token（`read`・`worker:execute`・`artifacts:write`・`registry:write`）を使います。Jobごとにvenvを作り`httpx`をインストールするので、pipがパッケージを取得できる環境で実行します。Jobのworkspaceは`var/verification-pipeline/<時刻>/`に残ります。
+APIは`scripts/serve_verification_api.ts`でloopbackの47001に起動します（`MMT_VERIFY_PIPELINE_API_PORT`で変更）。workerは同じprocess内で`--once`と同じ処理（復帰または1件claim）を繰り返し、Service Accountのworker token（`read`・`worker:execute`・`artifacts:write`・`registry:write`）を使います。Jobごとにvenvを作り`httpx`をインストールするので、pipがパッケージを取得できる環境で実行します。Jobのworkspaceは`var/verification-pipeline/<時刻>/`に残ります。
 
 各コードバージョンは`python/examples/`の`training.py`・`inference.py`・`evaluation.py`をそのまま入れ、`pipeline_entry.py`から起動します。`pipeline_entry.py`は、実行コードに渡ったtokenの種類（`GET /auth/token`の`job`）をログに出し、parametersに`jobTokenProbeRunId`があれば、そのRunへのmetricの書き込みを試してから例を実行します。
 
@@ -191,46 +191,6 @@ MMT_VERIFY_DATA_CATALOG_ROOT=/path/to/mado node_modules/.bin/tsx scripts/verify_
 
 `MMT_VERIFY_DATA_CATALOG_ROOT`を省くと`../mado`を使います。mado S3 Data Catalogのcheckoutには`api/`の依存（`npm ci`）が入っている必要があります。こちらのテストは専用schemaを最後に削除します。
 
-## 公式MLflow 3 SDKを確認する
-
-[MLflowの手順](mlflow.md)に従って、隔離Python環境へ公式SDKとscikit-learn、本体Python SDKを入れます。開発API/Webとlocal executorを起動し、次を実行します。
-
-```bash
-artifacts/verification/mlflow3-venv/bin/python scripts/verify_mlflow3.py
-```
-
-Run・nested Run、paramsの不変性、メトリクス履歴/検索、6MiB・空・日本語pathのArtifact転送とhash一致、入力Dataset、Logged Modelの保存/読み込み、Model Registry/alias、scikit-learn autologを公式SDKのまま検証します。モデル登録で自動評価Jobを起動し、実CPU workerから同じRunへSDKで結果を記録します。readonly・Project制限・無効tokenの拒否も確認します。
-
-あわせて次も確認します。
-
-- `mlflow.models.evaluate`のmetricsがRunとLogged Modelに入り、`eval_results_table.json`が一覧に出る
-- 評価ルールを付けた登録モデルへバージョンを登録すると、`python/examples/mlflow_evaluation.py`がCPUのJobで動き、実行記録が1件、評価結果がJobのRunだけに入る（新しいRunを作らない）
-- `log_table`・`log_image`・`log_dict`・`log_text`・`log_figure`の一覧と内容。wav・flacのContent-Typeの保持とRangeの206、nativeのcontent URLでのinline表示
-- 自作pyfuncの複数ファイルモデルを`models:/名前@alias`で読み込んだ予測値の一致、`download_artifacts("models:/名前@alias")`のhash一致、`mlflow.search_runs`のpandas出力
-- 見送ったAPIの挙動。webhooksと`search_traces`が404 `ENDPOINT_NOT_FOUND`の`MlflowException`になること、`@mlflow.trace`を付けた関数を含むRunが正常に終わること。評価とautologがTracingのAPIを呼んだかどうかも結果に記録する
-
-各確認の結果は[MLflowの手順の確認状況](mlflow.md#公式sdkでの確認状況)にまとめています。
-
-検証終了時に一時tokenを失効し、ルールを無効化します。結果は`artifacts/verification/<日付>/mlflow3/sdk-integration.json`へ保存します。`MMT_VERIFY_API_URL`を省略するとWebの`/api` proxyを通るため、通常は省略します。専用test schemaで試す場合は`MMT_TEST_DATABASE_URL`を設定して`node_modules/.bin/tsx scripts/serve_mlflow_verification.ts`を起動し、検証APIをloopback4184へ指定します。停止すると専用schemaを削除します。
-
-2026-10-08にはPython 3.13.15でMLflow 3.0.0＋scikit-learn 1.6.1、MLflow 3.17.0＋scikit-learn 1.9.1の両方を検証しました。バージョン別の結果は`sdk-3.0-integration.json`と`sdk-3.17-integration.json`です。未検証の他ライブラリ・実HF/TFモデル・実GPUの動作はこの結果に含めません。
-
-評価・表/画像/音声・自作pyfunc・見送ったAPIの確認は、同日に両方のバージョンで再実行して全件成功しました。このときは開発APIではなく専用test schemaのAPIをloopbackの47120で起動し、`MMT_VERIFY_API_URL`で指定しました。
-
-TypeScriptの公式protobuf検証2件は、上記の`artifacts/verification/mlflow3-venv/bin/python`を使います。別のSDK環境を使う場合は`MMT_TEST_MLFLOW_PYTHON`にそのPythonの絶対パスを指定して`npm test`を実行します。SDKが未インストールの場合はこの2件だけskipします。
-
-同日のMLflow互換追加時はTypeScript349件成功・実S3 fixture未起動の2件skip、Python188件と実Docker worker20件が成功しました。型検査、ビルド、strict mypy、ruffも通過しています。レビューで見つかった並行保存・改名のlock順、NaN検索、モデルの全メトリクス履歴/検索/並び順、SDK記録後のUIの数値・真偽値filterを回帰テストで確認しました。
-
-画面の確認は3.17の結果ファイルを使います。
-
-```bash
-MMT_PLAYWRIGHT_MODULE=/path/to/playwright/index.mjs \
-MMT_CHROMIUM_PATH=/path/to/chromium \
-node scripts/verify_mlflow_browser.mjs
-```
-
-SDKで作成したRunのメトリクス/params、モデル一式のArtifact、自動評価の推論結果、alias、data/model lineageを確認して画像と`browser-integration.json`を保存します。`MMT_WEB_URL`にLAN URLを指定すればprivate Originも含めて確認できます。
-
 ## Task・コード編集・実行前ソース保存を確認する
 
 ```bash
@@ -255,7 +215,7 @@ mado S3 Data Catalogへの接続と容量の確認は「mado S3 Data Catalogへ�
 
 2026-10-08の追加機能では、API・ストレージ366件、Web98件、Python316件、実Docker20件が成功しました。S3接続fixtureの2件はskipです。型検査・build・ruff・strict mypy、wheel/sdistの45ファイルと現ソースの一致も確認しました。
 
-実APIとCPU workerの5 Jobで、Taskの新しいバージョンの保存、通常・失敗テスト、旧バージョンの再実行、Git差分、実行前ZIP、2件ずつの履歴取得を確認しました。実ブラウザでは8 Jobを実行し、Monacoで編集した係数によるメトリクスの7→10の変化、学習モデルを別の推論コードで読み込んだ予測値の一致、Compute/plugin管理、manifest・metrics・Dataset importを確認しました。ブラウザ回帰5本では未保存編集の戻る・進む、ネストした編集、保存待ちと履歴ページ切替も検証しています。公式MLflow 3.17.0の実SDK結合は再確認済みです。
+実APIとCPU workerの5 Jobで、Taskの新しいバージョンの保存、通常・失敗テスト、旧バージョンの再実行、Git差分、実行前ZIP、2件ずつの履歴取得を確認しました。実ブラウザでは8 Jobを実行し、Monacoで編集した係数によるメトリクスの7→10の変化、学習モデルを別の推論コードで読み込んだ予測値の一致、Compute/plugin管理、manifest・metrics・Dataset importを確認しました。ブラウザ回帰5本では未保存編集の戻る・進む、ネストした編集、保存待ちと履歴ページ切替も検証しています。
 
 実Authentik、SSH/GPU、実S3、実SIF runtime、本番Madoへの接続はこの結果に含みません。
 
@@ -477,9 +437,9 @@ node apps/web/tests/browser-computer-setup.mjs
 
 2026-10-11に通過しました（mockのAPIです。実際のworkerがSSHで確かめる流れは、APIの`target-setup-checks.integration.test.ts`、Pythonの`test_target_discovery.py`・`test_directory_listing.py`・`test_target_check_runner.py`と、確認用環境で確かめます）。`browser-containers.mjs`（Localのコンピュータを2段で足す）、`browser-site-computers.mjs`（種類にSiteを選ぶと1枚の欄）、`browser-workbench.mjs`（編集のタブ）も新しいダイアログに合わせました。
 
-## IDを入れた接続の案内（SDK・MLflow、worker、手動投入）をブラウザで確認する
+## IDを入れた接続の案内（SDK、worker、手動投入）をブラウザで確認する
 
-`apps/web/tests/browser-recording-connection.mjs`は、mockのAPIで「SDK・MLflow 3から接続」を確かめます。プロジェクト設定ではプロジェクトIDだけ、Experimentsで実験を選んで［SDKで記録］を開くと実験IDも入ること（`MMT_EXPERIMENT_ID`、MLflowの`set_experiment`に実験の名前）、［コピー］が値をそのまま写すこと、tokenの発行画面が記録用のscope（read・runs:write・registry:write・artifacts:write）を選んだ状態で開くこと、viewerには発行のボタンが出ないことを見ます。
+`apps/web/tests/browser-recording-connection.mjs`は、mockのAPIで「SDKから接続」を確かめます。プロジェクト設定ではプロジェクトIDだけ、Experimentsで実験を選んで［SDKで記録］を開くと実験IDも入ること（`MMT_EXPERIMENT_ID`）、MLflowの案内が出ないこと、［コピー］が値をそのまま写すこと、tokenの発行画面が記録用のscope（read・runs:write・registry:write・artifacts:write）を選んだ状態で開くこと、viewerには発行のボタンが出ないことを見ます。
 
 `apps/web/tests/browser-copy-token-expiry.mjs`は、同じWebサーバをloopbackと、安全でないHTTPのorigin（LANのIPで開いたときと同じくClipboard APIが無い）の両方から開きます。後者はブラウザに`http://mmt-web.test`として見せ、中身はPlaywrightが127.0.0.1のWebサーバから取ってくるので、サーバを127.0.0.1の外へ開く必要はありません。Clipboard APIのある場合・拒否された場合・HTTPで使えない場合に、値と複数行の設定例を実際のクリップボードへ写せることを確かめます。失敗時にボタンが動かないこと、modal内のコピー、日英の言語ボタンの高さ、320pxでの表示、無期限・730日・小数の時間のtoken発行、0の有効期間の拒否も確認します。カレンダーの日時指定では、Asia/Tokyoの2027-12-31 23:59がUTCの14:59になること、選択肢を切り替えても日時が残ること、空欄・過去の日時の拒否、320pxの表示を確認します。APIの期限・認証・失効・権限は`service-accounts.integration.test.ts`で検証します。
 
@@ -591,7 +551,7 @@ MMT_SCREENSHOT_DIR=artifacts/verification/<日付>/comments-web \
 node apps/web/tests/browser-comments.mjs
 ```
 
-説明文の8000文字超過は送信前に止まること、保存した説明文とMLflowの`runs/get`の`mlflow.note.content`が同じこと、`<script>`・`onerror`・`javascript:`リンクが実行されず文字として出ること、外部画像は読み込まずリンクになること、コメントの投稿・返信・編集（編集済み表示）・削除（「削除されました」）、viewerには入力欄と操作が出ないこと、モデルバージョンの詳細ページに別のスレッドが出ることを確かめます。
+説明文の8000文字超過は送信前に止まること、保存した説明文とRunのタグ`mlflow.note.content`が同じこと、`<script>`・`onerror`・`javascript:`リンクが実行されず文字として出ること、外部画像は読み込まずリンクになること、コメントの投稿・返信・編集（編集済み表示）・削除（「削除されました」）、viewerには入力欄と操作が出ないこと、モデルバージョンの詳細ページに別のスレッドが出ることを確かめます。
 
 `apps/api/test/harness.ts`はWebのOriginを`http://127.0.0.1:5182`に固定するため、別portのWebから使うときはOriginを付け替える検証用の小さなserverが要ります（2026-10-08の検証では`/tmp`に置いて使い、リポジトリには入れていない）。
 

@@ -52,7 +52,7 @@ export function tokenProjectMismatchError(tokenProjectName: string | null): Doma
   return new DomainError({
     status: 403,
     code: 'project_forbidden',
-    message: `the API token belongs to ${owner}; check the project ID of the destination (MMT_PROJECT_ID, MLFLOW_TRACKING_URI) or use a token issued in that project`,
+    message: `the API token belongs to ${owner}; check the project ID of the destination (MMT_PROJECT_ID) or use a token issued in that project`,
     details: { tokenProjectName },
   });
 }

@@ -3,12 +3,12 @@ import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vites
 import type { Dataset, ModelVersion, Run, RunStatus } from '@mmt/contracts';
 import type { Principal } from '../src/auth/principal.js';
 import { jobCreateSchema } from '../src/domain/validation.js';
-import { RunTrackingService } from '../src/mlflow/tracking/runTrackingService.js';
 import { JobService } from '../src/services/jobService.js';
 import {
   RunCompletionService,
   type RunCompletionHandler,
 } from '../src/services/runCompletionService.js';
+import { RunResumeService } from '../src/services/runResumeService.js';
 import { RunService } from '../src/services/runService.js';
 import { RunOutputDeclarationService } from '../src/services/runOutputDeclarationService.js';
 import { WorkerService } from '../src/services/workerService.js';
@@ -20,13 +20,6 @@ interface RecordedCompletion {
   previousStatus: RunStatus;
   status: RunStatus;
 }
-
-const trackingDataset = {
-  name: 'late-dataset',
-  digest: 'late123',
-  source_type: 'http',
-  source: '{"uri":"http://127.0.0.1:1/do-not-fetch"}',
-};
 
 function recordingHandler(): RunCompletionHandler & {
   calls: RecordedCompletion[];
@@ -67,13 +60,8 @@ describe.skipIf(!testDatabaseUrl)('Run終端handlerの共通入口（独立Postg
       runCompletion,
       outputDeclarations: new RunOutputDeclarationService(harness.services.registry),
     });
-    const tracking = new RunTrackingService({
-      database,
-      runs,
-      registry: harness.services.registry,
-      runCompletion,
-    });
-    return { runs, jobs, worker, tracking };
+    const resumes = new RunResumeService(database, runCompletion);
+    return { runs, jobs, worker, resumes };
   }
 
   async function sessionPrincipal(cookie: string): Promise<Principal> {
@@ -158,29 +146,20 @@ describe.skipIf(!testDatabaseUrl)('Run終端handlerの共通入口（独立Postg
     ]);
   });
 
-  it('MLflow UpdateRun FINISHEDでhandlerを1回呼び、CreateRunでは呼ばない。終端後のDataset追加と出力登録でも呼ばない', async () => {
+  it('終端にしたあとのDatasetVersionの出力の登録では、handlerを呼ばない', async () => {
     const fixture = await setup();
     const handler = recordingHandler();
     const services = servicesWith([handler]);
-    const created = await services.tracking.create(fixture.editorPrincipal, fixture.project.id, {
-      experiment_id: fixture.experiment.id,
-      tags: [],
-    });
-    const runId = created.info.run_id;
-    expect(handler.calls).toEqual([]);
-
-    for (let attempt = 0; attempt < 2; attempt++)
-      await services.tracking.update(fixture.editorPrincipal, fixture.project.id, {
-        runId,
-        status: 'FINISHED',
+    const run = await fixture.newRun();
+    for (const status of ['running', 'finished'] as const)
+      await services.runs.patch(fixture.editorPrincipal, fixture.project.id, {
+        runId: run.id,
+        input: { status },
       });
-    expect(handler.calls).toEqual([{ runId, previousStatus: 'running', status: 'finished' }]);
+    expect(handler.calls).toEqual([
+      { runId: run.id, previousStatus: 'running', status: 'finished' },
+    ]);
 
-    await services.tracking.inputs(fixture.editorPrincipal, fixture.project.id, {
-      runId,
-      datasets: [{ dataset: trackingDataset, tags: [] }],
-      models: [],
-    });
     const dataset = await entity<Dataset>(
       await request(harness.app, `${fixture.basePath}/datasets`, {
         method: 'POST',
@@ -196,7 +175,7 @@ describe.skipIf(!testDatabaseUrl)('Run終端handlerの共通入口（独立Postg
           version: 'v1',
           uri: 's3://fixture/out',
           digest: referenceDigest('out'),
-          sourceRunId: runId,
+          sourceRunId: run.id,
         },
       }),
     );
@@ -204,24 +183,28 @@ describe.skipIf(!testDatabaseUrl)('Run終端handlerの共通入口（独立Postg
     expect(handler.calls).toHaveLength(1);
   });
 
-  it('MLflowで終端から別の終端へ変えてもhandlerは呼ばず、RUNNINGへ戻してから終端にすると再び呼ぶ', async () => {
+  it('終端から再開したRunをもう一度終端にすると、handlerを再び呼ぶ', async () => {
     const fixture = await setup();
     const handler = recordingHandler();
     const services = servicesWith([handler]);
-    const created = await services.tracking.create(fixture.editorPrincipal, fixture.project.id, {
-      experiment_id: fixture.experiment.id,
-      tags: [],
-    });
-    const runId = created.info.run_id;
-    for (const status of ['FINISHED', 'FAILED', 'RUNNING', 'FINISHED'] as const)
-      await services.tracking.update(fixture.editorPrincipal, fixture.project.id, {
-        runId,
-        status,
+    const run = await fixture.newRun();
+    const patchStatus = (status: 'running' | 'finished') =>
+      services.runs.patch(fixture.editorPrincipal, fixture.project.id, {
+        runId: run.id,
+        input: { status },
       });
+    await patchStatus('running');
+    await patchStatus('finished');
+    const resumed = await services.resumes.resume(fixture.editorPrincipal, {
+      projectId: fixture.project.id,
+      runId: run.id,
+    });
+    expect(resumed.resumed).toBe(true);
+    await patchStatus('finished');
 
     expect(handler.calls).toEqual([
-      { runId, previousStatus: 'running', status: 'finished' },
-      { runId, previousStatus: 'running', status: 'finished' },
+      { runId: run.id, previousStatus: 'running', status: 'finished' },
+      { runId: run.id, previousStatus: 'running', status: 'finished' },
     ]);
   });
 
@@ -344,15 +327,15 @@ describe.skipIf(!testDatabaseUrl)('Run終端handlerの共通入口（独立Postg
     expect(handler.outputs).toEqual([[secondVersion.id]]);
   });
 
-  it('出力モデルバージョンの登録中にMLflow UpdateRunで終端にすると、登録の確定を待ってからバージョン入りで終端になる', async () => {
+  it('出力モデルバージョンの登録中にPATCHで終端にすると、登録の確定を待ってからバージョン入りで終端になる', async () => {
     const fixture = await setup();
     const handler = outputModelRecorder();
     const services = servicesWith([handler]);
-    const created = await services.tracking.create(fixture.editorPrincipal, fixture.project.id, {
-      experiment_id: fixture.experiment.id,
-      tags: [],
+    const runId = (await fixture.newRun('Training', 'training')).id;
+    await services.runs.patch(fixture.editorPrincipal, fixture.project.id, {
+      runId,
+      input: { status: 'running' },
     });
-    const runId = created.info.run_id;
     const registration = await harness.database.connect();
     try {
       await registration.query('BEGIN');
@@ -368,8 +351,8 @@ describe.skipIf(!testDatabaseUrl)('Run終端handlerの共通入口（独立Postg
         await registration.query<{ pid: number }>('SELECT pg_backend_pid() AS pid')
       ).rows[0]!.pid;
       let isFinished = false;
-      const finishing = services.tracking
-        .update(fixture.editorPrincipal, fixture.project.id, { runId, status: 'FINISHED' })
+      const finishing = services.runs
+        .patch(fixture.editorPrincipal, fixture.project.id, { runId, input: { status: 'finished' } })
         .finally(() => {
           isFinished = true;
         });

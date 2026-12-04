@@ -139,7 +139,6 @@ export class RunSearchService {
   ): Promise<string[]> {
     const { projectId, conditions, cursor } = page;
     const search = compileSearchExpression(
-      'run',
       { filter: conditions.filter, orderBy: conditions.orderBy },
       [projectId],
     );

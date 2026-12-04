@@ -11,7 +11,7 @@ export interface LockedRunForResume {
   hasJob: boolean;
 }
 
-// MLflowの状態の変更と同じくFOR UPDATEを取る。出力の登録を待ち、同時の再開を直列にして、
+// Runの状態の変更と同じくFOR UPDATEを取る。出力の登録を待ち、同時の再開を直列にして、
 // イベントを記録するのを1つだけにする。
 export async function lockRunForResume(
   connection: Connection,
@@ -52,7 +52,7 @@ function toRunResumeEvent(row: RunResumeEventRow): RunResumeEvent {
 
 /**
  * 呼び出し側のトランザクションで、Runの行が変わる前に再開を記録する。メトリクスの最大のstepを
- * ここで読み、どの経路（ネイティブ、MLflow、sync）でも同じ方法で計算する。
+ * ここで読み、どの経路（ネイティブ、sync）でも同じ方法で計算する。
  */
 export async function insertRunResumeEvent(
   connection: Connection,

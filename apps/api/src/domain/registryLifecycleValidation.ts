@@ -9,7 +9,7 @@ function requireSomeField(input: object): boolean {
 }
 const EMPTY_PATCH_MESSAGE = 'specify at least one field to change';
 
-// 名前とfamilyは変えない。MLflowのクライアントと自動実行ルールは、これで登録モデルを探す。
+// 名前とfamilyは変えない。SDKと自動実行ルールは、これで登録モデルを探す。
 export const modelPatchSchema = z
   .strictObject({ description: descriptionSchema.optional() })
   .refine(requireSomeField, EMPTY_PATCH_MESSAGE);

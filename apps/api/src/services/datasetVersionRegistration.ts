@@ -9,8 +9,8 @@ import { requireProject } from './accessService.js';
 import { lockDatasetsOfVersions } from './datasetVersionReferences.js';
 import type { ModelVersionRegistrationActor } from './modelVersionRegistration.js';
 
-// データセットバージョンを登録するのは、モデルバージョンと同じ2種類のactorと、principalを独自の
-// 規則で確認済みの呼び出し元（MLflowのlog_inputsは、データセットごとにscopeを確かめる）。
+// データセットバージョンを登録するのは、モデルバージョンと同じ2種類のactorと、principalの権限を
+// 先に確かめた呼び出し元（データセットバージョンの作成API、OpenLineageの受け口）。
 export type DatasetVersionRegistrationActor =
   | ModelVersionRegistrationActor
   | { type: 'callerAuthorized' };

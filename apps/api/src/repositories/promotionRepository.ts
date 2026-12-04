@@ -31,16 +31,13 @@ export async function findEvaluationRule(
   );
 }
 
-// MLflowから削除したModelは行が残るので、ここで存在しないものと同じく除く。
-export async function findActiveModelFamily(
+export async function findModelFamily(
   connection: Connection,
   reference: { projectId: string; id: string },
 ): Promise<string | undefined> {
   const model = await first<{ family: string }>(
     connection,
-    `SELECT m.family FROM models m
-    LEFT JOIN mlflow_registered_model_metadata d ON d.model_id=m.id
-    WHERE m.id=$1 AND m.project_id=$2 AND d.deleted_at IS NULL`,
+    'SELECT family FROM models WHERE id=$1 AND project_id=$2',
     [reference.id, reference.projectId],
   );
   return model?.family;

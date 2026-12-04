@@ -450,43 +450,6 @@ describe.skipIf(!testDatabaseUrl)('タスク・固定実行snapshot（独立Post
     ).rejects.toMatchObject({ code: '23514' });
   });
 
-  it('JobへのMLflow paramsは実行parametersを変えず、記録したparametersとして別に返す', async () => {
-    const fixture = await workbenchFixture(harness);
-    const launch = await entity<TaskExecution>(
-      await request(harness.app, `${fixture.taskPath}/launch`, {
-        method: 'POST',
-        cookie: fixture.editor.cookie,
-        body: { expectedRevision: 1 },
-      }),
-    );
-    expect(
-      (
-        await request(
-          harness.app,
-          `/api/mlflow/projects/${fixture.project.id}/api/2.0/mlflow/runs/log-batch`,
-          {
-            method: 'POST',
-            cookie: fixture.editor.cookie,
-            body: {
-              run_id: launch.run.id,
-              params: [{ key: 'recorded', value: 'sdk-value' }],
-              metrics: [],
-              tags: [],
-            },
-          },
-        )
-      ).status,
-    ).toBe(200);
-    const run = await entity<Run>(
-      await request(harness.app, `${fixture.basePath}/runs/${launch.run.id}`, {
-        cookie: fixture.viewer.cookie,
-      }),
-      200,
-    );
-    expect(run.parameters).toEqual(fixture.task.parameters);
-    expect(run.recordedParameters).toEqual({ recorded: 'sdk-value' });
-  });
-
   it('出力モデル設定はtraining/finetuningだけに許し、系列・参照・パス・予約tagを検証する', async () => {
     const fixture = await workbenchFixture(harness);
     const otherProject = await entity<{ id: string }>(

@@ -1,11 +1,7 @@
-import { execFile } from 'node:child_process';
 import { existsSync } from 'node:fs';
 import { mkdir, stat, unlink, utimes, writeFile } from 'node:fs/promises';
-import type { AddressInfo } from 'node:net';
 import path from 'node:path';
-import { promisify } from 'node:util';
 import { randomUUID } from 'node:crypto';
-import { serve } from '@hono/node-server';
 import {
   CreateBucketCommand,
   DeleteBucketCommand,
@@ -25,15 +21,10 @@ import { createApplication } from '../src/app.js';
 import { ArtifactGarbageCollector } from '../src/services/artifactGarbageCollector.js';
 import { projectFixture } from './fixtures.js';
 import { createHarness, entity, request, testDatabaseUrl, type Harness } from './harness.js';
-import { transferUrl } from './mlflow-artifacts-fixtures.js';
-import { registeredVersionFixture } from './mlflow-artifacts-version-fixtures.js';
-import { mlflowSdkPythonPath } from './mlflow-sdk-fixtures.js';
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 // MMT_ARTIFACT_DELETE_GRACE_DAYSの既定の猶予期間（7日）を過ぎた時点。
 const AFTER_GRACE_MS = 8 * DAY_MS;
-// 検証で起動するサーバーには、作業の指示で47020-47029を使ってよいことになっている。
-const SDK_TEST_HTTP_PORT = Number(process.env.MMT_TEST_HTTP_PORT ?? 47027);
 
 describe.skipIf(!testDatabaseUrl)('Artifactの削除とgarbage collection（独立PostgreSQL）', () => {
   let harness: Harness;
@@ -187,7 +178,7 @@ describe.skipIf(!testDatabaseUrl)('Artifactの削除とgarbage collection（独�
       rows: [checkpoint],
     } = await harness.database.query<{ id: string }>(
       `INSERT INTO run_checkpoints(project_id,run_id,step,source,artifact_ids,manifest)
-       VALUES($1,$2,1,'mlflow',ARRAY[$3::uuid],'{"files":[]}') RETURNING id`,
+       VALUES($1,$2,1,'native',ARRAY[$3::uuid],'{"files":[]}') RETURNING id`,
       [fixture.project.id, fixture.run.id, checkpointFile.id],
     );
 
@@ -235,9 +226,9 @@ describe.skipIf(!testDatabaseUrl)('Artifactの削除とgarbage collection（独�
     // サービスの検索を飛ばして書き込む場合でも、DBがその参照を拒む。
     await expect(
       harness.database.query(
-        `INSERT INTO mlflow_artifact_paths(project_id,owner_kind,owner_id,path,artifact_id)
-         VALUES($1,'run',$2,'model/weights.bin',$3)`,
-        [fixture.project.id, fixture.run.id, artifact.id],
+        `INSERT INTO model_versions(model_id,project_id,version,artifact_id)
+         VALUES($1,$2,'direct',$3)`,
+        [model.id, fixture.project.id, artifact.id],
       ),
     ).rejects.toMatchObject({ code: '23503' });
   });
@@ -372,165 +363,6 @@ describe.skipIf(!testDatabaseUrl)('Artifactの削除とgarbage collection（独�
       ).status,
     ).toBe(403);
   });
-
-  it('MLflowのDELETEは参照されていないバージョンだけを消し、登録モデルバージョンのbytesは変わらない', async () => {
-    const fixture = await registeredVersionFixture(harness, 'run');
-    // 新しいアップロードが、そのパスの登録済みの中身を置き換える。参照されていないのは
-    // 新しい方だけ。
-    await entity(
-      await request(
-        harness.app,
-        transferUrl(fixture.mlflowPath, fixture.runRoot, 'saved/model.pkl'),
-        { method: 'PUT', cookie: fixture.editor.cookie, binary: 'retrained weights' },
-      ),
-      200,
-    );
-    const deleteUrl = transferUrl(fixture.mlflowPath, fixture.runRoot, 'saved');
-    expect(
-      (await request(harness.app, deleteUrl, { method: 'DELETE', cookie: fixture.editor.cookie }))
-        .status,
-    ).toBe(403);
-
-    expect(
-      await entity(
-        await request(harness.app, deleteUrl, {
-          method: 'DELETE',
-          cookie: fixture.administrator.cookie,
-        }),
-        200,
-      ),
-    ).toEqual({});
-
-    const listed = await entity<{ files?: { path: string }[] }>(
-      await request(
-        harness.app,
-        `${fixture.mlflowPath}/api/2.0/mlflow/artifacts/list?run_id=${fixture.run.id}&path=saved`,
-        { cookie: fixture.viewer.cookie },
-      ),
-      200,
-    );
-    expect(listed.files ?? []).toEqual([]);
-    expect(
-      (
-        await request(
-          harness.app,
-          transferUrl(fixture.mlflowPath, fixture.runRoot, 'saved/model.pkl'),
-          { cookie: fixture.viewer.cookie },
-        )
-      ).status,
-    ).toBe(404);
-    const registered = await request(
-      harness.app,
-      transferUrl(fixture.mlflowPath, fixture.versionRoot, 'model.pkl'),
-      { cookie: fixture.viewer.cookie },
-    );
-    expect(registered.status).toBe(200);
-    expect(await registered.text()).toBe('fixed weights');
-    const stored = await harness.database.query<{ deleted: number; kept: number }>(
-      `SELECT count(*) FILTER (WHERE deleted_at IS NOT NULL)::int AS deleted,
-              count(*) FILTER (WHERE deleted_at IS NULL)::int AS kept
-       FROM artifacts WHERE run_id=$1 AND path LIKE 'saved/%'`,
-      [fixture.run.id],
-    );
-    expect(stored.rows).toEqual([{ deleted: 1, kept: 3 }]);
-    // MLflowのサーバーと同じく、同じパスをもう一度削除しても成功する。
-    expect(
-      (
-        await request(harness.app, deleteUrl, {
-          method: 'DELETE',
-          cookie: fixture.administrator.cookie,
-        })
-      ).status,
-    ).toBe(200);
-    expect(
-      (
-        await request(
-          harness.app,
-          transferUrl(fixture.mlflowPath, fixture.versionRoot, 'model.pkl'),
-          { method: 'DELETE', cookie: fixture.administrator.cookie },
-        )
-      ).status,
-    ).toBe(409);
-  });
-
-  it.skipIf(!existsSync(mlflowSdkPythonPath))(
-    '公式SDKのdelete_artifactsでRunの一覧・取得から消え、登録モデルバージョンはそのまま読める',
-    async () => {
-      const fixture = await registeredVersionFixture(harness, 'run');
-      await entity(
-        await request(
-          harness.app,
-          transferUrl(fixture.mlflowPath, fixture.runRoot, 'notes/summary.txt'),
-          { method: 'PUT', cookie: fixture.editor.cookie, binary: 'summary' },
-        ),
-        200,
-      );
-      const minted = await entity<{ token: string }>(
-        await request(harness.app, '/api/tokens', {
-          method: 'POST',
-          cookie: fixture.administrator.cookie,
-          body: {
-            name: 'mlflow-sdk-delete',
-            projectId: fixture.project.id,
-            scopes: ['read', 'artifacts:write'],
-          },
-        }),
-      );
-      const server = serve({
-        fetch: harness.app.fetch,
-        hostname: '127.0.0.1',
-        port: SDK_TEST_HTTP_PORT,
-      });
-      await new Promise<void>((resolve) => server.once('listening', () => resolve()));
-      try {
-        const { port } = server.address() as AddressInfo;
-        const script = [
-          'import json, os, sys, tempfile',
-          'import mlflow',
-          'from mlflow.store.artifact.artifact_repository_registry import get_artifact_repository',
-          'client = mlflow.MlflowClient()',
-          'run_id, name, version = sys.argv[1:4]',
-          'repository = get_artifact_repository(client.get_run(run_id).info.artifact_uri)',
-          'repository.delete_artifacts("saved")',
-          'repository.delete_artifacts("notes/summary.txt")',
-          'listed = [entry.path for entry in client.list_artifacts(run_id)]',
-          'try:',
-          '    client.download_artifacts(run_id, "saved/model.pkl", tempfile.mkdtemp())',
-          '    run_download = "ALLOWED"',
-          'except Exception as error:',
-          '    run_download = type(error).__name__',
-          'target = mlflow.artifacts.download_artifacts(f"models:/{name}/{version}", dst_path=tempfile.mkdtemp())',
-          'with open(os.path.join(target, "model.pkl")) as weights:',
-          '    registered = weights.read()',
-          'print(json.dumps({"listed": listed, "runDownload": run_download, "registered": registered}))',
-        ].join('\n');
-        const result = await promisify(execFile)(
-          mlflowSdkPythonPath,
-          ['-c', script, fixture.run.id, fixture.name, fixture.version],
-          {
-            env: {
-              ...process.env,
-              MLFLOW_TRACKING_URI: `http://127.0.0.1:${port}${fixture.mlflowPath}`,
-              MLFLOW_TRACKING_TOKEN: minted.token,
-              MLFLOW_HTTP_REQUEST_MAX_RETRIES: '0',
-              MLFLOW_DISABLE_AGENT_HINT: '1',
-            },
-          },
-        );
-        const outcome = JSON.parse(result.stdout.trim().split('\n').at(-1)!) as {
-          listed: string[];
-          runDownload: string;
-          registered: string;
-        };
-        expect(outcome.listed).toEqual([]);
-        expect(outcome.runDownload).not.toBe('ALLOWED');
-        expect(outcome.registered).toBe('fixed weights');
-      } finally {
-        await new Promise((resolve) => server.close(resolve));
-      }
-    },
-    60_000,
-  );
 
   it('GCは古い書きかけstagingと、sessionの無い古いmultipart uploadを回収する', async () => {
     const fixture = await fixtureWithRun();

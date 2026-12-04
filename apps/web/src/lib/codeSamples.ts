@@ -29,20 +29,6 @@ def main():
 if __name__ == "__main__":
     main()
 `;
-const mlflowMain = `${calculation}
-
-def main():
-    import os
-    import mlflow
-
-    with mlflow.start_run(run_id=os.environ["MLFLOW_RUN_ID"]):
-        for step, value in enumerate([1.0, 2.0, 3.0]):
-            mlflow.log_metric("sample.value", calculate(value), step=step)
-
-
-if __name__ == "__main__":
-    main()
-`;
 const inferenceMain = `def predict(weights, values):
     return [{"x": value, "prediction": weights["weight"] * value + weights["bias"]}
             for value in values]
@@ -167,8 +153,6 @@ export const CODE_SAMPLES: CodeSample[] = [
     files: { 'main.py': `${calculation}\n\nif __name__ == "__main__":\n    print(calculate(3.0))\n`, 'test_smoke.py': smokeTest } },
   { ...sampleDefaults, id: 'sdk', get label() { return text.sdkSample; }, requirements: [], taskTypes: ['processing'],
     files: { 'main.py': sdkMain, 'test_smoke.py': smokeTest } },
-  { ...sampleDefaults, id: 'mlflow', get label() { return text.mlflowSample; }, requirements: ['mlflow>=3,<4'], taskTypes: ['processing'],
-    files: { 'main.py': mlflowMain, 'test_smoke.py': smokeTest } },
   { ...sampleDefaults, id: 'inference', get label() { return text.inferenceSample; }, requirements: [], taskTypes: ['inference'],
     files: { 'main.py': inferenceMain, 'test_inference.py': inferenceTest } },
   { ...sampleDefaults, id: 'training', get label() { return text.trainingSample; }, requirements: [], taskTypes: ['training'],

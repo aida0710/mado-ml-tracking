@@ -1,8 +1,7 @@
 import { z } from 'zod';
 import { RUN_NOTE_MAX_LENGTH } from '@mmt/contracts';
 
-// MLflowのset-tagの検証と同じくUTF-16のコード単位で数え、どちらの経路でも同じメモを
-// 受け付けるようにする。
+// 説明はタグの値なので、タグの値と同じくUTF-16のコード単位で数える。
 export const runNoteUpdateSchema = z.strictObject({
   content: z.string().max(RUN_NOTE_MAX_LENGTH),
 });

@@ -40,7 +40,6 @@ import { projectsText, projectsTextTemplates } from './projects';
 export const lineageNodeKindLabels = {
   datasetVersion: "Dataset version",
   modelVersion: "Model version",
-  loggedModel: "MLflow logged model",
   run: 'Run',
   codeVersion: "Code version",
 } as const;
@@ -305,7 +304,7 @@ export const text = {
   relations: "Relation",
   lineageEdgeSource: "From",
   lineageEdgeTarget: "To",
-  graphLegend: "Dataset version / Run / MLflow logged model / Model version / Code version",
+  graphLegend: "Dataset version / Run / Model version / Code version",
   launch: "Launch job",
   launchTitle: "Launch job",
   launchSetup: "Execution settings",

@@ -9,7 +9,7 @@ description: mado-trackingのインストール、start_run、log_metrics、分�
 
 `mado-tracking`は、学習コードからRunを記録するPython SDKです。params・metrics・Artifactの記録に加え、GPUやメモリの使用量（システムメトリクス）、終わったRunへの追記、APIに届かないマシンでのオフライン記録に対応しています。
 
-公式のMLflow 3 SDKから記録することもできます（[MLflow 3から記録する](/tracking/mlflow)）。既存のMLflowのコードをそのまま使うならMLflow、システムメトリクスやオフライン記録、stepごとの音声を使うならこのSDKが向いています。
+MLflowのSDKからは記録できません。MLflowの記録の呼び出しに当たるSDKの関数は、[API](/reference/api#mlflow-api)の対応表にあります。
 
 ## こんなときに向いています
 
@@ -48,7 +48,7 @@ py -3 -m venv .venv
 
 ## 接続先とtokenを設定する
 
-SDKは環境変数から接続先とAPI tokenを読みます。［Experiments］で実験を選び、見出しの右の［SDKで記録］を押すと、このProjectと実験のIDを入れた下の環境変数の例が開き、［コピー］で写せます（［プロジェクト設定］の同じ「SDK・MLflow 3から接続」には、実験のIDを除いた例があります）。tokenはそこにある［このProject用のAPI tokenを発行］から作れます。記録には`read`と`runs:write`、Artifactを送るなら`artifacts:write`のscopeが必要です。このボタンはこれらを選んだ状態で発行画面を開きます（[API token](/admin/tokens)）。
+SDKは環境変数から接続先とAPI tokenを読みます。［Experiments］で実験を選び、見出しの右の［SDKで記録］を押すと、このProjectと実験のIDを入れた下の環境変数の例が開き、［コピー］で写せます（［プロジェクト設定］の同じ「SDKから接続」には、実験のIDを除いた例があります）。tokenはそこにある［このProject用のAPI tokenを発行］から作れます。記録には`read`と`runs:write`、Artifactを送るなら`artifacts:write`のscopeが必要です。このボタンはこれらを選んだ状態で発行画面を開きます（[API token](/admin/tokens)）。
 
 | 環境変数 | 入力する値 | 例 |
 | --- | --- | --- |
@@ -128,22 +128,16 @@ with mado_tracking.start_run(name="preprocess", kind="processing") as run:
 
 学習ではメトリクスのstepにそろい、メトリクスを記録しないまま同じkeyを続けて記録しても409エラーになりません。SDKはAPIにある記録のstepを、最初にstepを省いたときに1回だけ読みます。`mode="auto"`で再開したRunでは、再開の直後に読みます（API tokenに`read`が無ければ、stepを省いて記録したときに読みます）。オフラインでは手元の記録だけで数えます。
 
-### MLflowで記録している学習に分布を足す {#mlflow-distributions}
+### SDKの外で作ったRunに分布を足す {#external-run-distributions}
 
-MLflowのrun_idはmado ML TrackingのRunのIDと同じなので、そのIDでRunを開いて分布を記録できます。SDKの接続先とtoken（`MMT_API_URL`・`MMT_API_TOKEN`）も設定します。MLflowで記録したメトリクスはSDKの`current_step`に入らないため、MLflowと同じstepを`step=`で渡します。省くと0、1、2…と数えます。
+`Client().get_run(<Project ID>, <Run ID>)`で開いたRunにも、分布を記録できます。ほかの方法で記録したメトリクスはSDKの`current_step`に入らないため、そのstepに揃えるには`step=`を渡します。省くと0、1、2…と数えます。
 
 ```python
-import mlflow
 from mado_tracking import Client
 
 client = Client()
-with mlflow.start_run():
-    run = client.get_run("<Project ID>", mlflow.active_run().info.run_id)
-    for step in range(total_steps):
-        loss, class_counts = train_one_step()   # class_countsはクラス名と件数のdict
-        mlflow.log_metric("train.loss", loss, step=step)
-        if step % 100 == 0:
-            run.log_distribution("train/class_counts", class_counts, step=step, unit="count")
+run = client.get_run("<Project ID>", "<Run ID>")
+run.log_distribution("train/class_counts", class_counts, step=step, unit="count")   # class_countsはクラス名と件数のdict
 ```
 
 ## システムメトリクスを記録する {#system-metrics}

@@ -50,21 +50,15 @@ const runTarget: CommentTargetDefinition = {
   },
 };
 
-// バージョンかその登録モデルがMLflowのレジストリで削除されていれば、そのバージョンは削除済み。
 const modelVersionTarget: CommentTargetDefinition = {
   writeScope: 'registry:write',
   async findState(connection, target) {
-    const version = await first<{ deleted: boolean }>(
+    const version = await first(
       connection,
-      `SELECT (vm.deleted_at IS NOT NULL OR mm.deleted_at IS NOT NULL) AS deleted
-      FROM model_versions v
-      LEFT JOIN mlflow_model_version_metadata vm ON vm.version_id=v.id
-      LEFT JOIN mlflow_registered_model_metadata mm ON mm.model_id=v.model_id
-      WHERE v.id=$1 AND v.project_id=$2 FOR SHARE OF v`,
+      'SELECT 1 FROM model_versions WHERE id=$1 AND project_id=$2 FOR SHARE',
       [target.targetId, target.projectId],
     );
-    if (!version) return undefined;
-    return version.deleted ? 'deleted' : 'active';
+    return version ? 'active' : undefined;
   },
 };
 

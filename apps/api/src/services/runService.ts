@@ -43,7 +43,7 @@ const LOG_FILE_BATCH_LINES = 5000;
 
 /**
  * Jobが持つRunは自動実行や評価が比べる根拠なので、Runが終了状態になったら記録を固定する。
- * Jobの無いRunは、MLflowと同じく終わったあとも書き込める。
+ * Jobの無いRunは、終わったあとも書き込める。
  */
 export async function assertRunRecordsWritable(
   connection: Connection,
@@ -185,18 +185,6 @@ export class RunService {
           message: 'the execution settings of the workflow are fixed; create a new version',
         });
       if (input.tags || input.parameters) await assertRunRecordsWritable(connection, run);
-      const isMlflowManaged = (run as Run & { mlflowManaged?: boolean }).mlflowManaged === true;
-      if (isMlflowManaged && input.parameters) {
-        for (const [key, value] of Object.entries(input.parameters)) {
-          if (typeof value !== 'string') conflict('log MLflow params as strings');
-          if (Object.hasOwn(run.parameters, key) && run.parameters[key] !== value)
-            conflict('logged MLflow params cannot be changed');
-        }
-      }
-      let tags = input.tags && { ...input.tags };
-      const name = input.name ?? input.tags?.['mlflow.runName'];
-      if (name !== undefined && (isMlflowManaged || Object.hasOwn(run.tags, 'mlflow.runName')))
-        (tags ??= {})['mlflow.runName'] = name;
       if (input.environment?.runtime !== undefined && run.codeVersionId) {
         const code = await findCodeVersion(connection, {
           projectId,
@@ -227,8 +215,8 @@ export class RunService {
         ended_at=CASE WHEN $6 THEN COALESCE(ended_at,now()) ELSE ended_at END WHERE id=$1 RETURNING ${runColumns}`,
         [
           run.id,
-          name,
-          tags ? JSON.stringify(tags) : null,
+          input.name ?? null,
+          input.tags ? JSON.stringify(input.tags) : null,
           environment ? JSON.stringify(environment) : null,
           status,
           isTerminalStatus(status),

@@ -6,7 +6,7 @@ import { isRelativeFilePath } from '../domain/validation.js';
 import { recordArtifactMediaInfo } from './artifactMediaInfoService.js';
 import { enqueueArtifactPreviews } from './artifactPreviewService.js';
 
-// MLflowのArtifactのパスの索引列に合わせる。
+// Artifactのパスの上限。保存済みのArtifactのパスはこの長さに収まっている。
 const MAX_ARTIFACT_PATH_LENGTH = 1024;
 
 export function assertArtifactPath(path: string): void {

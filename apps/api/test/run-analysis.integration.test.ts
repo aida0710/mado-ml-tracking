@@ -21,7 +21,6 @@ type Credentials = { cookie?: string; token?: string };
 interface SeededRun {
   name: string;
   parameters?: Record<string, JsonValue>;
-  recordedParameters?: Record<string, string>;
   latestMetrics?: Record<string, number | string>;
 }
 
@@ -67,10 +66,10 @@ describe.skipIf(!testDatabaseUrl)('探索結果の分析API（独立PostgreSQL�
   /** 終わったRunをSQLで古い順に入れ、そのIDを同じ順で返す。 */
   async function seedRuns(runs: SeededRun[]): Promise<string[]> {
     const inserted = await harness.database.query<{ id: string }>(
-      `INSERT INTO runs(project_id,experiment_id,name,kind,status,parameters,recorded_parameters,
+      `INSERT INTO runs(project_id,experiment_id,name,kind,status,parameters,
         latest_metrics,created_by,created_at)
       SELECT $1,$2,run.value->>'name','training','finished',run.value->'parameters',
-        run.value->'recorded_parameters',run.value->'latest_metrics',$3,
+        run.value->'latest_metrics',$3,
         now() - make_interval(secs => $5 - run.position::int)
       FROM jsonb_array_elements($4::jsonb) WITH ORDINALITY AS run(value,position)
       ORDER BY run.position
@@ -83,7 +82,6 @@ describe.skipIf(!testDatabaseUrl)('探索結果の分析API（独立PostgreSQL�
           runs.map((run) => ({
             name: run.name,
             parameters: run.parameters ?? {},
-            recorded_parameters: run.recordedParameters ?? {},
             latest_metrics: run.latestMetrics ?? {},
           })),
         ),
@@ -94,8 +92,8 @@ describe.skipIf(!testDatabaseUrl)('探索結果の分析API（独立PostgreSQL�
   }
 
   /**
-   * lossはlrに強く、optimizerに弱く依存し、noiseにはまったく依存しない。MLflowがparamsを
-   * 記録するのと同じく、lrはSDKが記録した文字列で届く。
+   * lossはlrに強く、optimizerに弱く依存し、noiseにはまったく依存しない。lrは、SDKがparamsを
+   * 文字列で記録したときと同じく、文字列で届く。
    */
   function syntheticRuns(): SeededRun[] {
     return Array.from({ length: SYNTHETIC_RUN_COUNT }, (_, index) => {
@@ -103,8 +101,7 @@ describe.skipIf(!testDatabaseUrl)('探索結果の分析API（独立PostgreSQL�
       const optimizer = index % 3 === 0 ? 'sgd' : 'adam';
       return {
         name: `trial-${index}`,
-        parameters: { optimizer, noise: (index * 7) % 11, lr: 999 },
-        recordedParameters: { lr: String(lr) },
+        parameters: { optimizer, noise: (index * 7) % 11, lr: String(lr) },
         latestMetrics: { loss: 10 * lr + (optimizer === 'sgd' ? 3 : 0), accuracy: 1 - lr },
       };
     });
@@ -134,7 +131,7 @@ describe.skipIf(!testDatabaseUrl)('探索結果の分析API（独立PostgreSQL�
     });
     expect(result.entries.map((entry) => entry.param)).toEqual(['lr', 'optimizer', 'noise']);
     const lr = result.entries[0]!;
-    // 実行時の値999より記録された文字列が優先され、数値として読まれる。
+    // 文字列で記録したlrも、数値として読まれる。
     expect(lr).toMatchObject({ kind: 'numeric', coverage: 1 });
     expect(lr.correlation).toBeGreaterThan(0.8);
     expect(lr.importance).toBeGreaterThan(0.5);

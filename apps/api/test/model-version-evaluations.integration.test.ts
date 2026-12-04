@@ -16,7 +16,6 @@ import {
   containerFixture,
   type ContainerFixture,
 } from './containerFixtures.js';
-import { trackingClient } from './mlflow-tracking-fixtures.js';
 
 describe.skipIf(!testDatabaseUrl)('モデルバージョンの評価集約とexecutionの絞り込み（独立PostgreSQL）', () => {
   let harness: Harness;
@@ -127,10 +126,10 @@ describe.skipIf(!testDatabaseUrl)('モデルバージョンの評価集約とexe
     await createRun(fixture, { name: 'inference', kind: 'inference', modelVersionId: version.id });
     await logMetric(fixture, { runId: first.id, name: 'wer', value: 0.25 });
     await logMetric(fixture, { runId: second.id, name: 'wer', value: 0.2 });
-    await entity(
-      await trackingClient(harness.app, fixture).post('/runs/delete', { run_id: deleted.id }),
-      200,
-    );
+    // 消したMLflow互換APIで削除したRun。
+    await harness.database.query("UPDATE runs SET lifecycle_stage='deleted' WHERE id=$1", [
+      deleted.id,
+    ]);
 
     const summary = await entity<ModelVersionEvaluationSummary>(
       await evaluations(fixture, version.id, '?kind=evaluation'),

@@ -1,10 +1,13 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import type { Project } from '@mmt/contracts';
+import { MAX_JSON_BODY_BYTES } from '../src/http/requestBodyLimits.js';
 import { createHarness, entity, request, testDatabaseUrl, type Harness } from './harness.js';
 import { projectFixture } from './fixtures.js';
 
 type ProjectFixture = Awaited<ReturnType<typeof projectFixture>>;
 const PUBLIC_URL = 'https://tracking.example.test';
+// 「mado:not-a-token」。MLflowのクライアントがユーザー名とパスワードで送る形。
+const BASIC_AUTHORIZATION = 'Basic bWFkbzpub3QtYS10b2tlbg==';
 
 // SDKを初めてつなぐときにありがちな間違い（監査のA-04、A-07）。エラーは、おかしいことを
 // 伝えるだけでなく、何を直せばよいかを示さなければならない。
@@ -39,12 +42,6 @@ describe.skipIf(!testDatabaseUrl)('接続先とtokenを間違えたときのエ�
       headers: bearer(token),
       body: { experimentId: fixture.experiment.id, name: 'first', kind: 'training' },
     });
-  const mlflowCreateRun = (headers: Record<string, string>) =>
-    request(
-      harness.app,
-      `/api/mlflow/projects/${fixture.project.id}/api/2.0/mlflow/runs/create`,
-      { method: 'POST', headers, body: { experiment_id: fixture.experiment.id } },
-    );
 
   it('readだけのtokenで記録すると、足りないscopeと発行し直す場所・用途を返す', async () => {
     const token = await personalToken(['read']);
@@ -54,14 +51,8 @@ describe.skipIf(!testDatabaseUrl)('接続先とtokenを間違えたときのエ�
     expect(nativeError.code).toBe('scope_required');
     expect(nativeError.error).toContain('runs:write');
     expect(nativeError.error).toContain('Issue API token');
-    expect(nativeError.error).toContain('Record from SDK or MLflow 3');
+    expect(nativeError.error).toContain('the purpose "Record from SDK"');
     expect(nativeError).toMatchObject({ scope: 'runs:write', purpose: 'recording' });
-
-    const mlflow = await mlflowCreateRun(bearer(token));
-    expect(mlflow.status).toBe(403);
-    const mlflowError = (await mlflow.json()) as { error_code: string; message: string };
-    expect(mlflowError.error_code).toBe('PERMISSION_DENIED');
-    expect(mlflowError.message).toContain('runs:write');
   });
 
   it('別のProjectへ送ると、tokenがどのProject用かを名前で返す', async () => {
@@ -79,40 +70,79 @@ describe.skipIf(!testDatabaseUrl)('接続先とtokenを間違えたときのエ�
     expect(failure.code).toBe('project_forbidden');
     expect(failure.error).toContain('project "Test Project"');
     expect(failure).toMatchObject({ tokenProjectName: 'Test Project' });
-    expect(failure.error).toContain('MLFLOW_TRACKING_URI');
+    expect(failure.error).toContain('MMT_PROJECT_ID');
   });
 
-  it('MLflowでtokenを送らないと、設定するMLflowの環境変数を返す', async () => {
-    const response = await mlflowCreateRun({});
-    expect(response.status).toBe(401);
-    const failure = (await response.json()) as { error_code: string; message: string };
-    expect(failure.error_code).toBe('UNAUTHENTICATED');
-    expect(failure.message).toContain('MLFLOW_TRACKING_TOKEN');
-    // ネイティブAPIは、サインインする人向けの独自の文言のままにする。
+  it('tokenを送らずに記録すると、サインインを求めるauthentication_requiredを返す', async () => {
     const native = await request(harness.app, `/api/projects/${fixture.project.id}/runs`, {
       method: 'POST',
       body: {},
     });
+    expect(native.status).toBe(401);
     expect(((await native.json()) as { code: string }).code).toBe('authentication_required');
   });
 
-  it('MLFLOW_TRACKING_URIがサイトや /api/mlflow で止まっていると、ProjectのIDまで入れたURIを返す', async () => {
-    const token = await personalToken(['read']);
-    for (const path of [
-      '/api/2.0/mlflow/experiments/get-by-name?experiment_name=x',
-      '/api/mlflow/api/2.0/mlflow/experiments/get-by-name?experiment_name=x',
-      '/api/api/2.0/mlflow-artifacts/artifacts/a.txt',
-      '/api/mlflow/api/3.0/mlflow/traces',
-    ]) {
-      for (const headers of [{}, bearer(token), { Authorization: 'Basic bWFkbzpub3QtYS10b2tlbg==' }]) {
-        const response = await request(harness.app, path, { headers });
-        expect(response.status, path).toBe(404);
-        const failure = (await response.json()) as { error_code: string; message: string };
-        expect(failure.error_code, path).toBe('ENDPOINT_NOT_FOUND');
-        expect(failure.message, path).toContain(`${PUBLIC_URL}/api/mlflow/projects/<project ID>`);
-      }
+  it('ネイティブのAPIにBasic認証を送ると、Bearerを使うよう401のbasic_auth_unsupportedを返す', async () => {
+    for (const [method, path] of [
+      ['GET', '/api/auth/me'],
+      ['GET', `/api/projects/${fixture.project.id}/runs`],
+      ['POST', `/api/projects/${fixture.project.id}/runs`],
+    ] as const) {
+      const response = await request(harness.app, path, {
+        method,
+        headers: { Authorization: BASIC_AUTHORIZATION },
+        ...(method === 'POST' ? { body: {} } : {}),
+      });
+      expect(response.status, `${method} ${path}`).toBe(401);
+      const failure = (await response.json()) as { code: string; error: string };
+      expect(failure.code, `${method} ${path}`).toBe('basic_auth_unsupported');
+      expect(failure.error).toContain('Bearer');
     }
-    const unknownNative = await request(harness.app, '/api/no-such-endpoint');
+  });
+
+  it('消したMLflow互換API（/api/mlflowとその下）は、パス・メソッド・認証・本文の大きさによらず410で移り先を返す', async () => {
+    const token = await personalToken(['read', 'runs:write']);
+    const paths = [
+      '/api/mlflow',
+      '/api/mlflow/',
+      `/api/mlflow/projects/${fixture.project.id}/api/2.0/mlflow/runs/create`,
+      `/api/mlflow/projects/${fixture.project.id}/api/2.0/mlflow-artifacts/artifacts/runs/x/artifacts/a.txt`,
+      '/api/mlflow/api/2.0/mlflow/experiments/get-by-name?experiment_name=x',
+      '/api/mlflow/api/3.0/mlflow/traces',
+    ];
+    const credentials: Record<string, string>[] = [
+      {},
+      { Authorization: `Bearer ${token}` },
+      { Authorization: BASIC_AUTHORIZATION },
+      { Authorization: 'Bearer not-a-token' },
+    ];
+    for (const path of paths)
+      for (const method of ['GET', 'POST', 'PUT', 'PATCH', 'DELETE'])
+        for (const headers of credentials) {
+          const response = await request(harness.app, path, {
+            method,
+            headers,
+            ...(method === 'GET' ? {} : { body: { run_id: 'x' } }),
+          });
+          const label = `${method} ${path} ${headers.Authorization ?? 'no auth'}`;
+          expect(response.status, label).toBe(410);
+          expect(await response.json(), label).toEqual({
+            error_code: 'ENDPOINT_NOT_FOUND',
+            message: expect.stringContaining('the MLflow-compatible API was removed'),
+          });
+        }
+    const oversized = await request(
+      harness.app,
+      `/api/mlflow/projects/${fixture.project.id}/api/2.0/mlflow-artifacts/artifacts/a.bin`,
+      { method: 'PUT', binary: new Uint8Array(MAX_JSON_BODY_BYTES + 1) },
+    );
+    expect(oversized.status).toBe(410);
+    const head = await request(harness.app, '/api/mlflow/api/2.0/mlflow/experiments/list', {
+      method: 'HEAD',
+    });
+    expect(head.status).toBe(410);
+    // /api/mlflowで始まるだけの別の名前は、消したAPIではない。
+    const unknownNative = await request(harness.app, '/api/mlflowx');
     expect(await unknownNative.json()).toEqual({ error: 'API route not found', code: 'not_found' });
   });
 });

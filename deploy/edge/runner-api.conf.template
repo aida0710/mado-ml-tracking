@@ -54,16 +54,6 @@ map "$request_method $uri" $mmt_runner_route {
     # Runから登録する出力: モデルとそのバージョン、データセットバージョン。
     "~^POST /api/projects/[^/]+/models$"                                                job;
     "~^POST /api/projects/[^/]+/(models|datasets)/[^/]+/versions$"                      job;
-    # MLflow互換API。JobのコードはMLFLOW_TRACKING_URIを通してここに届く。
-    # マルチパートのpartのアップロード（mlflow-artifacts/mpu）はAuthorizationを持たないので、
-    # 閉じたままにする。
-    "~^(GET|HEAD) /api/mlflow/projects/[^/]+/.+$"                                       job;
-    "~^POST /api/mlflow/projects/[^/]+/api/2\.0/mlflow/runs/(update|log-parameter|log-metric|log-batch|set-tag|delete-tag|log-inputs|outputs|log-model|search)$" job;
-    "~^POST /api/mlflow/projects/[^/]+/api/2\.0/mlflow/(experiments/search|model-versions/create|registered-models/create|registered-models/get-latest-versions|logged-models|logged-models/search)$" job;
-    "~^PATCH /api/mlflow/projects/[^/]+/api/2\.0/mlflow/logged-models/[^/]+(/tags)?$"  job;
-    "~^DELETE /api/mlflow/projects/[^/]+/api/2\.0/mlflow/logged-models/[^/]+/tags/[^/]+$" job;
-    "~^POST /api/mlflow/projects/[^/]+/api/2\.0/mlflow/logged-models/[^/]+/params$"    job;
-    "~^PUT /api/mlflow/projects/[^/]+/api/2\.0/mlflow-artifacts/artifacts/.+$"          job;
     # フックのwebhookはtokenを持たない。APIが送信元の署名（X-Hub-Signature-256か
     # X-MMT-Signature）を確かめる。
     "~^POST /api/hooks/[^/]+/webhook$"                                                  webhook;

@@ -106,7 +106,7 @@ export function validateSavedViewState(input: unknown): SavedViewState {
     );
   const state = parsed.data;
   try {
-    compileSearchExpression('run', { filter: state.filter, orderBy: state.orderBy }, []);
+    compileSearchExpression({ filter: state.filter, orderBy: state.orderBy }, []);
   } catch (error) {
     if (error instanceof DomainError)
       invalidState(`invalid saved view search: ${error.message}`, 'saved_view_filter_invalid');

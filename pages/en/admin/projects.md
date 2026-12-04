@@ -162,4 +162,4 @@ Creating and managing Projects is recorded in the audit log ([Audit log](/en/adm
 | Delete permanently | `DELETE /api/admin/projects/<Project ID>` | Global administrator |
 | Search users to add as members | `GET /api/users?query=<start of a name>` | Anyone who can create Projects. A token limited to a Project needs Admin in that Project and the `admin` scope |
 
-`visibility` is `public` or `private`, and `members` is an array of `{"userId": "<user ID>", "role": "editor"}`. Listing the same user twice returns 400, an unknown user 404, and a Service Account or disabled user 400; in each case no Project is created. See [Native API](/en/reference/api) for details.
+`visibility` is `public` or `private`, and `members` is an array of `{"userId": "<user ID>", "role": "editor"}`. Listing the same user twice returns 400, an unknown user 404, and a Service Account or disabled user 400; in each case no Project is created. See [API](/en/reference/api) for details.

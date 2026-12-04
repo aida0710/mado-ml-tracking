@@ -6,7 +6,7 @@ export interface LockedRunForNote {
   lifecycleStage: 'active' | 'deleted';
 }
 
-// Runの行をロックし、MLflowから同時にタグを書いても説明を上書きできないようにする。
+// Runの行をロックし、同時にタグを書いても説明を上書きできないようにする。
 export async function lockRunForNote(
   connection: Connection,
   run: { projectId: string; runId: string },

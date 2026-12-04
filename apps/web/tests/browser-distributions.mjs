@@ -44,7 +44,6 @@ const addRun = (name, tags) => {
     name,
     status: 'finished',
     parameters: {},
-    recordedParameters: {},
     tags,
     latestMetrics: { 'train/loss': 0.2 },
     startedAt: '2026-10-08T00:00:00Z',

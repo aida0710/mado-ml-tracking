@@ -6,8 +6,8 @@ import { MediaTableView } from '../media/MediaTableView';
 import { TextPreview } from './TextPreview';
 
 /**
- * RunのJSONファイルを、記録したときのメディアの表（MLflowのlog_tableまたはネイティブの表）
- * として描く。音声と画像のセルはメディアのタブと同じ。ほかのJSONファイルは普通のテキストのまま。
+ * RunのJSONファイルを、記録したときのメディアの表（MLflowのlog_tableと同じsplit形式）として
+ * 描く。音声と画像のセルはメディアのタブと同じ。ほかのJSONファイルは普通のテキストのまま。
  */
 export function MediaTablePreview({ artifact, runId }: { artifact: Artifact; runId: string }) {
   const table = useQuery({ key: `${artifact.projectId}:artifact-media-table:${artifact.id}`, load: (signal) =>

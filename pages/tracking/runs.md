@@ -22,7 +22,7 @@ mado ML Trackingでは、学習や評価の1回の実行を「Run」として記
 | --- | --- | --- |
 | Project | 権限と保存先の単位。メンバーと役割（viewer・editor・admin）はProjectごとに決まります | Projectの切り替えの［＋ プロジェクトを作成］（[Projectの作成と管理](/admin/projects)） |
 | Experiment | 同じ目的のRunをまとめる単位（「音声合成の学習」など） | ［Experiments］の左側の［+］（実験を作成） |
-| Run | 1回の実行の記録 | Python SDK、MLflow 3 SDK、Task・Sweep・自動実行、画面の［Runを作成］ |
+| Run | 1回の実行の記録 | Python SDK、Task・Sweep・自動実行、画面の［Runを作成］ |
 
 Runには実行種別があります。学習、ファインチューニング、推論、評価、データ処理の5種類で、一覧の［実行種別］で絞り込めます。
 

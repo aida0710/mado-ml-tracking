@@ -11,13 +11,7 @@ import type {
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { executionFixture } from './fixtures.js';
 import { createHarness, entity, request, testDatabaseUrl, type Harness } from './harness.js';
-import { trackingClient } from './mlflow-tracking-fixtures.js';
 
-// `with mlflow.start_run(run_id=X):`でMLflow 3.0.0と3.17.0が送るupdate-runの本文。実際の
-// SDKから取得した（artifacts/verification/2026-10-08/run-resume-api/）。開き直すリクエストは
-// 前のend_timeを持ち、閉じるリクエストは新しい終了時刻を持つ。
-const START_RUN_REOPEN = { status: 'RUNNING', end_time: 1700000005000 };
-const START_RUN_CLOSE = { status: 'FINISHED', end_time: 1791450259535 };
 const NOW = '2026-10-08T00:00:00.000Z';
 
 describe.skipIf(!testDatabaseUrl)('Runの再開（独立PostgreSQL）', () => {
@@ -128,10 +122,11 @@ describe.skipIf(!testDatabaseUrl)('Runの再開（独立PostgreSQL）', () => {
   });
 
   it('runningのRunへのresumeはresumed:falseでeventを残さない', async () => {
-    const run = await trackingClient(harness.app, fixture).createRun();
-    const result = await entity<RunResumeResult>(await resume(run.info.run_id), 200);
+    const run = await fixture.newRun('Running', 'training');
+    await patchStatus(run.id, 'running');
+    const result = await entity<RunResumeResult>(await resume(run.id), 200);
     expect(result).toMatchObject({ resumed: false, event: null, run: { status: 'running' } });
-    expect((await resumeEvents(run.info.run_id)).items).toEqual([]);
+    expect((await resumeEvents(run.id)).items).toEqual([]);
   });
 
   it('lastStepsはmetricのkeyごとの最大stepで、maxStepAtResumeは全metricの最大step', async () => {
@@ -174,10 +169,10 @@ describe.skipIf(!testDatabaseUrl)('Runの再開（独立PostgreSQL）', () => {
     expect(await errorCode(finalized)).toBe('run_finalized');
 
     const deleted = await endedRun('finished');
-    await entity(
-      await trackingClient(harness.app, fixture).post('/runs/delete', { run_id: deleted.id }),
-      200,
-    );
+    // 消したMLflow互換APIで削除したRun。
+    await harness.database.query("UPDATE runs SET lifecycle_stage='deleted' WHERE id=$1", [
+      deleted.id,
+    ]);
     const deletedResponse = await resume(deleted.id);
     expect(deletedResponse.status).toBe(409);
     expect(await errorCode(deletedResponse)).toBe('run_deleted');
@@ -235,86 +230,39 @@ describe.skipIf(!testDatabaseUrl)('Runの再開（独立PostgreSQL）', () => {
     expect((await resumeEvents(run.id)).items).toEqual([]);
   });
 
-  it('MLflow start_run(run_id=)のupdate-run RUNNINGでsource=mlflowのeventが残り、二度の再開で3区間になる', async () => {
-    const client = trackingClient(harness.app, fixture);
-    const created = await client.createRun();
-    const runId = created.info.run_id;
-    const update = (body: Record<string, unknown>) =>
-      client.post('/runs/update', { run_id: runId, run_uuid: runId, ...body });
-    await entity(await update({ status: 'FAILED', end_time: 1700000005000 }), 200);
+  it('二度再開したRunは、終わった時刻と状態で区切った3区間になる', async () => {
+    const run = await endedRun('failed');
+    await entity<RunResumeResult>(await resume(run.id), 200);
+    await patchStatus(run.id, 'finished');
+    await entity<RunResumeResult>(await resume(run.id), 200);
+    await patchStatus(run.id, 'finished');
 
-    await entity(await update(START_RUN_REOPEN), 200);
-    const reopened = await client.getRun(runId);
-    expect(reopened.info.status).toBe('RUNNING');
-    expect(reopened.info.end_time).toBeUndefined();
-    await entity(await update(START_RUN_CLOSE), 200);
-
-    await entity<RunResumeResult>(await resume(runId), 200);
-    await entity(await update({ status: 'FINISHED' }), 200);
-
-    const page = await resumeEvents(runId);
+    const page = await resumeEvents(run.id);
     expect(page.items.map((event) => [event.source, event.previousStatus])).toEqual([
-      ['mlflow', 'failed'],
+      ['native', 'failed'],
       ['native', 'finished'],
     ]);
-    expect(page.items[0]).toMatchObject({
-      previousEndedAt: new Date(1700000005000).toISOString(),
-      actorUserId: fixture.editor.userId,
-      reason: null,
-    });
-    const run = await nativeRun(runId);
+    const ended = await nativeRun(run.id);
     expect(page.segments).toEqual([
       {
-        startedAt: run.startedAt,
-        endedAt: new Date(1700000005000).toISOString(),
+        startedAt: ended.startedAt,
+        endedAt: page.items[0]!.previousEndedAt,
         endStatus: 'failed',
         firstStep: null,
       },
       {
         startedAt: page.items[0]!.resumedAt,
-        endedAt: new Date(START_RUN_CLOSE.end_time).toISOString(),
+        endedAt: page.items[1]!.previousEndedAt,
         endStatus: 'finished',
         firstStep: null,
       },
       {
         startedAt: page.items[1]!.resumedAt,
-        endedAt: run.endedAt,
+        endedAt: ended.endedAt,
         endStatus: 'finished',
         firstStep: null,
       },
     ]);
-  });
-
-  it('MLflowのupdate-runはrunningのRUNNINGとJob付きRunでは再開eventを残さない', async () => {
-    const client = trackingClient(harness.app, fixture);
-    const created = await client.createRun();
-    await entity(
-      await client.post('/runs/update', { run_id: created.info.run_id, status: 'RUNNING' }),
-      200,
-    );
-    expect((await resumeEvents(created.info.run_id)).items).toEqual([]);
-
-    const jobRun = await fixture.newRun('Job owned', 'training');
-    const job = await entity<Job>(
-      await request(harness.app, `${fixture.basePath}/jobs`, {
-        method: 'POST',
-        cookie: fixture.editor.cookie,
-        body: { runId: jobRun.id, targetId: fixture.target.id },
-      }),
-    );
-    await entity(
-      await request(harness.app, `${fixture.basePath}/jobs/${job.id}/cancel`, {
-        method: 'POST',
-        cookie: fixture.editor.cookie,
-      }),
-      200,
-    );
-    await entity(
-      await client.post('/runs/update', { run_id: jobRun.id, ...START_RUN_REOPEN }),
-      200,
-    );
-    expect((await nativeRun(jobRun.id)).status).toBe('canceled');
-    expect((await resumeEvents(jobRun.id)).items).toEqual([]);
   });
 
   it('eventのUPDATE・DELETEはtriggerで拒否される', async () => {

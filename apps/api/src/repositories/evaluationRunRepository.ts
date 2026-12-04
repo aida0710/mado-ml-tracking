@@ -1,6 +1,5 @@
 import { MAX_JOB_ATTEMPTS, type Run } from '@mmt/contracts';
-import { first, rows, type Connection } from '../db/database.js';
-import type { EvaluatedMetrics } from '../domain/evaluationComparison.js';
+import { first, type Connection } from '../db/database.js';
 
 export type EvaluationRunRecord = Pick<
   Run,
@@ -83,43 +82,4 @@ export async function findLatestEvaluationRun(
       MAX_JOB_ATTEMPTS,
     ],
   );
-}
-
-// PostgreSQLはlatest_metricsを組み立てるとき、有限でないdoubleをJSONの文字列にする。
-function parseLatestMetricValue(value: unknown): number | undefined {
-  if (typeof value === 'number') return value;
-  if (value === 'NaN' || value === 'Infinity' || value === '-Infinity') return Number(value);
-  return undefined;
-}
-
-/**
- * メトリクスのキーごとに、参照するDatasetVersionのdigestを付けて記録した最新のMLflowの点を
- * 優先する（latest_metricsと同じく、step、次にtimestampで順序を決める）。そうした点の無いキーは、
- * すべてのデータセットの文脈が混ざったRunのlatest_metricsを使う。
- */
-export async function loadEvaluationMetrics(
-  connection: Connection,
-  evaluation: {
-    projectId: string;
-    run: Pick<EvaluationRunRecord, 'id' | 'latestMetrics'>;
-    referenceDatasetVersionIds: readonly string[];
-  },
-): Promise<EvaluatedMetrics> {
-  const contextPoints = await rows<{ name: string; value: number }>(
-    connection,
-    `SELECT DISTINCT ON (m.name) m.name,m.value
-    FROM metrics m
-    WHERE m.run_id=$1 AND m.mlflow_dataset_digest IN (
-      SELECT d.digest FROM dataset_versions d WHERE d.project_id=$2 AND d.id=ANY($3::uuid[]))
-    ORDER BY m.name,m.step DESC,m.timestamp DESC,m.value DESC,m.id DESC`,
-    [evaluation.run.id, evaluation.projectId, [...evaluation.referenceDatasetVersionIds]],
-  );
-  const metrics: Record<string, { value: number; source: 'dataset_context' | 'run_latest' }> = {};
-  for (const [key, raw] of Object.entries(evaluation.run.latestMetrics)) {
-    const value = parseLatestMetricValue(raw);
-    if (value !== undefined) metrics[key] = { value, source: 'run_latest' };
-  }
-  for (const point of contextPoints)
-    metrics[point.name] = { value: Number(point.value), source: 'dataset_context' };
-  return metrics;
 }

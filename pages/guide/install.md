@@ -10,7 +10,7 @@ mado ML Trackingは、Docker ComposeでWeb、API、PostgreSQL、音声・動画�
 | コンテナ | 役割 |
 | --- | --- |
 | `web` | 画面を配信し、`/api/`をAPIへ中継するnginx。ホストの`127.0.0.1:5182`で待ち受けます |
-| `api` | API。MLflow 3互換API、自動実行、Artifactの回収もこのプロセスが行います |
+| `api` | API。自動実行とArtifactの回収もこのプロセスが行います |
 | `postgres` | PostgreSQL 16。データはvolume `postgres`に保存します |
 | `preview` | 長い音声や動画の波形・スペクトログラムを作ります（ffmpeg入り） |
 
@@ -159,10 +159,6 @@ tracking.example.com {
 - リクエスト本文の上限を設けず、bufferせずに転送する（大きなArtifactのアップロードのため）
 - リクエスト全体のtimeoutを設けず、無通信のtimeoutを120秒程度にする
 
-::: warning MLflowのmultipart uploadについて
-同梱の`web`コンテナのnginxは、`X-Forwarded-Proto`を自分が受けたscheme（`http`）で上書きします。前段でTLSを終端すると、MLflow SDKのmultipart upload（既定では500MiB以上のファイル）でpartの送り先が`http://`になります。前段が`http://`を`https://`へリダイレクトする構成では、そのuploadが失敗します。大きなファイルをMLflow SDKから送る場合は、`.env`に`MMT_MLFLOW_MULTIPART_UPLOADS=false`を設定すると、SDKが1回のストリーム転送で送ります。
-:::
-
 ブラウザで`MMT_PUBLIC_URL`を開き、ログイン画面が表示されることを確認します。`hybrid`ではSSOのボタンも表示されます。
 
 ![ユーザー名とパスワードを入力するログイン画面](/images/guide-login.png)
@@ -172,12 +168,9 @@ tracking.example.com {
 | 用途 | URL |
 | --- | --- |
 | 画面 | `https://tracking.example.com/` |
-| 独自API | `https://tracking.example.com/api/` |
+| API | `https://tracking.example.com/api/` |
 | Python SDKの`MMT_API_URL` | `https://tracking.example.com`（`/api`を付けても同じ） |
-| MLflowの`MLFLOW_TRACKING_URI` | `https://tracking.example.com/api/mlflow/projects/<ProjectのID>` |
 | APIの稼働確認 | `https://tracking.example.com/healthz` |
-
-MLflowの接続先はProjectごとに分かれます。［プロジェクト設定］の「SDK・MLflow 3から接続」の［MLflow 3］に、そのProjectのURLが表示されます。
 
 ## ホストのディレクトリをArtifactの保存先に使う {#host-directory-storage}
 

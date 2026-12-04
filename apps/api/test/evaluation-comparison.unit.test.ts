@@ -45,13 +45,13 @@ describe('評価結果の比較（純粋関数）', () => {
   it('片側だけにあるmetricはmissingとして並べ、指定がなければ名前順にする', () => {
     const metrics = compareMetrics({
       candidate: { zeta: latest(1) },
-      baseline: { alpha: { value: 2, source: 'dataset_context' } },
+      baseline: { alpha: latest(2) },
     });
     expect(metrics.map((metric) => [metric.key, metric.candidateStatus, metric.baselineStatus])).toEqual([
       ['alpha', 'missing', 'present'],
       ['zeta', 'present', 'missing'],
     ]);
-    expect(metrics[0]!.source).toEqual({ candidate: null, baseline: 'dataset_context' });
+    expect(metrics[0]!.source).toEqual({ candidate: null, baseline: 'run_latest' });
   });
 
   it('基準の評価がないとき（null）は全metricの基準がmissingになり、指定したkeyだけを返す', () => {

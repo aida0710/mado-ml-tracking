@@ -13,7 +13,6 @@ import type {
 import { datasetManifestDigest } from '../src/domain/datasetManifestDigest.js';
 import { projectFixture, referenceDigest } from './fixtures.js';
 import { createHarness, entity, request, testDatabaseUrl, type Harness } from './harness.js';
-import { trackingClient } from './mlflow-tracking-fixtures.js';
 
 type Fixture = Awaited<ReturnType<typeof projectFixture>>;
 
@@ -324,7 +323,7 @@ describe.skipIf(!testDatabaseUrl)('Artifactを本体とするDatasetVersion（�
     expect([first.version, second.version]).toEqual(['1', '2']);
   });
 
-  it('uri・digestで作るバージョンとMLflow log-inputsのバージョンは従来どおりreferenceで、ファイルを持たない', async () => {
+  it('uri・digestで作るバージョンは従来どおりreferenceで、ファイルを持たない', async () => {
     const reference = await entity<DatasetVersion>(
       await createVersion({ version: 'ref', uri: 's3://bucket/speech', digest: referenceDigest('ref') }),
     );
@@ -339,24 +338,6 @@ describe.skipIf(!testDatabaseUrl)('Artifactを本体とするDatasetVersion（�
     expect(
       (await createVersion({ version: 'missing-uri', digest: referenceDigest('missing') })).status,
     ).toBe(422);
-    const tracking = trackingClient(harness.app, fixture);
-    const run = await tracking.createRun();
-    await entity(
-      await tracking.post('/runs/log-inputs', {
-        run_id: run.info.run_id,
-        datasets: [
-          {
-            dataset: { name: 'mlflow-data', digest: 'd1', source_type: 'http', source: '{}' },
-            tags: [],
-          },
-        ],
-      }),
-      200,
-    );
-    const stored = await harness.database.query(
-      "SELECT content_kind,file_count,total_size FROM dataset_versions WHERE digest='d1'",
-    );
-    expect(stored.rows).toEqual([{ content_kind: 'reference', file_count: null, total_size: null }]);
   });
 
   it('viewerはバージョンを作れず読むだけ、Project外の利用者はファイル一覧を読めない', async () => {

@@ -243,7 +243,7 @@ describe.skipIf(!testDatabaseUrl)('SSO groupのProject権限（独立PostgreSQL�
     })).status).toBe(200);
   });
 
-  it('MLflow互換APIのruns/createとArtifactも同じ実効roleで判定する', async () => {
+  it('tokenでのArtifactの保存と読み出しも、group由来の実効roleで判定する', async () => {
     const fixture = await projectFixture(harness);
     const member = await login(harness, 'ml@localhost');
     await joinGroup(member.userId);
@@ -252,42 +252,21 @@ describe.skipIf(!testDatabaseUrl)('SSO groupのProject権限（独立PostgreSQL�
       projectId: fixture.project.id,
       scopes: ['read', 'runs:write', 'artifacts:write'],
     });
-    const mlflow = `/api/mlflow/projects/${fixture.project.id}/api/2.0`;
-    const created = await request(harness.app, `${mlflow}/mlflow/runs/create`, {
-      method: 'POST',
-      token,
-      body: { experiment_id: fixture.experiment.id },
-    });
-    expect(created.status).toBe(200);
-    const runId = ((await created.json()) as { run: { info: { run_id: string } } }).run.info.run_id;
+    const run = await entity<Run>(await createRun(fixture, { token }));
+    const artifactsPath = `${fixture.basePath}/runs/${run.id}/artifacts`;
     const uploadArtifact = () =>
-      request(
-        harness.app,
-        `${mlflow}/mlflow-artifacts/artifacts/runs/${runId}/artifacts/output/file.txt`,
-        { method: 'PUT', token, binary: 'data', headers: { 'Content-Type': 'text/plain' } },
-      );
-    expect((await uploadArtifact()).status).toBe(200);
+      request(harness.app, `${artifactsPath}?path=output/file.txt`, {
+        method: 'PUT',
+        token,
+        binary: 'data',
+        headers: { 'Content-Type': 'text/plain' },
+      });
+    expect((await uploadArtifact()).status).toBe(201);
 
     await bindGroup(fixture, 'viewer');
-    expect(
-      (
-        await request(harness.app, `${mlflow}/mlflow/runs/create`, {
-          method: 'POST',
-          token,
-          body: { experiment_id: fixture.experiment.id },
-        })
-      ).status,
-    ).toBe(403);
+    expect((await createRun(fixture, { token })).status).toBe(403);
     expect((await uploadArtifact()).status).toBe(403);
-    expect(
-      (
-        await request(
-          harness.app,
-          `${mlflow}/mlflow-artifacts/artifacts/runs/${runId}/artifacts/output/file.txt`,
-          { token },
-        )
-      ).status,
-    ).toBe(200);
+    expect((await request(harness.app, artifactsPath, { token })).status).toBe(200);
   });
 
   it('Job tokenはRun作成者のgroup由来の実効roleで判定する', async () => {

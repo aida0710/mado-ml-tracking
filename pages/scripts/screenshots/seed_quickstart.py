@@ -1,12 +1,12 @@
 """Records the quickstart's Runs in the sample environment, as steps 1 to 5 of the quickstart do.
 
 Creates the quickstart Project and the experiment whisper-small-finetune, issues a one-hour API
-token, runs train_sdk.py (Python SDK) and train_mlflow.py (MLflow 3) exactly as the page shows
-them, and deletes the token. The IDs go to quickstart-state.json for capture-quickstart.mjs.
+token, runs train_sdk.py and train_sdk_lr5e-5.py (Python SDK) exactly as the page shows them, and
+deletes the token. The IDs go to quickstart-state.json for capture-quickstart.mjs.
 
     PYTHONPATH=python/src <python> pages/scripts/screenshots/seed_quickstart.py --lang en
 
-The Python needs httpx and mlflow 3 (mlflow-skinny is enough).
+The Python needs httpx.
 """
 
 from __future__ import annotations
@@ -41,16 +41,17 @@ with start_run(name="lr-1e-4") as run:
     print("Run:", run.id)
 """
 # クイックスタートの手順5をそのまま使う。
-TRAIN_MLFLOW = """\
+TRAIN_SDK_SECOND = """\
 import math
 
-import mlflow
+from mado_tracking import start_run
 
-mlflow.set_experiment("whisper-small-finetune")
-with mlflow.start_run(run_name="lr-5e-5"):
-    mlflow.log_params({"learning_rate": 5e-5, "batch_size": 16})
+with start_run(name="lr-5e-5") as run:
+    run.log_params({"learning_rate": 5e-5, "batch_size": 16})
     for step in range(50):
-        mlflow.log_metric("train.loss", 1.8 * math.exp(-step / 20) + 0.15, step=step)
+        loss = 1.8 * math.exp(-step / 20) + 0.15
+        run.log_metrics({"train.loss": loss}, step=step)
+    print("Run:", run.id)
 """
 TOKEN_LIFETIME = timedelta(hours=1)
 
@@ -119,31 +120,19 @@ def main() -> int:
             },
         )
         try:
-            inherited = {
-                name: value for name, value in os.environ.items() if not name.startswith(("MMT_", "MLFLOW_"))
-            }
+            inherited = {name: value for name, value in os.environ.items() if not name.startswith("MMT_")}
             # スクリプトをどこから実行しても、このチェックアウトのSDKを使う。
             inherited["PYTHONPATH"] = str(REPOSITORY_ROOT / "python/src")
-            run_script(
-                TRAIN_SDK,
-                {
-                    **inherited,
-                    "MMT_API_URL": api_url,
-                    "MMT_PROJECT_ID": project_id,
-                    "MMT_EXPERIMENT_ID": state["experimentId"],
-                    "MMT_API_TOKEN": issued["token"],
-                },
-            )
-            tracking_uri = f"{api_url}/api/mlflow/projects/{project_id}"
-            run_script(
-                TRAIN_MLFLOW,
-                {
-                    **inherited,
-                    "MLFLOW_TRACKING_URI": tracking_uri,
-                    "MLFLOW_REGISTRY_URI": tracking_uri,
-                    "MLFLOW_TRACKING_TOKEN": issued["token"],
-                },
-            )
+            # 手順5は手順4の環境変数のまま実行する。
+            sdk_environment = {
+                **inherited,
+                "MMT_API_URL": api_url,
+                "MMT_PROJECT_ID": project_id,
+                "MMT_EXPERIMENT_ID": state["experimentId"],
+                "MMT_API_TOKEN": issued["token"],
+            }
+            run_script(TRAIN_SDK, sdk_environment)
+            run_script(TRAIN_SDK_SECOND, sdk_environment)
         finally:
             call(session, "DELETE", f"tokens/{issued['item']['id']}")
     state["recorded"] = True

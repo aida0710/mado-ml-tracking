@@ -207,10 +207,10 @@ docker compose --profile worker run --rm worker doctor
 
 ## 実行コードにはJob限定tokenを渡す
 
-workerは、自分のtokenを実行コードに渡しません。代わりにAPI serverがJobごとに発行するJob限定token（`mado_mtj_`で始まる）を、実行コードの`MMT_API_TOKEN`と`MLFLOW_TRACKING_TOKEN`に入れます。実行コードは、Python SDKもMLflow 3 SDKも、そのままこのtokenで記録できます。
+workerは、自分のtokenを実行コードに渡しません。代わりにAPI serverがJobごとに発行するJob限定token（`mado_mtj_`で始まる）を、実行コードの`MMT_API_TOKEN`に入れます。実行コードは、Python SDKでそのままこのtokenを使って記録できます。
 
 - 権限は、Runを作った人の現在の権限です。その人をProjectから外すと、実行中のコードからの記録も拒否されます。
-- 書き込めるのは、そのJobのRun（メトリクス、パラメータ、タグ、ログ、入力データセット、Artifact）と、そのRunを生成元とするモデル・データセットのバージョンだけです。
+- 書き込めるのは、そのJobのRun（メトリクス、タグ、ログ、Artifact、メディア、分布、checkpoint）と、そのRunを生成元とするモデル・データセットのバージョンだけです。
 - 同じProjectのほかのRunへの書き込み、tokenの発行、Projectの設定、自動実行ルールの変更はできません。読み取りは同じProjectの中ならできます（上流RunのArtifactの取得など）。
 - Jobが終わる（完了、失敗、中止）と、そのtokenは使えなくなります。
 
@@ -223,7 +223,6 @@ workerは、実行コードに次の環境変数を渡します。コンテナ�
 | 環境変数・パス | 内容 |
 | --- | --- |
 | `MMT_API_URL`、`MMT_API_TOKEN` | API serverのURLとJob限定token |
-| `MLFLOW_TRACKING_URI`、`MLFLOW_TRACKING_TOKEN` | MLflow 3 SDK用の接続先とJob限定token |
 | `MMT_RUN_ID` | このJobのRun。Python SDKの`start_run()`を引数なしで呼ぶと、このRunへ記録します |
 | `/mmt/inputs`、`MMT_MODEL_FILE` | 取得済みのモデルの重み（読み取り専用） |
 | `MMT_PARAMETERS_FILE` | パラメータのJSON |

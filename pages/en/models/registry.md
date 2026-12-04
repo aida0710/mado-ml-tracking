@@ -42,14 +42,13 @@ You need the editor role in the Project. An API token also needs the `registry:w
 
 ## Register a version
 
-There are five ways to register a version. To go from training to registration without manual steps, use the Task output setting or register from the training code.
+There are four ways to register a version. To go from training to registration without manual steps, use the Task output setting or register from the training code.
 
 | Method | Version name | Suitable for |
 | --- | --- | --- |
 | **Create version** in the web UI | Numbered automatically when left empty | Registering weights created elsewhere |
 | [Task output model setting](/en/models/tasks#register-a-model-when-training-succeeds) | Numbered automatically (a version name template is also available) | Registering the weights of successful training without changing the training code |
 | Python SDK `register_output_model()` | Numbered automatically when omitted | Registering from inside the training code |
-| MLflow `register_model()` or `log_model(registered_model_name=…)` | Numbered automatically | Training already logged with the MLflow 3 SDK |
 | `models` in a container's `result.json` (version 2) | Numbered automatically | Training in a container without the SDK |
 
 ### Register from the web UI
@@ -83,18 +82,11 @@ with Client() as client:
         print(version["version"])  # the assigned version name, for example 3
 ```
 
-With the MLflow 3 SDK, set the family in the registered model's `mmt.model_family` tag. See [Log with the MLflow 3 SDK](/en/tracking/mlflow) for the connection settings.
-
-```python
-version = mlflow.register_model(recorded.model_uri, "voice-tts")
-loaded = mlflow.pyfunc.load_model("models:/voice-tts@production")
-```
-
 ## Automatic version numbering
 
-When the version name is omitted, versions are numbered `1`, `2`, `3`, and so on for each model, following the same rule as MLflow.
+When the version name is omitted, versions are numbered `1`, `2`, `3`, and so on for each model.
 
-- The web UI, the Python SDK, MLflow, Tasks, and `result.json` all share one sequence per model. Registrations from different paths never collide.
+- The web UI, the Python SDK, Tasks, and `result.json` all share one sequence per model. Registrations from different paths never collide.
 - Numbers of deleted versions are not reused.
 - Registering an explicit integer such as `10` moves the next number to `11`.
 - Non-integer names such as `v1` and numbers with 19 or more digits are ignored when numbering. Existing versions with such names are kept.
@@ -113,7 +105,7 @@ To remove an alias, press **Remove alias** in the alias list. Removals are recor
 
 When you start an inference or evaluation Run with an alias, the Run stores the version the alias pointed at at that moment. Moving the alias later does not change past Runs.
 
-**Alias history** lists the time, the old and new version, the actor, and the path of each change (Web, API, MLflow, promotion policy, version deletion, model deletion), newest first. The history is append-only.
+**Alias history** lists the time, the old and new version, the actor, and the path of each change (Web, API, promotion policy), newest first. History from the time of the MLflow-compatible API also has the paths MLflow, version deletion, and model deletion. The history is append-only.
 
 You can restrict who may change important aliases such as `production`. See [Protected aliases](/en/models/promotion#protect-an-alias).
 
@@ -134,7 +126,7 @@ Press a version's number in the version list to open its page. The list shows th
 
 ![The Lineage page](/images/en/models-lineage.png)
 
-Lineage draws dataset versions, Runs, MLflow logged models, model versions, and code versions of the Project in one graph. Read it from left to right to see which data trained a version and which version produced an inference output.
+Lineage draws dataset versions, Runs, model versions, and code versions of the Project in one graph. Read it from left to right to see which data trained a version and which version produced an inference output.
 
 Search for an item by name or kind, then select it to highlight its connected path. Choose **Both**, **Upstream** or **Downstream** to follow the relationship in either direction. **Open details** or the item's name opens its original page. Drag or swipe to pan, scroll or pinch to zoom, and use the controls at the bottom left to fit the graph. Larger graphs have an overview at the bottom right for moving around.
 
