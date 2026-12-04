@@ -50,7 +50,7 @@ Workerで動いたRun（Jobが付いたRun）は、終わったあとにmetrics�
 - ［並び順］は作成日時と名前に加え、metricsの昇順・降順を選べます
 - ［表示する列］で、表に出すparams・metrics・tagsの列を選びます。列の端をドラッグすると幅が変わり、見出しを選んでAlt+←/→で列を移動できます
 - 行のチェックボックスでRunを選ぶと、表の上に選択バーが出ます。2件以上選んで［比較］を選ぶと[比較画面](/tracking/compare)を開きます。editor以上は［タグを追加］で、選んだRunにまとめてtagを付けられます
-- Run名を選ぶと、そのRunの詳細（Metrics、Media、Artifacts、System metrics、Logsなど）を開きます
+- Run名を選ぶと、そのRunの詳細（Metrics、Media、Artifacts、System metrics、Logsなど）を開きます。タブの名前の横には中身の件数が出て、0件のタブは開かなくても空と分かります。［Metrics］タブの先頭には、メトリクスごとの最後の値とそのstepの表があります
 
 ## 全履歴を検索する
 
