@@ -5,6 +5,7 @@
 // インストール方法、tokenをどこでどのscopeで発行するか（token自体は出さない）を示す。Jobsの画面の
 // tokenのボタンはreadとjobs:writeのtokenを発行し、Viewerにはボタンが出ない。390pxではどの画面も
 // 横にスクロールしない。MMT_SCREENSHOT_DIRを設定すると、そこにスクリーンショットを保存する。
+import { backToList } from './registryList.mjs';
 import assert from 'node:assert/strict';
 import { mkdir, readFile } from 'node:fs/promises';
 import { pathToFileURL } from 'node:url';
@@ -244,6 +245,7 @@ try {
   await phone.page.getByRole('button', { name: site.name, exact: true }).click();
   await phone.page.getByTestId('site-computer-details').locator('details.submit-cli-setup summary').click();
   await assertNoSidewaysScroll(phone.page, 'the manual site details');
+  await backToList(phone.page);
   await phone.page.getByRole('button', { name: ssh.name, exact: true }).click();
   await phone.page.getByTestId('worker-set-up-by').waitFor();
   assert.equal(await phone.page.getByTestId('worker-setup').count(), 0);

@@ -157,7 +157,7 @@ try {
     .click();
   const heading = page.getByRole('heading', { name: 'long-log', exact: true, level: 2 });
   await heading.waitFor();
-  // 詳細は一覧の横に出て、見出しがフォーカスを受け取る。
+  // 詳細は一覧に代わって出て、見出しがフォーカスを受け取る。
   await page.waitForFunction(() => {
     const element = document.getElementById('job-detail-heading');
     const box = element?.getBoundingClientRect();
