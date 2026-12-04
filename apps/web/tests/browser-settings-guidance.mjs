@@ -198,6 +198,9 @@ try {
     const channelRow = notifications.getByRole('row').filter({ hasText: 'ops-alerts' }).first();
     await channelRow.getByText('送信不可', { exact: true }).waitFor();
     assert.equal(await channelRow.getByText('有効', { exact: true }).count(), 0);
+    // 通知先の行のボタンは、読み上げではどの通知先のものかを名前で示す。
+    await channelRow.getByRole('button', { name: '通知先「ops-alerts」を変更', exact: true }).waitFor();
+    await channelRow.getByRole('button', { name: '通知先「ops-alerts」へテスト送信', exact: true }).waitFor();
     const ruleTable = notifications.locator('table').filter({ hasText: '通知するイベント' });
     await ruleTable.getByText('通知先に送信設定がありません', { exact: true }).waitFor();
     await screenshot('03b-notification-unsendable');

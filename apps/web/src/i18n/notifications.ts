@@ -130,6 +130,9 @@ export const notificationsTextTemplates = localized({
   notificationRuleFilterRunKinds: (kinds: string) => `実行種別: ${kinds}`,
   notificationRuleFilterExperiments: (count: number) => `実験: ${count}件`,
   // 行ごとのボタンを読み上げで区別する。見えている文字（変更・無効にする）を名前の中に残す。
+  // 行ごとに同じ文字のボタンが並ぶので、読み上げではどの通知先のものかを名前で示す。見える文字を含める。
+  editNotificationChannelFor: (channel: string) => `通知先「${channel}」を変更`,
+  testNotificationChannelFor: (channel: string) => `通知先「${channel}」へテスト送信`,
   editNotificationRuleFor: (channel: string) => `「${channel}」への通知ルールを変更`,
   toggleNotificationRuleFor: (channel: string, action: string) =>
     `「${channel}」への通知ルールを${action}`,

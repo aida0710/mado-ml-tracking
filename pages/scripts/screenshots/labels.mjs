@@ -32,8 +32,6 @@ const JAPANESE = {
   // computerSetup.ts
   checkAndContinue: '接続を確認して次へ',
   checkReached: '接続を確認しました',
-  // connection.ts
-  issueProjectToken: 'このProject用のAPI tokenを発行',
   // media.ts: mediaCompareEvenly(count)は`均等に${count}列`。
   mediaCompareEvenly: /^均等に\d+列$/,
   // models.ts
@@ -55,6 +53,7 @@ const JAPANESE = {
   // serviceAccounts.ts
   serviceAccounts: 'Service Accounts',
   issueToken: 'API tokenを発行',
+  issueProjectToken: 'このProject用のAPI tokenを発行',
 };
 
 const ENGLISH = {
@@ -82,7 +81,6 @@ const ENGLISH = {
   targetCheck: 'Connection check',
   checkAndContinue: 'Check connection and continue',
   checkReached: 'Connection verified',
-  issueProjectToken: 'Issue API token for this project',
   // mediaCompareEvenly(count)は'1 column'か`${count} equal columns`。
   mediaCompareEvenly: /^(1 column|\d+ equal columns)$/,
   modelVersionLineage: 'Datasets → Training run → Version → Inference / Evaluation runs',
@@ -98,6 +96,7 @@ const ENGLISH = {
   chartTarget: 'Runs to chart',
   serviceAccounts: 'Service accounts',
   issueToken: 'Issue API token',
+  issueProjectToken: 'Issue API token for this project',
 };
 
 const LABELS = { ja: JAPANESE, en: ENGLISH };

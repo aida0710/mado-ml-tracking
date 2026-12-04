@@ -127,6 +127,8 @@ export const notificationsTextTemplates = {
     `${name} (${kind}, not configured)`,
   notificationRuleFilterRunKinds: (kinds: string) => `Run kind: ${kinds}`,
   notificationRuleFilterExperiments: (count: number) => `Experiments: ${count}`,
+  editNotificationChannelFor: (channel: string) => `Change the notification channel "${channel}"`,
+  testNotificationChannelFor: (channel: string) => `Send test to "${channel}"`,
   editNotificationRuleFor: (channel: string) => `Change the notification rule for "${channel}"`,
   toggleNotificationRuleFor: (channel: string, action: string) =>
     `${action} the notification rule for "${channel}"`,
