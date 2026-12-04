@@ -394,7 +394,6 @@ export const text = {
   automationRule: "Rule",
   automationModelFamilies: "Target model families",
   automationOutcome: "Launch outcome",
-  automationQueued: "Job created",
   automationFailed: "Launch failed",
   automationSkipped: "Not launched",
   automationJobStatus: "Job status",

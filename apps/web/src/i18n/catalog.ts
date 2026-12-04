@@ -396,7 +396,6 @@ export const text = mergeTranslations([
     automationRule: 'ルール',
     automationModelFamilies: '対象モデル系列',
     automationOutcome: '起動結果',
-    automationQueued: 'Jobを登録',
     automationFailed: '起動に失敗',
     automationSkipped: '起動せず',
     automationJobStatus: 'Jobの状態',
