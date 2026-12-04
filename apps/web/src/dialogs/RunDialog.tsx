@@ -74,7 +74,7 @@ export function RunDialog({
               {
                 name: 'inputDatasetVersionIds',
                 label: text.inputDatasets,
-                type: 'multiselect',
+                type: 'checkboxes',
                 options: options.datasets,
               },
               {

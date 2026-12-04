@@ -119,28 +119,28 @@ export function hookFormSections(context: HookFormContext) {
     {
       name: 'filterModelFamilies',
       label: text.hookFilterModelFamilies,
-      type: 'multiselect',
+      type: 'checkboxes',
       visible: () => filterFields.includes('modelFamilies'),
       options: hookModelFamilies(catalog).map((family) => ({ value: family, label: family })),
     },
     {
       name: 'filterExperimentIds',
       label: text.hookFilterExperiments,
-      type: 'multiselect',
+      type: 'checkboxes',
       visible: () => filterFields.includes('experimentIds'),
       options: options.experiments,
     },
     {
       name: 'filterRunKinds',
       label: text.hookFilterRunKinds,
-      type: 'multiselect',
+      type: 'checkboxes',
       visible: () => filterFields.includes('runKinds'),
       options: RUN_KINDS.map((item) => ({ value: item, label: text[item] })),
     },
     {
       name: 'filterRunStatuses',
       label: text.hookFilterRunStatuses,
-      type: 'multiselect',
+      type: 'checkboxes',
       visible: () => filterFields.includes('runStatuses'),
       options: HOOK_RUN_END_STATUSES.map((item) => ({ value: item, label: text[item] })),
     },
@@ -191,7 +191,7 @@ export function hookFormSections(context: HookFormContext) {
     {
       name: 'inputDatasetVersionIds',
       label: text.inputDatasets,
-      type: 'multiselect',
+      type: 'checkboxes',
       options: options.datasets,
     },
     {
