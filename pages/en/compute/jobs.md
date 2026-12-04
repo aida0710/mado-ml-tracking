@@ -19,7 +19,7 @@ Each Job has one Run. What the Job produced (metrics, Artifacts, exit status) st
 
 | Column | Contents |
 | --- | --- |
-| **Job** | The Run name, with the run kind and the first 8 characters of the Job ID under it. Press the Run name to open the details beside the list. Runs resumed from a checkpoint get **Resumed** |
+| **Job** | The Run name, with the run kind and the first 8 characters of the Job ID under it. Press the Run name to open the details. Runs resumed from a checkpoint get **Resumed** |
 | **Status** | **Queued**, **Assigned**, **Running**, **Completed**, **Failed**, **Canceled**. A site Job also shows its phase (**Waiting for manual submission**, **Submitting**, **In scheduler queue**, **Preparing / Waiting for GPU**) or why it ended (**Timed out**, **Queue timeout**, **Submission failed**). A Job without a heartbeat for 60 seconds or more gets **No response**, and a Job asked to stop gets **Stop requested** |
 | **Task** | The Task the Job was launched from |
 | **Launch source** | The person who created the Job's Run. When a person did not start the Job directly, what started it (table below) is shown above. For Jobs of automation rules and hooks, the creator is the rule's or hook's owner |
@@ -144,7 +144,7 @@ Global administrators also see **Worker (any project)** in a computer's details 
 
 ## Job details {#job-details}
 
-Press a Run name in the **Job** column to open its details beside the list. While the details are open, the list keeps only the **Job**, **Status**, and **Created at** columns (when the list is too narrow, **Created at** is hidden too; the details show it), and the details stay at the top of the screen. On narrow screens the details open below the list and the page scrolls there. The heading is the Run name. **Hide details** closes them. The URL gets `?job=<Job ID>`, so sharing it opens the same Job's details.
+Press a Run name in the **Job** column to open its details in place of the list. The heading is the Run name. **Back to Jobs** above it returns to the list, with your filters kept. The URL gets `?job=<Job ID>`, so sharing it opens the same Job's details.
 
 From top to bottom, the details show:
 

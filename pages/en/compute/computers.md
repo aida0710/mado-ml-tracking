@@ -27,7 +27,7 @@ Computers do not belong to a Project. You add them under **Computers** in **Glob
 
 Click **Global settings** in the user menu at the top right, then open **Computers** under **Global settings** in the sidebar (`/settings/computers`). Anyone can open **Global settings**, not only global administrators. You can also get there from **Open Computers in global settings** on a Project's **Available computers** page.
 
-The list shows every computer, including other people's Private ones. Select a computer you can use or manage to open its details beside the list (below it on a phone). Until you select one, the details of the first computer you can open are shown.
+The list shows every computer, including other people's Private ones. Select a computer you can use or manage to open its details in place of the list. **Back to Computers** above them returns to the list.
 
 | Column | Content |
 | --- | --- |
@@ -54,7 +54,7 @@ Anyone can add their own computers. Whoever adds a computer becomes its owner.
    - SSH and Local are added in two steps. In step 1, **Connection**, enter the destination, choose the worker that checks it, and press **Check connection and continue**. In step 2, **Settings after connecting**, review the working directory and the other settings and press **Save**. See [Compute targets](/en/compute/targets#register-a-target).
    - A site is added on one screen: fill in the settings and press **Add**. See [External computers (sites)](/en/compute/sites#add-a-computer).
 
-After saving, the computer's details open beside the list. An SSH or Local computer is listed, disabled, as soon as step 1 is done, and becomes usable when you save step 2 with **Enabled** on.
+After saving, the computer's details open in place of the list. An SSH or Local computer is listed, disabled, as soon as step 1 is done, and becomes usable when you save step 2 with **Enabled** on.
 
 ## Visibility {#visibility}
 

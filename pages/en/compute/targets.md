@@ -173,7 +173,7 @@ The check result is shown at the top: **Connection verified**, with the CPU arch
 | **Dataset cache limit (GiB)** | `100` | Limit of the dataset cache on the target |
 | **Enabled** | On | When enabled, Jobs start running on this computer |
 
-Every value can be changed. **Save** saves these settings and enables the computer when **Enabled** is on; the target's details open beside the list. **Back** returns to step 1.
+Every value can be changed. **Save** saves these settings and enables the computer when **Enabled** is on; the target's details open in place of the list. **Back** returns to step 1.
 
 Saving with **Enabled** off keeps the computer disabled. The working directory and Python executable may then be empty; both are required to enable it.
 
@@ -231,7 +231,7 @@ Pressing **Disable** in the details heading, or clearing **Enabled** in the edit
 
 Besides **Check connection and continue** in step 1 of adding and **Check again** in the editor, you can check a target from its details under **Computers** in **Global settings**, for example after changing its settings or when Jobs fail. The worker runs the check with its own SSH key; the API server never connects to targets. The owner and global administrators can run checks.
 
-1. In the list under **Computers** in **Global settings**, select the target's row. The target's details and the **Connection check** panel open beside the list.
+1. In the list under **Computers** in **Global settings**, select the target's row. The target's details and the **Connection check** panel open in place of the list.
 2. Press **Check connection** at the top right of the panel. The status changes when a worker picks up the check.
 3. Read the result of each item. Failing items show a fix in the **Resolution** column.
 

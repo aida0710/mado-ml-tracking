@@ -1,8 +1,6 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { Play, RefreshCw } from 'lucide-react';
-import { narrowerThan } from '@mado/design-system/layout';
-import { useMediaQuery } from '@mado/design-system/react';
 import { TOKEN_PURPOSE_SCOPES, type ComputeTarget, type JobListItem } from '@mmt/contracts';
 import { executionApi } from '../api/execution';
 import { hooksApi } from '../api/hooks';
@@ -116,7 +114,6 @@ export function JobsPage() {
   const { project, canEdit } = useProject();
   const { user } = useAuth();
   const navigate = useNavigate();
-  const isNarrow = useMediaQuery(narrowerThan('md'));
   const [params, setParams] = useSearchParams();
   const selectedId = params.get('job') ?? '';
   const filter: JobListFilter = {
@@ -143,24 +140,19 @@ export function JobsPage() {
   // workerを読み込むまでは、どのJobにもworkerがいないとは言わない。
   const workers = useProjectWorkers(project.id);
   const detailHeading = useRef<HTMLHeadingElement>(null);
-  const jobList = useRef<HTMLDivElement>(null);
   const shownJobId = useRef<string | null>(null);
   const selectedJobId = selected?.id ?? null;
-  // Jobを選ぶ（または?job=つきで来る）と、一度だけ詳細の見出しへフォーカスを移す。広い画面では
-  // 詳細は一覧の横に留まるので、選んだ行を一覧の中で見える位置へ送る（?job=つきで来たとき、行が
-  // 下の方にあっても見つかる）。狭い画面では詳細が一覧の下にあるので、詳細へ送る。それを忘れるのは
-  // ?job=が変わったときだけ。ポーリングの失敗で詳細が一瞬隠れても、次の成功でスクロールと
-  // フォーカスをまた奪ってはいけない。
+  // Jobを選ぶ（または?job=つきで来る）と、一度だけ詳細の見出しへフォーカスを移す。それを忘れるのは
+  // ?job=が変わったときだけ。ポーリングの失敗で詳細が一瞬隠れても、次の成功でフォーカスをまた
+  // 奪ってはいけない。
   useEffect(() => {
     if (shownJobId.current !== selectedId) shownJobId.current = null;
   }, [selectedId]);
   useEffect(() => {
     if (!selectedJobId || shownJobId.current === selectedJobId) return;
     shownJobId.current = selectedJobId;
-    if (isNarrow) detailHeading.current?.scrollIntoView({ block: 'start' });
-    else jobList.current?.querySelector('[aria-current="true"]')?.scrollIntoView({ block: 'nearest' });
     detailHeading.current?.focus({ preventScroll: true });
-  }, [selectedJobId, isNarrow]);
+  }, [selectedJobId]);
   const targetItems = targets.value ?? [];
   const hookItems = hooks.value ?? [];
   const submitTokenButton = (
@@ -182,7 +174,7 @@ export function JobsPage() {
   const renderJobs = (items: JobListItem[], listHeader: ReactNode) => {
     const rows = filterJobs(items, filter);
     const table = (
-      <div ref={jobList}>
+      <div>
         <JobsTable
           jobs={rows}
           targets={targetItems}
