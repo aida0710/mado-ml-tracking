@@ -399,6 +399,9 @@ try {
       await page.goto(`${base}/projects/${projectOf(automation)}/codes?version=${codeVersion.id}`);
       const viewer = page.getByTestId('code-files-viewer');
       await viewer.waitFor();
+      // 最初は名前の順の先頭（lib/util.py）ではなく、実行コマンド（python3 main.py）のファイルを開く。
+      await viewer.locator('.editor-file-header', { hasText: 'main.py' }).waitFor();
+      await viewer.getByText('print("infer")', { exact: false }).waitFor();
       await viewer.getByRole('button', { name: 'ファイル: lib/util.py' }).click();
       await viewer.locator('.editor-file-header', { hasText: 'lib/util.py' }).waitFor();
       await viewer.getByText('def helper():', { exact: false }).waitFor();

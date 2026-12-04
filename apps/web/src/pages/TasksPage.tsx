@@ -50,6 +50,8 @@ export function TasksPage() {
     <Resource query={catalog}>{(entries) => <Resource query={targets}>{(computeTargets) => {
       const hasTestCommand = (task: ExperimentTask) =>
         Boolean(entries.codeVersions.find((version) => version.id === task.codeVersionId)?.testEntrypoint?.length);
+      const experimentName = (task: ExperimentTask) =>
+        entries.experiments.find((item) => item.id === task.experimentId)?.name ?? task.experimentId;
       return <>
       {!hasNoTasks && <ListFilterBar label={text.experiments}>
         <ListFilterSelect
@@ -64,8 +66,12 @@ export function TasksPage() {
       </ListFilterBar>}
       <Resource query={tasks}>{(items) => <RegistryLayout selectedKey={selected?.id} isListEmpty={items.length === 0} list={<ResponsiveTable rows={items} rowKey={(task) => task.id}
         selectedKey={selected?.id} empty={canEdit ? text.noTasksCanCreate : text.noTasks} columns={[
-          { key: 'name', priority: 'primary', header: text.name, render: (task) => <button className="link-button" onClick={() => selectTask(task)}>{task.name}</button> },
-          { key: 'experiment', priority: 'secondary', header: text.experiments, render: (task) => entries.experiments.find((item) => item.id === task.experimentId)?.name ?? task.experimentId },
+          // 実験の名前は名前の下に小さく添える。列にすると一覧の幅の中で名前の列が細くなり、Taskの
+          // 名前が2行に折れる。
+          { key: 'name', priority: 'primary', header: text.name, render: (task) => <>
+            <button className="link-button" onClick={() => selectTask(task)}>{task.name}</button>
+            <small>{experimentName(task)}</small>
+          </> },
           { key: 'kind', priority: 'primary', header: text.kind, render: (task) => text[task.kind] },
           { key: 'revision', priority: 'secondary', header: text.taskRevision, render: (task) => task.revision },
         ]} />}>

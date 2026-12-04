@@ -90,7 +90,7 @@ try {
   await page.locator('.version-detail').getByText(image, { exact: true }).waitFor();
   await page
     .locator('.version-detail')
-    .getByText('["python","/app/infer.py"]', { exact: true })
+    .getByText('python /app/infer.py', { exact: true })
     .waitFor();
   await page.reload();
   await page.locator('.version-detail').getByText(image, { exact: true }).waitFor();
