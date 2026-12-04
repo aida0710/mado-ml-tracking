@@ -22,8 +22,8 @@ export type RunTabCounts = Partial<Record<RunDetailTab, number>>;
 
 /**
  * Runの詳細のタブに出す件数。読み込み中か読めなかったタブはundefinedで、件数を出さない
- * （0と出して空に見せない）。詳細と実行スナップショットは件数を持たない。Runを読み込むまで
- * （`run`がundefined）は何も読まない。
+ * （0と出して空に見せない）。実行スナップショットはRunに1つあるか無いかなので1か0、詳細は
+ * 件数を持たない。Runを読み込むまで（`run`がundefined）は何も読まない。
  */
 export function useRunTabCounts(run: Run | undefined): { counts: RunTabCounts; reload: () => void } {
   const projectId = run?.projectId ?? '';
@@ -74,6 +74,7 @@ export function useRunTabCounts(run: Run | undefined): { counts: RunTabCounts; r
       trainingData: trainingData.value,
       systemMetrics: metrics.systemMetrics,
       logs: logs.value,
+      executionSnapshot: run.executionSnapshot ? 1 : 0,
     },
     reload: () => {
       for (const query of [distributionKeys, media, artifacts, checkpoints, trainingData, logs]) query.reload();
