@@ -90,6 +90,42 @@
 .toolbar-item {
   white-space: nowrap;
 }
+/* スマートフォンで帯の選択欄を畳んだボタン（ListFilters.tsxのListFilterFold）。帯の1行を取り、
+   開くと選択欄をその下に並べる。 */
+.list-filter-fold {
+  flex-basis: 100%;
+  border: 0;
+  border-top: 1px solid var(--background);
+  background: transparent;
+  color: var(--text);
+  font: inherit;
+  font-size: var(--font-size-sm);
+  text-align: left;
+  cursor: pointer;
+}
+.list-filter-fold:hover {
+  background: var(--surface-hover);
+}
+/* 既定から変えた選択欄の数。 */
+.list-filter-fold-count {
+  min-width: 20px;
+  padding: 1px 6px;
+  border-radius: var(--radius-pill);
+  background: var(--accent-strong);
+  color: var(--on-accent);
+  font-size: var(--font-size-2xs);
+  text-align: center;
+}
+.list-filter-fold-chevron {
+  margin-left: auto;
+}
+/* 並び順の選択肢（メトリクスの長い名前）の幅に広がらず、帯の幅に収める。 */
+.list-filter-fold-choices:not([hidden]) {
+  display: flex;
+  flex-basis: 100%;
+  flex-wrap: wrap;
+  min-width: 0;
+}
 .column-menu {
   position: relative;
 }
@@ -104,6 +140,12 @@
   min-height: 30px;
   font-family: var(--mono);
   font-size: var(--font-size-xs);
+  /* 長いメトリクス名（evaluation.duration_mean_abs_error_seconds）はメニューの幅で折り返し、
+     チェックボックスを押し縮めない。 */
+  overflow-wrap: anywhere;
+}
+.popover > label > input {
+  flex: none;
 }
 .selection-bar {
   display: flex;
@@ -242,12 +284,12 @@
    行の途中で項目の地が途切れたり、2つ並んだ選択欄の文字が切れたりしないようにする（入りきらない
    項目は次の行へ送る）。 */
 @media (width < 640px) {
-  .toolbar > .toolbar-item {
+  :is(.toolbar, .list-filter-fold-choices) > .toolbar-item {
     flex: 1 1 auto;
     min-width: 0;
   }
   /* 選択欄の幅を選択肢の長さから始めると、項目の名前と別の行へ折り返すので、0から広げる。 */
-  .toolbar > .toolbar-item > select {
+  :is(.toolbar, .list-filter-fold-choices) > .toolbar-item > select {
     flex: 1 1 0;
     min-width: 0;
     max-width: none;
