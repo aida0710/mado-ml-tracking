@@ -85,7 +85,11 @@ export function ProjectServiceAccounts({ access }: { access: ServiceAccountsStat
                 header: text.actions,
                 render: (account) => (
                   <div className="access-actions">
-                    <button className="button small" onClick={() => setEditing(account)}>
+                    <button
+                      className="button small"
+                      aria-label={serviceAccountsTextTemplates.editServiceAccountFor(account.name)}
+                      onClick={() => setEditing(account)}
+                    >
                       {text.edit}
                     </button>
                     {account.status === 'active' ? (
@@ -93,12 +97,14 @@ export function ProjectServiceAccounts({ access }: { access: ServiceAccountsStat
                         <button
                           className="button small"
                           disabled={!account.role}
+                          aria-label={serviceAccountsTextTemplates.issueTokenFor(account.name)}
                           onClick={() => setIssuingFor(account)}
                         >
                           {text.issueToken}
                         </button>
                         <button
                           className="button small danger"
+                          aria-label={serviceAccountsTextTemplates.disableServiceAccountFor(account.name)}
                           onClick={() => setDisabling(account)}
                         >
                           {text.disableServiceAccount}
@@ -106,6 +112,7 @@ export function ProjectServiceAccounts({ access }: { access: ServiceAccountsStat
                       </>
                     ) : (
                       <EnableButton
+                        serviceAccountName={account.name}
                         onEnable={() =>
                           access.updateServiceAccount(account.id, { status: 'active' })
                         }
@@ -168,9 +175,11 @@ export function ProjectServiceAccounts({ access }: { access: ServiceAccountsStat
 
 // 有効にするとアカウントの既存のtokenが戻るだけで壊すものは無いので、確認しない。
 function EnableButton({
+  serviceAccountName,
   onEnable,
   onEnabled,
 }: {
+  serviceAccountName: string;
   onEnable: () => Promise<unknown>;
   onEnabled: () => void;
 }) {
@@ -181,6 +190,7 @@ function EnableButton({
       <button
         className="button small"
         disabled={mutation.pending}
+        aria-label={serviceAccountsTextTemplates.enableServiceAccountFor(serviceAccountName)}
         onClick={() =>
           void mutation.run(onEnable).then((result) => {
             if (result !== undefined) onEnabled();

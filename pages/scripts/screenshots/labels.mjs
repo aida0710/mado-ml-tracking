@@ -33,7 +33,7 @@ const JAPANESE = {
   checkAndContinue: '接続を確認して次へ',
   checkReached: '接続を確認しました',
   // connection.ts
-  recordingConnectionIssueToken: 'このProject用のAPI tokenを発行',
+  issueProjectToken: 'このProject用のAPI tokenを発行',
   // media.ts: mediaCompareEvenly(count)は`均等に${count}列`。
   mediaCompareEvenly: /^均等に\d+列$/,
   // models.ts
@@ -82,7 +82,7 @@ const ENGLISH = {
   targetCheck: 'Connection check',
   checkAndContinue: 'Check connection and continue',
   checkReached: 'Connection verified',
-  recordingConnectionIssueToken: 'Issue API token for this project',
+  issueProjectToken: 'Issue API token for this project',
   // mediaCompareEvenly(count)は'1 column'か`${count} equal columns`。
   mediaCompareEvenly: /^(1 column|\d+ equal columns)$/,
   modelVersionLineage: 'Datasets → Training run → Version → Inference / Evaluation runs',

@@ -9,7 +9,7 @@ The SDK, workers, and CI authenticate to the API with API tokens. There are thre
 
 | Kind | Owner | Where it is issued | Good for |
 | --- | --- | --- | --- |
-| Personal API token | The signed-in user | **My API tokens** in **Account** or **Project settings**, or **Connect from SDK** | Recording Runs from your own PC or notebook |
+| Personal API token | The signed-in user | **My API tokens** in **Account** or **Project settings**, or **Connect from SDK** on the experiment page | Recording Runs from your own PC or notebook |
 | Service Account token | A Service Account (not tied to a person) | **Service accounts** in **Project settings** | Long-running workers, automation, CI |
 | Job token | The creator of the Run | Workers receive one automatically for each Job | Recording to the Run from the running code. Nobody issues these by hand |
 
@@ -62,7 +62,7 @@ An expired token returns 401. Issue a new token and replace the old one before i
 
 ## Issue a personal API token
 
-1. Open **Account** from the user menu and click **Issue API token** at the top right of **My API tokens**. Choose the Project and click **Next**. You can also issue a token from the same button in **Project settings**.
+1. Open **Account** from the user menu and click **Issue API token** at the top right of **My API tokens**. Choose the Project and click **Next**. **Issue API token for this project** under **My API tokens** in **Project settings** issues a token for that Project without choosing one.
 2. Enter a name, choose the purpose and expiry, and click **Save**. Choosing a purpose checks the scopes it needs. Changing a scope's checkbox moves the purpose to **Choose scopes manually**.
 
 | Field | Example |
@@ -85,7 +85,7 @@ Besides recording, a token for **Record from SDK** can delete dataset versions t
 
 3. Click **Copy token** and store the token somewhere safe. It is never shown again after you close the dialog.
 
-Tokens issued on the screen are limited to that Project. **Issue API token for this project** in **Connect from SDK**, on **Project settings** or under **Record with SDK** on the experiment page, opens the same dialog.
+Tokens issued on the screen are limited to that Project. The **Usable in** column of **My API tokens** shows which Project each token works in. **Account** lists your tokens for all Projects, and **Project settings** lists only those usable in that Project. **Issue API token for this project** in **Connect from SDK**, opened with **Record with SDK** on the experiment page, opens the same dialog. **Connect from SDK** in **Project settings** has no issue button; it links to **My API tokens** on the same page.
 
 The **Configuration example** in the dialog holds the environment variables for the Python SDK, without the token. Copy it with **Copy example** and paste it into a terminal; it asks for `API token:`, where you paste the token you copied.
 

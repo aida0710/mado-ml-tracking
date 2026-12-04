@@ -38,12 +38,12 @@ The new experiment is selected, and its **Experiment ID** appears below the name
 
 The SDKs record with an API token instead of your sign-in password.
 
-1. In **Connect from SDK**, opened with **Record with SDK** on the experiment page or in **Project settings**, press **Issue API token for this project**.
+1. In **Connect from SDK**, opened with **Record with SDK** on the experiment page, press **Issue API token for this project**.
 2. Enter a name that tells its purpose, such as `laptop-sdk`.
 3. The purpose **Record from SDK** is chosen, and the scopes `read`, `runs:write`, `registry:write`, and `artifacts:write` are checked. Keep them.
 4. Choose the expiry and press **Save**.
 
-**Issue API token** under **My API tokens** in the **Project settings**, or on **Account**, opens the same dialog, also starting from the recording purpose.
+**Issue API token for this project** under **My API tokens** in the **Project settings**, or **Issue API token** on **Account**, opens the same dialog, also starting from the recording purpose.
 
 ![The API token dialog with name, purpose, scopes, and expiry](/images/en/guide-token-dialog.png)
 

@@ -198,7 +198,7 @@ try {
   const personalTokens = settings.page
     .locator('.settings-section')
     .filter({ has: settings.page.getByRole('heading', { name: '自分のAPI token', exact: true }) });
-  await personalTokens.getByRole('button', { name: 'API tokenを発行' }).click();
+  await personalTokens.getByRole('button', { name: 'このProject用のAPI tokenを発行' }).click();
   const tokenDialog = settings.page.getByRole('dialog', { name: 'API tokenを発行' });
   const checkedScopes = () =>
     tokenDialog

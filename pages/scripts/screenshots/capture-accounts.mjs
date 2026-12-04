@@ -131,9 +131,9 @@ const captures = {
   'admin-users': () => openAs('admin', '/settings/users'),
   'admin-account': () => openAs('admin', '/settings/account'),
   'guide-token-dialog': async () => {
-    // 「SDKから接続」から開いたダイアログでは、記録の用途を選んだ状態になる。
+    // 「自分のAPI token」から開いたダイアログは、既定の記録の用途を選んだ状態になる。
     const page = await openAs('admin', `/projects/${speechRecognition}/settings`, { viewport: TOKEN_DIALOG_VIEWPORT });
-    await page.getByRole('button', { name: label.recordingConnectionIssueToken }).click();
+    await page.getByRole('button', { name: label.issueProjectToken }).click();
     const dialog = page.getByRole('dialog');
     await dialog.getByLabel(label.name).fill('laptop-sdk');
     await page.waitForTimeout(SHORT_SETTLE_MS);

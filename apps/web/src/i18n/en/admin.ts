@@ -66,8 +66,6 @@ export const adminText = {
   accountPassword: 'Password',
   passwordChange: 'Change password',
   accountTokens: 'My API tokens',
-  accountTokenProject: 'Project',
-  accountTokenAllProjects: 'All',
   accountTokenNoProjects: 'To issue an API token, create or join a project.',
 } as const;
 

@@ -79,7 +79,7 @@ async function assertSubmitSetup(page, scope) {
   const setup = scope.locator('details.submit-cli-setup');
   await setup.locator('summary').click();
   await setup
-    .getByText('API tokenは、Jobを作ったプロジェクトの［プロジェクト設定］→「自分のAPI token」の［API tokenを発行］で、readとjobs:writeを選んで発行します。')
+    .getByText('API tokenは、Jobを作ったプロジェクトの［プロジェクト設定］→「自分のAPI token」の［このProject用のAPI tokenを発行］で、readとjobs:writeを選んで発行します。')
     .waitFor();
   const environment = await copySnippet(page, setup, '接続先とAPI token');
   assert.equal(

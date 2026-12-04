@@ -48,7 +48,7 @@ Check the installation; a help message starting with `usage: mado-tracking` mean
 
 ## Set the server and token
 
-The SDK reads the server and API token from environment variables. Create a token with **Issue API token for this project** under **Project settings** > **Connect from SDK**. Recording needs the `read` and `runs:write` scopes, plus `artifacts:write` to upload Artifacts; that button opens the token form with these scopes selected ([API tokens](/en/admin/tokens)).
+The SDK reads the server and API token from environment variables. Create a token with **Issue API token for this project** in **Connect from SDK**, opened with **Record with SDK** on the experiment page, or under **Project settings** > **My API tokens**. Recording needs the `read` and `runs:write` scopes, plus `artifacts:write` to upload Artifacts; that button opens the token form with these scopes selected ([API tokens](/en/admin/tokens)).
 
 | Variable | Value | Example |
 | --- | --- | --- |

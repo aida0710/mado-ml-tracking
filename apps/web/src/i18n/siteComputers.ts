@@ -137,7 +137,7 @@ export const siteComputersText = localized({
   submitSetupTitle: '初めて投入するとき（コマンドの導入・接続先・API token）',
   submitSetupInstall: 'mado-trackingを入れてPATHに足す（Python 3.11以上）',
   submitSetupToken:
-    'API tokenは、Jobを作ったプロジェクトの［プロジェクト設定］→「自分のAPI token」の［API tokenを発行］で、readとjobs:writeを選んで発行します。',
+    'API tokenは、Jobを作ったプロジェクトの［プロジェクト設定］→「自分のAPI token」の［このProject用のAPI tokenを発行］で、readとjobs:writeを選んで発行します。',
   submitSetupIssueToken: '投入用のAPI tokenを発行',
   submitSetupEnvironment: '接続先とAPI token（tokenは実行時に入力）',
 } as const, english.siteComputersText);
