@@ -151,29 +151,6 @@ th.alias-version-change {
   justify-content: flex-end;
   margin-bottom: 16px;
 }
-.job-detail {
-  border-top: 1px solid var(--border);
-  margin-top: 28px;
-  padding-top: 24px;
-}
-.job-detail > .details-list {
-  max-width: 640px;
-}
-.job-run-cell {
-  min-width: 180px;
-}
-/* Jobに停止・再実行のボタンが無い理由。3行以上の細い列にせず、2行に収まる幅にする。 */
-.job-control-reason {
-  display: inline-block;
-  min-width: 14em;
-}
-/* Jobsの1つのセルに並べる短い情報。実行したホストとスケジューラのID、またはフック・親・array。 */
-.job-cell-lines {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: 2px;
-}
 .job-arrays {
   margin-bottom: 20px;
 }

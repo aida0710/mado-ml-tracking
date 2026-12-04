@@ -212,7 +212,9 @@ try {
       (await json(`/projects/${projectId}/runs/${job.runId}`)).inputDatasetVersionIds,
       [datasetVersion.id],
     );
+  // 停止は選んだJobの詳細から。
   await page.goto(`${projectBase}/jobs`);
+  await page.getByRole('button', { name: 'UI training enqueue (retry 2)', exact: true }).click();
   await page.getByRole('button', { name: '停止を要求', exact: true }).click();
   await submit('停止する');
 

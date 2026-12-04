@@ -54,7 +54,7 @@ A failed or canceled execution shows **Resume in a new execution**. After the co
 
 To stop a running execution, choose **Stop workflow**. The confirmation names the execution, its version and its creator. **Stop** asks the running job to stop and starts no further steps. The status is “Stop requested” until the job stops, then “Canceled”.
 
-A job of a workflow step cannot be rerun on its own from the Jobs page. Its actions column shows **Resume from the workflow** for a failed or canceled job and **Open workflow** for a finished one; both open the execution's page.
+A job of a workflow step cannot be rerun on its own from the Jobs page. When you select it on the Jobs page, its details show **Resume from the workflow** for a failed or canceled job and **Open workflow** for a finished one; both open the execution's page.
 
 For a manually submitted site, each job waits until it is [submitted to the site](/en/compute/sites).
 

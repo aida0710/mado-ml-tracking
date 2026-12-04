@@ -78,7 +78,7 @@ api.state.jobs.push(
 
 try {
   await page.goto(`${base}/projects/${api.state.project.id}/jobs`);
-  const table = page.locator('table').filter({ hasText: 'コンピュータ' });
+  const table = page.locator('table').filter({ hasText: '実行先' });
   await table.getByText('Bob PC', { exact: true }).waitFor();
   await table.getByText('削除されたコンピュータ', { exact: true }).waitFor();
   assert.equal(await table.getByText(bobPc.id).count(), 0, 'the raw id of a usable-by-others computer is shown');

@@ -396,14 +396,18 @@ async function runDetailsAndJobs() {
       },
     ];
     await page.setViewportSize(DESKTOP);
-    await page.goto(`${base}/projects/${api.state.project.id}/jobs`);
-    const resumeLink = page.getByRole('link', { name: 'ワークフローの画面で再開', exact: true });
+    // 操作は選んだJobの詳細にある。
+    await page.goto(`${base}/projects/${api.state.project.id}/jobs?job=00000000-0000-4000-8000-0000000f0a01`);
+    const detail = page.locator('.job-detail');
+    const resumeLink = detail.getByRole('link', { name: 'ワークフローの画面で再開', exact: true });
     await resumeLink.waitFor();
     assert.equal(await page.getByRole('button', { name: '新しいRunで再実行' }).count(), 0);
     assert.ok((await resumeLink.getAttribute('href')).endsWith(`?execution=${failed.id}`));
     // 終わったステップには再開するものが無い。そのJobは実行を開くだけ。
-    const openLink = page.getByRole('link', { name: 'ワークフローを開く', exact: true });
-    assert.equal(await openLink.count(), 1);
+    await page.goto(`${base}/projects/${api.state.project.id}/jobs?job=00000000-0000-4000-8000-0000000f0a03`);
+    const openLink = detail.getByRole('link', { name: 'ワークフローを開く', exact: true });
+    await openLink.waitFor();
+    assert.equal(await detail.getByRole('link', { name: 'ワークフローの画面で再開' }).count(), 0);
     assert.ok((await openLink.getAttribute('href')).endsWith(`?execution=${finished.id}`));
     await page.goto(`${base}/projects/${api.state.project.id}/jobs?job=00000000-0000-4000-8000-0000000f0a02`);
     await page.getByText('workerを新しいmado-trackingに更新すると受け取ります', { exact: false }).waitFor();
