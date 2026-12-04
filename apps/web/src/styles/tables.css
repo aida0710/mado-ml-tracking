@@ -140,10 +140,8 @@
   min-height: 30px;
   font-family: var(--mono);
   font-size: var(--font-size-xs);
-  /* 長いメトリクス名（evaluation.duration_mean_abs_error_seconds）はメニューの幅で折り返し、
-     チェックボックスを押し縮めない。 */
-  overflow-wrap: anywhere;
 }
+/* 項目の名前が折り返しても、チェックボックスを押し縮めない。 */
 .popover > label > input {
   flex: none;
 }

@@ -61,6 +61,11 @@
     right: 0;
     min-width: 0;
   }
+  /* 帯の幅に収めたメニューでは、長いメトリクス名（evaluation.duration_mean_abs_error_seconds）を
+     折り返す。広い画面のメニューは名前の長さまで広がるので、折り返さない。 */
+  .run-list-bar .popover > label {
+    overflow-wrap: anywhere;
+  }
   /* 一覧の上の帯（Jobs・監査ログなどの.toolbarも）の項目は、指で押せる高さにする。 */
   .run-list-bar .popover > label,
   .run-list-bar .column-menu > summary,
