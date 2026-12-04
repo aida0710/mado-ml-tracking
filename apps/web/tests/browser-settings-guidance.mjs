@@ -120,6 +120,12 @@ try {
         .getByRole('link')
         .evaluateAll((links) => links.map((link) => link.getAttribute('href').slice(1))),
     );
+    // 目次で選んだ節を、今読んでいる節として示す。ページの終わりの短い節も同じ。
+    for (const name of await contents.getByRole('link').allTextContents()) {
+      const link = contents.getByRole('link', { name, exact: true });
+      await link.click();
+      await link.and(contents.locator('[aria-current="location"]')).waitFor();
+    }
     // 監査ログは畳んであり、開くまで読まない。
     const auditToggle = page.getByText('監査ログを表示', { exact: true });
     await auditToggle.waitFor();

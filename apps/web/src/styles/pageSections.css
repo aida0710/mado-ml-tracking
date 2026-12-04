@@ -54,10 +54,11 @@
 .page-sections-body {
   min-width: 0;
 }
-/* 目次から移った節は、上部バーに隠れずに始まる。 */
+/* 目次から移った節は、上部バーの少し下から始まる。上部バーの分はデザインシステムがhtmlの
+   scroll-padding-topで空けるので、ここではその下の余白だけを足す。 */
 .page-section-anchor {
   min-width: 0;
-  scroll-margin-top: calc(var(--topbar-height) + 16px);
+  scroll-margin-top: 16px;
 }
 @media (width < 1200px) {
   .page-with-sections {
@@ -102,7 +103,7 @@
   }
   /* 横に並べた目次（約50px）の下から始める。 */
   .page-section-anchor {
-    scroll-margin-top: calc(var(--topbar-height) + 56px);
+    scroll-margin-top: 56px;
   }
 }
 @media (width < 900px) {
