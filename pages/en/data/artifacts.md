@@ -62,10 +62,12 @@ Open **Artifacts** in the sidebar to search every Artifact in the Project.
 
 Results show the saved path, **Belongs to**, type, size, and creation time, 100 at a time. Filters are kept in the URL, so sharing the URL opens the same results.
 
+- **Saved path**: files saved in a dataset (saved under `datasets/<dataset ID>/…`) show the dataset name instead of the ID, such as `<dataset name>/vowel-a.wav`; hover to see the saved path as it is
+
 - **Belongs to**: a Run's file links to its Run. A file without a Run links to the dataset versions, model versions, and code versions that use it. Files left by a stopped **Create from a folder** show `Dataset <name>` with **Incomplete upload**; anything else shows **No run**
 - **Type**: written as Audio · wav or Text · csv; hover to see the media type
 
-Select a file to see the same preview, download, used-by list, and details as in a Run's **Artifacts** tab. Project admins also get the **⋯** menu.
+Select a file to see, to the right of the table (in place of it on narrow screens), the same preview, download, used-by list, and details as in a Run's **Artifacts** tab. Until then the table uses the full width. Project admins also get the **⋯** menu.
 
 ## Preview formats
 
@@ -98,7 +100,7 @@ Only Project admins can delete Artifacts.
 2. Choose **Delete** from the **⋯** (file actions) menu at the top right of the preview.
 3. Click **Delete** in the **Delete artifact** dialog.
 
-The page says the file was deleted and the preview becomes empty. A deleted Artifact disappears from lists, search, and downloads immediately. If the same path has a previous version, that version is shown instead. There is no restore in the UI.
+The page says the file was deleted and the preview closes. A deleted Artifact disappears from lists, search, and downloads immediately. If the same path has a previous version, that version is shown instead. There is no restore in the UI.
 
 The file itself is not removed from storage right away. After a grace period (7 days by default, `MMT_ARTIFACT_DELETE_GRACE_DAYS`), the API removes it from storage during a cleanup that runs every 10 minutes. If you delete something by mistake, contact an administrator within the grace period; the file can still be copied out of storage.
 

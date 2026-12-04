@@ -129,10 +129,18 @@ Artifactのテキストのプレビュー（`components/preview/CodeView.tsx`）
 - 再読込に備え、localStorageに`{uploadId, projectId, runId, path, name, size, lastModified}`を残します（`lib/uploadResumeStore.ts`。保存できない環境でも送信はできます）。同じファイルを同じ保存パスで選び直すと続きから送ります。localStorageに無いサーバー側の`open` sessionは、受信済みpartのSHA-256が選んだファイルと一致したときだけ使います。
 - 送信中はダイアログを閉じられず、ページを離れるときは`beforeunload`で警告します。ダイアログはRunの取得が失敗しても消えないよう、`Resource`の外に置きます。
 
+## データセットのバージョンの表示
+
+- バージョン名の`run-<RunのID>`（SDKの例がRunの出力に付ける名前）は、`lib/datasetVersionLabel.ts`の`displayDatasetVersionName`でそのRunの名前（「Run「〈名前〉」」）に置き換えて表示し、保存した名前は変えません。Runの名前が分からなければIDを先頭の8桁に縮めます。選択欄の名前（`qualifiedDatasetVersionLabel`、`buildCatalogOptions`）は実行の候補のRun、Datasetsの画面とバージョンへのリンクは`hooks/useDatasetVersionRunNames.ts`（`api/runsByIds.ts`でRunの検索をまとめて引く）、Lineageは図にあるRunの項目（`lib/lineageRunNamedVersions.ts`）から名前を取ります。親の追加とその履歴（親のProjectを開けない人には問い合わせない）、Artifactsの詳細の「使っている記録」も`useDatasetVersionRunNames`を使います。Artifactsの一覧の所属は、画面がRunの絞り込みのために読んだRunの名前を使います。モデルバージョンの概要（`ModelVersionSummary`）、WorkflowsとTaskの学習データの選択欄（`useWorkflowOptions`、`TrainingDataStageDialog`）、Runの比較の行（`lib/comparisonRows.ts`）は、まだRunの名前を引かず、IDを縮めて出します。
+- Datasetsの画面は、バージョンの表（`components/DatasetVersionTable.tsx`。URIとdigestは`lib/datasetVersionShortText.ts`で縮め、全体はtitle属性）と、その下の詳細（`components/DatasetVersionDetail.tsx`。見出しはバージョン名、削除、URIとdigestの全体と［コピー］）に分けています。表は約8行で止めて中をスクロールさせ（見出しの行は残す。URLで指したバージョンの行は枠の中に見えるようにする。900px未満では止めない）、選んだバージョンの詳細が表のすぐ下に見えるようにします。
+- バージョンを作る入口は［バージョンを作成］の1つで、［フォルダから作る］と［URIから作る］を選ぶメニュー（`components/DatasetVersionCreateMenu.tsx`）です。［URIから作る］のDigestの［手元のファイルから計算］（`components/DatasetDigestFromFile.tsx`）は、選んだファイルのSHA-256を`workers/datasetFileSha256.worker.ts`で求め（`lib/fileSha256.ts`の`sha256OfFile`を進み具合つきで使う）、計算の間も画面を止めません。ファイルはどこにも送りません。
+
 ## Lineageの表示
 
 `LineageGraph`は全体画面とモデルバージョンの詳細で共用します。`@xyflow/react`と`@dagrejs/dagre`はData Catalogと同じ構成です。APIの`LineageGraph`から全種類の項目・関係を`lib/lineageGraphModel.ts`で変換し、`lib/lineageLayout.ts`で左から右へ配置します。複数の関係は別の辺として残し、列を飛ばす辺もDagreの通り道を`LineageFlowEdge`で描きます。
 
-検索・選択・方向は`hooks/useLineageInteraction.ts`、選択した項目への表示移動は`hooks/useLineageViewport.ts`、検索と前後の経路の計算は`lib/lineageInteraction.ts`です。前後は生成元・生成先をそれぞれ独立に辿り、共通の生成元から分かれた兄弟を強調しません。描画は`LineageCanvas`、項目は`LineageFlowNode`、検索と方向の操作は`LineageGraphTools`、表示用の型は`types/lineage.ts`に分けています。項目の移動・接続・削除は無効です。名前のリンクと選択した項目の［詳細を開く］は、既存のRun・バージョン・ArtifactsへのURLを使います。
+検索・選択・方向は`hooks/useLineageInteraction.ts`、開いた直後の表示と選択した項目への表示移動は`hooks/useLineageViewport.ts`、検索と前後の経路の計算は`lib/lineageInteraction.ts`です。前後は生成元・生成先をそれぞれ独立に辿り、共通の生成元から分かれた兄弟を強調しません。描画は`LineageCanvas`、項目は`LineageFlowNode`、検索と方向の操作は`LineageGraphTools`、表示用の型は`types/lineage.ts`に分けています。項目の移動・接続・削除は無効です。項目の名前はリンクにせず、押すと選択します。元の画面へは選択した項目の［詳細を開く］から移り、既存のRun・バージョン・ArtifactsへのURLを使います。
+
+開いた直後は、全体が読める倍率（`lib/lineageInitialViewport.ts`の`LINEAGE_READABLE_ZOOM`）で収まれば全体を、収まらなければその倍率のまま起点の項目のまわりを表示します。起点は`lib/lineageStartNode.ts`が、Runの検索（新しい順、`hooks/useLineageNewestRuns.ts`）からつながりのある最初のRunを選びます。図全体は［全体を表示］で見ます。全体図（MiniMap）は図の上に重ねず、`.lineage-canvas-overview`の列（狭い画面では行）に置きます。線の太さは、`LineageCanvas`が枠に書く`--lineage-zoom`で割り、倍率によらず画面の上で同じに保ちます（0.2倍より小さな倍率では、図といっしょに細くします）。矢印の大きさは線の太さに比例させず、図の座標で決めます（`markerUnits: 'userSpaceOnUse'`）。React Flowの帰属表示は、ライブラリが有料プランの利用者だけに非表示を求めているので残しています。
 
 言語変更では表示ラベルだけを更新し、検索文字・選択・拡大率を保持します。操作ボタンと読み上げの説明も日英カタログから渡します。`focus`付きURLとモデルバージョンの切替では、画面の対象ごとに選択を初期化します。図の高さは内容に合わせ、小さいモデルの図に大きな空白を作りません。狭い画面では既存の関係一覧を先に開き、図・検索・方向をページ幅に収めます。

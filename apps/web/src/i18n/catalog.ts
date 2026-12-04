@@ -302,7 +302,6 @@ export const text = mergeTranslations([
     jsonError: 'JSONの形式を確認してください',
     required: '必須項目を入力してください',
     positiveNumberError: '正の整数を入力してください',
-    graphEmpty: 'Lineageはまだありません',
     relations: '関係',
     lineageEdgeSource: 'つながり元',
     lineageEdgeTarget: 'つながり先',

@@ -130,7 +130,11 @@ A version page has the following sections. The contents on the left (at the top 
 
 Lineage draws dataset versions, Runs, model versions, and code versions of the Project in one graph. Read it from left to right to see which data trained a version and which version produced an inference output.
 
-Search for an item by name or kind, then select it to highlight its connected path. Choose **Both**, **Upstream** or **Downstream** to follow the relationship in either direction. **Open details** or the item's name opens its original page. Drag or swipe to pan, scroll or pinch to zoom, and use the controls at the bottom left to fit the graph. Larger graphs have an overview at the bottom right for moving around.
+The graph opens at a readable size around a recent Run. To see the whole graph, use **Fit to view** in the controls at the bottom left. Graphs with many items show an overview to the right of the graph (below it on narrow screens) for moving the visible area.
+
+Search for an item by name or kind, or click an item to select it and highlight its connected path. Choose **Both**, **Upstream** or **Downstream** to follow the relationship in either direction. **Open details** above the graph opens its original page. Drag or swipe to pan, and scroll or pinch to zoom.
+
+A Project without any connections shows guidance instead of the graph. Record dataset versions as the inputs or outputs of a Run, or register the model version a Run produced, and they appear in Lineage.
 
 The model version page uses the same graph controls. On narrow screens, the relations table opens before the graph. Switching languages preserves your search input and selection.
 

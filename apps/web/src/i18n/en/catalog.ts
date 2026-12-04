@@ -300,7 +300,6 @@ export const text = {
   jsonError: "Check the JSON format",
   required: "Fill in required fields",
   positiveNumberError: "Enter a positive integer",
-  graphEmpty: "No lineage yet",
   relations: "Relation",
   lineageEdgeSource: "From",
   lineageEdgeTarget: "To",

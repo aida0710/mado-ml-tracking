@@ -56,13 +56,12 @@ export function DatasetFiles({ version }: { version: DatasetVersion }) {
         </div>
       )}
       {panes.showBackToList && <ArtifactBackToListButton onClick={() => showFile(undefined)} />}
+      {/* 選ぶまでは中身の無いプレビューの枠を出さず、選べることだけを添える。 */}
       {panes.showPreview &&
         (chosen ? (
           <DatasetFilePreview key={chosen.id} entry={chosen} />
         ) : (
-          <section className="artifact-preview">
-            <p className="muted">{text.datasetFileSelect}</p>
-          </section>
+          <p className="muted dataset-files-hint">{text.datasetFileSelect}</p>
         ))}
     </div>
   );

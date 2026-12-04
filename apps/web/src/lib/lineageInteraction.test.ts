@@ -17,7 +17,7 @@ const graph: LineageGraph = {
     { source: 'selected', target: 'child', relation: 'input' },
   ],
 };
-const elements = toLineageFlowElements({ graph, projectId: 'project' });
+const elements = toLineageFlowElements({ graph });
 
 const trace = (direction: 'both' | 'upstream' | 'downstream', selectedId = 'selected') =>
   traceLineagePath({ ...elements, direction, selectedId });
@@ -41,7 +41,6 @@ describe('Lineageの経路選択', () => {
         ...graph,
         edges: [...graph.edges, { source: 'child', target: 'selected', relation: 'parentRun' }],
       },
-      projectId: 'project',
     });
     expect(
       [

@@ -24,7 +24,7 @@ The contents of a version are either files saved in mado ML Tracking as Artifact
 | Kind | Contents | Created by |
 | --- | --- | --- |
 | Artifact-backed version | A list of saved Artifacts. The version list shows N artifacts · size | Folder upload, Python SDK, Run outputs |
-| Reference version | A URI (`s3://`, `https://`, `file://`, and so on) and a digest. The version list shows **Reference (URI)** | **Create version**, `register_dataset(uri=…, digest=…)` of the Python SDK |
+| Reference version | A URI (`s3://`, `https://`, `file://`, and so on) and a digest. The version list shows **Reference (URI)** | **Create from a URI** under **Create version**, `register_dataset(uri=…, digest=…)` of the Python SDK |
 
 An Artifact-backed version has a digest (`sha256:<hex>`) computed from the path, SHA-256, and size of each file. Uploading the same contents again gives the same digest. Its URI is `mmt-dataset://<version ID>`.
 
@@ -44,7 +44,7 @@ Selecting a dataset shows its namespace and description under its name. Change t
 
 The browser uploads the contents of a folder as Artifacts and creates the version once every file is saved.
 
-1. Select a dataset and click **Create from a folder**.
+1. Select a dataset, click **Create version**, and choose **Create from a folder**.
 2. Click **Choose folder** or drop a folder.
 3. Optionally fill in:
    - **Version (leave blank to auto-number)**: integers such as `1` and `2` are used when empty
@@ -56,11 +56,13 @@ Files are sent the same way as in [Large file uploads](/en/data/uploads). Progre
 
 If some files fail, the version is not created. Click **Resend remaining files** or **Create version without remaining files**. If only creating the version fails, click **Retry version creation**; files are not uploaded again.
 
-Selecting a version shows **File count**, **Total size**, and the file list. Select a file to preview it, just like an Artifact.
+Selecting a version shows its details under the table. The heading is the version name, with **Delete this version** beside it. The table shortens the URI and digest to a length that tells versions apart; the details show them in full with **Copy**. The details also show **File count**, **Total size**, and the file list. Select a file to preview it, just like an Artifact.
+
+Versions created from Run outputs may be named `run-<Run ID>`, as in the SDK example. The UI shows them by the Run's name, such as Run “Training 1” (the stored name does not change; hover over the name to see it). When the Run cannot be found, the ID is shortened to its first 8 characters.
 
 ### A folder upload that stopped
 
-An upload that stopped before its version (a reload, a dropped connection, or a closed dialog) is listed under **Incomplete folder uploads** the next time **Create from a folder** is opened. Each row shows when it started, how many files are stored and their size, and the large file you were still sending.
+An upload that stopped before its version (a reload, a dropped connection, or a closed dialog) is listed under **Incomplete folder uploads** the next time **Create from a folder** is opened from **Create version**. Each row shows when it started, how many files are stored and their size, and the large file you were still sending.
 
 - Continue: choose the same folder with the row's **Continue upload**, or with **Choose folder** above. When files with the same paths and sizes are found, the dialog says it continues the upload that started at that time, and the button becomes **Continue upload and create version**. On start, the stored files are compared with yours by SHA-256 and the same ones are used as they are; the half-sent large file continues from the parts the server has. While the files are compared, **Stop comparing** stops and goes back to before the start (nothing has been sent yet). Click **Start new upload** to send the folder separately instead
 - Discard: click **Discard** and confirm. Stored files that no version uses are deleted and the half-sent uploads are canceled. Only Project admins can delete stored files; editors see "Only project administrators can delete stored files. Continue the upload to use them as they are." instead of the button (an upload with only half-sent files can be discarded by editors too). Files a model version, code version, or checkpoint uses are kept; the dialog says how many and why, with a button that lists them in Artifacts. While such files remain, the row stays in the list
@@ -105,14 +107,14 @@ When you use `files`, do not pass `uri`, `digest`, `source_run_id`, or `parent_d
 
 ## Create a version that references a URI
 
-To create a version that points to an external location without saving files, select the dataset, click **Create version**, and fill in:
+To create a version that points to an external location without saving files, select the dataset, click **Create version**, choose **Create from a URI**, and fill in:
 
 | Field | Value | Example |
 | --- | --- | --- |
 | **Version** | Version name (required) | `2026-10` |
 | **URI** | Location of the data (required): `s3://` (a bucket and key, or a folder), `https://` (one file), or `file://` (a path on the computer the Job runs on) | `s3://corpus/speech/2026-10/` |
 | **Storage connection** | Shown only when the URI is `s3://` and the site is connected to mado S3 Data Catalog (required). The mado S3 Data Catalog storage connection that holds the location ([Plugins](/en/admin/plugins#choose-a-storage-connection-when-registering)) | `on-premises (onprem)` |
-| **Digest** | SHA-256 of the contents (required), written as `sha256:` and 64 lowercase hex digits. `sha256:` may be left out, so the 64 digits `sha256sum` prints can be pasted as they are. The digest is stored as entered. Uppercase, a different length, or another algorithm (such as `sha512:`) is refused with "digestは sha256:<64桁の小文字16進数>（sha256:は省略可）の形で指定してください" (specify the digest as sha256: and 64 lowercase hex digits; sha256: may be left out) | `sha256:<64 hex digits>`, or the 64 digits from `sha256sum` |
+| **Digest** | SHA-256 of the contents (required), written as `sha256:` and 64 lowercase hex digits. `sha256:` may be left out, so the 64 digits `sha256sum` prints can be pasted as they are. The digest is stored as entered. Uppercase, a different length, or another algorithm (such as `sha512:`) is refused with "digestは sha256:<64桁の小文字16進数>（sha256:は省略可）の形で指定してください" (specify the digest as sha256: and 64 lowercase hex digits; sha256: may be left out). If you have the same file at hand, choose it with **Calculate from a local file** and the browser calculates and fills in the digest (the file is not sent; large files do not freeze the page, and the progress is shown) | `sha256:<64 hex digits>`, or the 64 digits from `sha256sum` |
 | **Parent versions** | The version this one was derived from | |
 | **Source run** | The Run that produced this version | |
 | **Schema (JSON)**, **Metadata (JSON)** | Any JSON | `{"columns": ["audio", "text"]}` |

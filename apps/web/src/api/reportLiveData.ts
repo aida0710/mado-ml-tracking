@@ -15,11 +15,10 @@ import { runMediaApi } from './runMedia';
 import { savedViewsApi } from './savedViews';
 import { sweepsApi } from './sweeps';
 import { trackingApi } from './tracking';
+import { runsByIds } from './runsByIds';
 import {
   analysisTableRequest,
   CHART_MAX_RUNS,
-  RUN_SEARCH_MAX_LIMIT,
-  runIdFilters,
   toAnalysisRunSet,
 } from '../lib/reportBlocks';
 import { planDistributionRequest } from '../lib/distributionPanelRequests';
@@ -34,17 +33,6 @@ async function resolveRunSet(projectId: string, runSet: ReportRunSet, signal: Ab
   if (!('savedViewId' in runSet)) return runSet;
   const view = await savedViewsApi.get(projectId, runSet.savedViewId, signal);
   return toAnalysisRunSet(runSet, view.state);
-}
-
-async function runsByIds(projectId: string, runIds: string[], signal: AbortSignal): Promise<Run[]> {
-  const pages = await Promise.all(
-    runIdFilters(runIds).map((filter) =>
-      trackingApi.searchRuns(projectId, { filter, limit: RUN_SEARCH_MAX_LIMIT }, signal),
-    ),
-  );
-  // レポートに並べた順を保つ。削除されたRunや見えないRunは単に抜ける。
-  const byId = new Map(pages.flatMap((page) => page.items).map((run) => [run.id, run]));
-  return runIds.flatMap((runId) => byId.get(runId) ?? []);
 }
 
 /** 集合のRunを最大`limit`件返す。並べた順、検索の順、またはSweepの新しい試行から。 */

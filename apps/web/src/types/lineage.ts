@@ -6,13 +6,7 @@ export interface LineagePoint {
   y: number;
 }
 
-export type LineageFlowNode = Node<
-  {
-    node: LineageNode;
-    projectId: string;
-  },
-  'lineage'
->;
+export type LineageFlowNode = Node<{ node: LineageNode }, 'lineage'>;
 
 export type LineageFlowEdge = Edge<
   {
@@ -53,7 +47,8 @@ export interface LineageInteractionState {
 
 export interface LineageCanvasProps {
   graph: LineageGraph;
-  projectId: string;
+  /** 全体が読める倍率で収まらないとき、開いた直後に真ん中へ寄せる項目。無ければ図の左上から。 */
+  startNodeId: string | null;
   selectedId: string;
   direction: LineageDirection;
   isNarrow: boolean;

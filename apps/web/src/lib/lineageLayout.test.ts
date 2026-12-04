@@ -5,7 +5,7 @@ import { GRAPH_NODE_HEIGHT, GRAPH_NODE_WIDTH, layoutLineage } from './lineageLay
 
 const run = (id: string) => ({ id, kind: 'run' as const, label: id });
 const layout = (graph: LineageGraph) =>
-  layoutLineage(toLineageFlowElements({ graph, projectId: 'project' }));
+  layoutLineage(toLineageFlowElements({ graph }));
 
 describe('Lineageの自動配置', () => {
   it('1行のグラフは項目の下に余分な行を作らない', () => {

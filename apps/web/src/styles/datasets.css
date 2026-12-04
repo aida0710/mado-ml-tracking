@@ -1,13 +1,77 @@
-/* Datasetsの画面。選んだデータセットの見出しと、バージョンの操作。 */
-.version-detail-actions {
+/* Datasetsの画面。選んだデータセットの見出しと、バージョンの表・詳細・作成の入口。 */
+/* バージョンが多くても、選んだバージョンの詳細が表のすぐ下に見えるよう、表は約8行で止めて中を
+   スクロールさせる。見出しの行は残す。 */
+.dataset-version-table .table-scroll {
+  max-height: 22rem;
+  overflow: auto;
+}
+.dataset-version-table thead th {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+}
+/* 見出しはバージョン名だけにし、何の名前かをその上に小さく添える。 */
+.version-detail .section-heading > div:first-child {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+.version-detail-kind {
+  color: var(--muted);
+  font-size: var(--font-size-xs);
+}
+.version-detail .section-heading h3 {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+/* 全体のURIの後に、コピーのボタンを並べる。 */
+.dataset-version-uri {
   display: flex;
   flex-wrap: wrap;
-  gap: 8px;
-  justify-content: flex-end;
-  margin-bottom: 12px;
+  align-items: center;
+  gap: 6px 10px;
 }
-.version-detail-actions:empty {
-  display: none;
+.dataset-version-create {
+  flex: none;
+}
+/* 作り方ごとの1行の説明。名前の下に置く。 */
+.dataset-version-create-popover .menu-item {
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+}
+.dataset-version-create-hint {
+  color: var(--muted);
+  font-size: var(--font-size-sm);
+}
+.dataset-digest-from-file {
+  display: grid;
+  justify-items: start;
+  gap: 6px;
+  margin-top: 6px;
+}
+.dataset-digest-from-file p {
+  margin: 0;
+}
+.dataset-digest-progress {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 10px;
+  width: 100%;
+  font-size: var(--font-size-sm);
+}
+.dataset-digest-progress progress {
+  flex: 1 1 10rem;
+  height: 8px;
+  accent-color: var(--accent);
+}
+/* 900px未満では一覧・表・詳細を縦に1つずつ出す（RegistryLayout）。表は枠の中でなく、ページと
+   いっしょにスクロールする。 */
+@media (width < 900px) {
+  .dataset-version-table .table-scroll {
+    max-height: none;
+  }
 }
 @media (width < 640px) {
   .datasets-page .section-heading {

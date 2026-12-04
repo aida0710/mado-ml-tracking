@@ -1,9 +1,10 @@
 // だれが何をできるかを変えてしまう誤操作を防ぐ仕組みのブラウザでの確認（2026-10-11の修正計画、
 // 誤操作・権限）。分離したモックのAPI（tests/browserApi.mjs）を相手にする。既にメンバーの人の追加、
 // 最後のProject adminとだれもログインしていないgroup、公開範囲や保存先の変更の確認、「/」で開く
-// Project、Jobの停止と再試行、Editorから見た保護alias、データセットのバージョンのdigestの手がかりと削除。
+// Project、Jobの停止と再試行、Editorから見た保護alias、データセットのバージョンのdigestの手がかり・手元のファイルからの計算と削除。
 // 先にMMT_WEB_URLでViteを起動しておく。MMT_SCREENSHOT_DIRを設定すると、そこにスクリーンショットを保存する。
 import assert from 'node:assert/strict';
+import { createHash } from 'node:crypto';
 import { mkdir } from 'node:fs/promises';
 import { pathToFileURL } from 'node:url';
 import { createBrowserApi } from './browserApi.mjs';
@@ -334,7 +335,7 @@ try {
   }
 
   {
-    console.log('Datasets: the digest form is explained, and a version in use is not deleted');
+    console.log('Datasets: the digest form is explained and filled from a local file, and a version in use is not deleted');
     const guard = createGuardApi();
     const { api } = guard;
     const { context, page, screenshot } = await openPage({ guard });
@@ -342,9 +343,20 @@ try {
     const version = api.state.datasetVersions[0];
     await page.goto(`${base}/projects/${api.state.project.id}/datasets?id=${dataset.id}&version=${version.id}`);
     await page.getByRole('button', { name: 'バージョンを作成', exact: true }).click();
+    await page.getByRole('menuitem', { name: 'URIから作る', exact: true }).click();
     const create = page.getByRole('dialog');
     await create.getByText(/「sha256:」と64桁の小文字の16進数で書きます/).waitFor();
     await screenshot('11-dataset-version-digest-hint');
+    // 手元のファイルを選ぶと、ブラウザの中で計算したSHA-256がDigestに入り、ほかの欄は残る。
+    const localFile = { name: 'corpus.tar', mimeType: 'application/x-tar', buffer: Buffer.from('mmt dataset file\n') };
+    await create.getByRole('textbox', { name: /^URI/ }).fill('s3://bucket/corpus.tar');
+    await create.getByLabel('手元のファイルから計算').setInputFiles(localFile);
+    await create.getByText('「corpus.tar」のSHA-256を入れました。').waitFor();
+    assert.equal(
+      await create.getByRole('textbox', { name: /^Digest/ }).inputValue(),
+      `sha256:${createHash('sha256').update(localFile.buffer).digest('hex')}`,
+    );
+    assert.equal(await create.getByRole('textbox', { name: /^URI/ }).inputValue(), 's3://bucket/corpus.tar');
     await create.getByRole('button', { name: 'キャンセル', exact: true }).click();
     await page.getByRole('button', { name: 'このバージョンを削除', exact: true }).click();
     const remove = page.getByRole('dialog', { name: 'データセットのバージョンを削除' });

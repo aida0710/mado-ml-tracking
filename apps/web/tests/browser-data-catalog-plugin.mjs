@@ -324,6 +324,7 @@ try {
 
   console.log('Registration: an s3:// URI offers a storage connection, and it is optional');
   await page.getByRole('button', { name: 'バージョンを作成', exact: true }).click();
+  await page.getByRole('menuitem', { name: 'URIから作る', exact: true }).click();
   const uriField = dialog().getByLabel('URI', { exact: false }).first();
   const storageConnectionField = dialog().getByLabel('ストレージ接続', { exact: false });
   await uriField.fill('file:///data/corpus');
@@ -393,6 +394,7 @@ try {
   dataCatalog.failReference = true;
   await page.goto(`${base}/projects/${projectId}/datasets`);
   await page.getByRole('button', { name: 'バージョンを作成', exact: true }).click();
+  await page.getByRole('menuitem', { name: 'URIから作る', exact: true }).click();
   await dialog().getByRole('button', { name: '再試行', exact: true }).waitFor();
   dataCatalog.failReference = false;
   await dialog().getByRole('button', { name: '再試行', exact: true }).click();

@@ -2,7 +2,7 @@ import type { ExecutionCatalog } from '../types/executionCatalog';
 import type { SelectOption } from '../types/form';
 import { runtimeLabels } from '../i18n/runtime';
 import { text } from '../i18n/catalog';
-import { qualifiedDatasetVersionLabel } from './datasetVersionLabel';
+import { qualifiedDatasetVersionLabel, runNamesOf } from './datasetVersionLabel';
 
 /** 画面でのコードバージョンの呼び方。「<コード名> / <バージョン>」の形。 */
 export function formatCodeVersionName(codeName: string, version: string): string {
@@ -15,6 +15,7 @@ export function formatModelVersionName(modelName: string, version: string): stri
 }
 
 export function buildCatalogOptions(catalog: ExecutionCatalog) {
+  const runNames = runNamesOf(catalog.runs);
   return {
     experiments: catalog.experiments.map((item) => ({ value: item.id, label: item.name })),
     models: catalog.modelVersions.map((item) => ({
@@ -27,7 +28,7 @@ export function buildCatalogOptions(catalog: ExecutionCatalog) {
     })),
     datasets: catalog.datasetVersions.map((item) => ({
       value: item.id,
-      label: qualifiedDatasetVersionLabel(item),
+      label: qualifiedDatasetVersionLabel(item, runNames),
     })),
     runs: catalog.runs.map((item) => ({ value: item.id, label: item.name })),
   };

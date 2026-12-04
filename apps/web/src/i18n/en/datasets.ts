@@ -1,6 +1,9 @@
 import { formatEnglishCount } from '../formatEnglishCount';
 export const datasetsText = {
   datasetVersionFromFolder: 'Create from a folder',
+  datasetVersionFromFolderHint: 'Upload files and store them as artifacts.',
+  datasetVersionFromUri: 'Create from a URI',
+  datasetVersionFromUriHint: 'Register the location of data stored in S3 or elsewhere.',
   datasetVersionOptional: 'Version (leave blank to auto-number)',
   datasetFolderHint:
     'Choose a folder to upload its files as artifacts. The version is created after every file is stored.',
@@ -41,6 +44,8 @@ export const datasetsText = {
   datasetVersionDigestPlaceholder: 'sha256:0123… (64 digits)',
   datasetVersionDigestHint:
     'The SHA-256 of the data, written as “sha256:” followed by 64 lowercase hexadecimal digits. “sha256:” is optional, so you can paste the 64 digits printed by sha256sum data.tar as they are. Data at https:// is checked against this value before execution.',
+  datasetDigestFromFile: 'Calculate from a local file',
+  datasetDigestProgress: 'SHA-256 calculation progress',
   datasetActions: 'Dataset actions',
   datasetEditDescription: 'Edit description',
   datasetArchive: 'Archive',
@@ -52,7 +57,7 @@ export const datasetsText = {
     'This dataset is archived. It cannot be selected as an input for new runs, tasks, automation rules, or hooks. Existing versions and runs remain usable.',
   datasetNoVersions: 'No versions yet.',
   datasetNoVersionsEditor:
-    'No versions yet. Upload files with “Create from a folder”, or register the URI of data in S3 or elsewhere with “Create version”.',
+    'No versions yet. Use “Create version” to upload the files in a folder or to register the URI of data in S3 or elsewhere.',
   datasetVersionInputRuns: 'Runs using this version as input',
   datasetVersionShowLineage: 'View in Lineage',
   datasetVersionDelete: 'Delete this version',
@@ -123,6 +128,10 @@ export const datasetsTextTemplates = {
   datasetArchivedDone: (name: string) =>
     `Archived “${name}”. It stays in the list while it is open, and appears when “Include archived datasets” is selected.`,
   datasetUnarchivedDone: (name: string) => `Unarchived “${name}”.`,
+  datasetDigestHashing: (fileName: string) => `Calculating the SHA-256 of “${fileName}”`,
+  datasetDigestFilled: (fileName: string) => `Filled in the SHA-256 of “${fileName}”.`,
+  datasetDigestFailed: (fileName: string) => `Could not read “${fileName}”. Choose it again.`,
+  datasetVersionOfRun: (runName: string) => `Run “${runName}”`,
   datasetVersionNoInputRuns: (version: string) => `No runs use version “${version}” as input yet.`,
   datasetVersionDeleteMessage: (version: string) =>
     `Delete version “${version}”? It cannot be deleted while it is used as a run input or output, or by other versions, tasks, and so on. The data at its URI and its artifacts are not deleted.`,
