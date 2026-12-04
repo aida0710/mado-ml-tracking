@@ -1,6 +1,8 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { Plus, RefreshCw, Terminal } from 'lucide-react';
+import { narrowerThan } from '@mado/design-system/layout';
+import { useMediaQuery } from '@mado/design-system/react';
 import type { Experiment, RunSearchRequest, RunStatus } from '@mmt/contracts';
 import { trackingApi } from '../api/tracking';
 import { useProject } from '../hooks/useProject';
@@ -21,6 +23,7 @@ import { RunListViewActions } from '../components/runs/RunListViewActions';
 import { RunTable } from '../components/runs/RunTable';
 import { RunSelectionBar } from '../components/runs/RunSelectionBar';
 import { RunPagination } from '../components/runs/RunPagination';
+import { RunListJumpButton } from '../components/runs/RunListJumpButton';
 import { SavedViewsMenu } from '../components/runs/SavedViewsMenu';
 import { getRunColumnNames } from '../components/runs/runColumnNames';
 import { RunListCharts } from '../components/charts/RunListCharts';
@@ -68,6 +71,8 @@ export function ExperimentsPage() {
   const { experimentId, searchText, status, kinds, sort } = listConditions;
   const kindsParam = formatRunKinds(kinds);
   const isChartsOpen = params.get(RUN_LIST_PARAMS.charts) === CHARTS_OPEN;
+  const isPhone = useMediaQuery(narrowerThan('sm'));
+  const runListRef = useRef<HTMLElement>(null);
   const cursorHistory = (params.get(CURSOR_HISTORY_PARAM) ?? '')
     .split(CURSOR_SEPARATOR)
     .filter(Boolean);
@@ -246,6 +251,7 @@ export function ExperimentsPage() {
                   updateParams({ [RUN_LIST_PARAMS.charts]: isChartsOpen ? '' : CHARTS_OPEN })
                 }
               />
+              {isChartsOpen && isPhone && <RunListJumpButton target={runListRef} />}
             </div>
             <RunToolbar
               searchText={searchText}
@@ -253,6 +259,7 @@ export function ExperimentsPage() {
               kinds={kinds}
               sort={sort}
               metricNames={metricNames}
+              isPhone={isPhone}
               filterRejection={filterRejection}
               onSearch={(value) => updateParams({ q: value })}
               onStatusChange={(value) => updateParams({ status: value })}
@@ -280,7 +287,8 @@ export function ExperimentsPage() {
         )}
         <Resource query={runs}>
           {(page) => (
-            <>
+            // ［Runの一覧へ］（図を開いたスマートフォン）の移り先。フォーカスを受けて名前を読み上げる。
+            <section ref={runListRef} className="run-list-results" aria-label={text.runList} tabIndex={-1}>
               <RunSelectionBar
                 projectId={project.id}
                 selectedIds={selectedIds}
@@ -315,7 +323,7 @@ export function ExperimentsPage() {
                   }
                 />
               )}
-            </>
+            </section>
           )}
         </Resource>
       </section>

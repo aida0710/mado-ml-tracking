@@ -15,7 +15,12 @@ export const runsText = localized({
   hideCharts: '図を隠す',
   chartAreaExpand: 'すべての図を表示',
   chartAreaCollapse: '図の領域を縮める',
+  // スマートフォンで図を開いているとき、図を越えてRunの一覧へ移るボタンと、移り先の一覧の名前。
+  jumpToRunList: 'Runの一覧へ',
+  runList: 'Runの一覧',
   runFilters: 'Runの絞り込み',
+  // スマートフォンで、状態・実行種別・並び順の選択欄を畳んだボタン。
+  runListChoices: '状態・実行種別・並び順',
   // 狭い画面の［検索結果をCSV出力］（exportRunsCsv）。操作の行を1行減らす。
   exportRunsCsvShort: 'CSV出力',
   addChart: '図を追加',
@@ -133,6 +138,8 @@ export const runsTextTemplates = localized({
   metricAscending: (name: string) => `${name}（昇順）`,
   metricDescending: (name: string) => `${name}（降順）`,
   pageNumber: (page: number) => `${page}ページ目`,
+  // 畳んだ選択欄のボタンの数を、読み上げで何の数か分かるようにする。
+  changedRunListChoices: (count: number) => `（${count}件を指定）`,
   chartMetricKeysSelected: (count: number, limit: number) => `${count} / ${limit} 件を選択`,
   chartTopRuns: (count: number) => `検索結果の上位 ${count} 件`,
   chartSelectedRuns: (count: number) => `選択した ${count} 件`,

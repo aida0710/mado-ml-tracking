@@ -35,7 +35,9 @@
   padding: 8px 10px;
   box-sizing: border-box;
 }
+/* ［配置］のメニューの位置の基準。 */
 .chart-panel-header {
+  position: relative;
   display: flex;
   align-items: center;
   gap: 8px;
@@ -61,9 +63,6 @@
   align-items: center;
   gap: 2px;
 }
-.chart-panel-placement {
-  position: relative;
-}
 .chart-panel-placement > summary {
   list-style: none;
   cursor: pointer;
@@ -83,7 +82,10 @@
   border: 1px solid var(--border);
   border-radius: var(--radius-sm);
   box-shadow: var(--shadow-drag);
+  /* 見出しの右端にそろえ、見出しより広くしない（入りきらないボタンは折り返す）。ボタンの右端から内容の
+     幅で左へ開くと、左の列のパネルや英語の長い名前では、パネルの左へはみ出して図の領域の端で切れる。 */
   width: max-content;
+  max-width: 100%;
 }
 .chart-move-buttons,
 .chart-size-buttons {
@@ -99,8 +101,8 @@
 .chart-panel > .state-message {
   flex: 1;
 }
-/* 図の高さ（ChartPanel.tsxのPANEL_CHROME_PX）は凡例と操作の説明の行を見込んでいる。凡例を出さない
-   図（線が1本）では、その分だけ図を高くしてパネルの下を空けない。 */
+/* 図の高さ（ChartPanel.tsxのPANEL_CHROME_PX）は凡例と図の下の注記の行を見込んでいる。凡例（線が1本の
+   図）や注記（除いた値もズームも無い図）を出さない図では、その分だけ図を高くしてパネルの下を空けない。 */
 .chart-panel > .metrics-chart {
   flex: 1 1 auto;
 }

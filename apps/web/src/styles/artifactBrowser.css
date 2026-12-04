@@ -63,7 +63,8 @@
 .artifact-catalog-toolbar .toolbar-item input[type='checkbox'] {
   margin: 0;
 }
-/* 640px未満では絞り込みを1つずつ1行に取り、長いRunやモデルの名前を読めるようにする。 */
+/* 640px未満では絞り込みを1つずつ1行に取り、長いRunやモデルの名前を読めるようにする。選択欄を項目の
+   幅まで広げるのは、どの帯にも共通の規則（tables.css）。 */
 @media (width < 640px) {
   .artifact-catalog-toolbar .toolbar-item {
     flex-basis: 100%;
@@ -71,10 +72,6 @@
   }
   .artifact-catalog-toolbar .toolbar-item > span {
     min-width: 4.5em;
-  }
-  .artifact-catalog-toolbar .toolbar-item > select {
-    flex: 1;
-    max-width: none;
   }
 }
 /* カタログの表はRunのツリーより列が多いので、広いほうの幅を取る。 */

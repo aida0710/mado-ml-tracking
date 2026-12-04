@@ -44,6 +44,13 @@ const widthLabels: Record<PanelWidth, string> = {
   get half() { return text.chartWidthHalf; },
   get full() { return text.chartWidthFull; },
 };
+/**
+ * 開いた［配置］のメニューを見える位置まで送る。図の領域は高さに上限があって中でスクロールするので、
+ * 領域の下の端近くのパネルで開くと、メニューの下が領域の外に隠れる。
+ */
+function revealOpenedMenu(details: HTMLDetailsElement) {
+  if (details.open) details.lastElementChild?.scrollIntoView({ block: 'nearest' });
+}
 const getMoveButtons = (): Array<[PanelMoveDirection, string, typeof ArrowUp]> => [
   ['up', text.moveChartUp, ArrowUp],
   ['down', text.moveChartDown, ArrowDown],
@@ -115,7 +122,11 @@ export function ChartPanel({
         </h3>
         <div className="chart-panel-actions">
           {placement && (
-            <details className="chart-panel-placement" {...detailsPopoverHandlers}>
+            <details
+              className="chart-panel-placement"
+              {...detailsPopoverHandlers}
+              onToggle={(event) => revealOpenedMenu(event.currentTarget)}
+            >
               <summary className="icon-button" aria-label={text.chartLayoutActions} title={text.chartLayoutActions}>
                 <Move size={15} />
               </summary>

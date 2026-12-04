@@ -61,6 +61,11 @@
     right: 0;
     min-width: 0;
   }
+  /* 帯の幅に収めたメニューでは、長いメトリクス名（evaluation.duration_mean_abs_error_seconds）を
+     折り返す。広い画面のメニューは名前の長さまで広がるので、折り返さない。 */
+  .run-list-bar .popover > label {
+    overflow-wrap: anywhere;
+  }
   /* 一覧の上の帯（Jobs・監査ログなどの.toolbarも）の項目は、指で押せる高さにする。 */
   .run-list-bar .popover > label,
   .run-list-bar .column-menu > summary,
@@ -69,25 +74,15 @@
     min-height: var(--tap-target);
   }
 }
-/* スマートフォンでは、検索欄の下に状態と実行種別を半分ずつの幅で1行に並べ、並び順を次の行に置く。
-   最初の画面にRunの行が入るよう帯の行を減らし、選択欄の文字が切れないよう項目の名前は上に置く。 */
+/* スマートフォンでは、保存ビューと見せ方の操作を1つの並びとして折り返す。それぞれの塊で折り返すと、
+   英語の長い名前では操作だけで2行を取り、Runの行が最初の画面から押し出される。 */
 @media (width < 640px) {
-  .run-filter-bar .toolbar-item {
-    flex: 1 1 40%;
-    flex-direction: column;
-    /* 折り返しを許すと縦の並びの幅が中身の最大幅になり、選択欄が項目からはみ出す。 */
-    flex-wrap: nowrap;
-    align-items: stretch;
-    gap: 0;
-    min-width: 0;
+  .run-list-bar > :is(.saved-views-bar, .run-list-view-actions) {
+    display: contents;
   }
-  .run-filter-bar .toolbar-item > span {
-    font-size: var(--font-size-2xs);
-    color: var(--muted);
-  }
-  /* 並び順の選択欄はメトリクスの長い名前の選択肢を持つので、その幅に広がらず項目の幅に収める。 */
-  .run-filter-bar .toolbar-item > select {
-    min-width: 0;
-    max-width: none;
-  }
+}
+/* ［Runの一覧へ］（RunListJumpButton）で移った先の一覧は、フォーカスの枠を出さない。押したのはボタンで、
+   一覧そのものは操作の対象ではない。 */
+.run-list-results:focus {
+  outline: none;
 }

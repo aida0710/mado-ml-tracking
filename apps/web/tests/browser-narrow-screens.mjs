@@ -179,6 +179,28 @@ try {
     `the first Run row ends at ${firstPhoneRowBox.y + firstPhoneRowBox.height}`,
   );
 
+  console.log('Browser check: the status, run kind and sort fold into one button that shows how many are changed');
+  const choices = page.getByRole('button', { name: '状態・実行種別・並び順', exact: true });
+  assert.equal(await choices.getAttribute('aria-expanded'), 'false');
+  assert.equal(await page.getByRole('combobox', { name: '状態', exact: true }).isVisible(), false);
+  await choices.click();
+  await page.getByRole('combobox', { name: '状態', exact: true }).selectOption('finished');
+  await page.waitForURL((url) => url.searchParams.get('status') === 'finished');
+  await page.getByRole('button', { name: '状態・実行種別・並び順 （1件を指定）', exact: true }).waitFor();
+  assert.equal(await documentOverflow(page), 0, 'the opened choices widen the page');
+
+  console.log('Browser check: with the charts open, a button jumps past them to the Run list');
+  await page.goto(`${projectBase}/experiments?charts=1`);
+  await page.locator('.run-list-visuals').waitFor();
+  await page.getByRole('button', { name: 'Runの一覧へ', exact: true }).click();
+  const jumpedRow = await page.locator('.runs-page table tbody tr').first().boundingBox();
+  const topBar = await page.locator('.topbar').boundingBox();
+  assert.ok(
+    jumpedRow.y >= topBar.y + topBar.height && jumpedRow.y + jumpedRow.height <= PHONE.height,
+    `the first Run row is at ${jumpedRow.y}`,
+  );
+  assert.equal(await page.evaluate(() => document.activeElement?.getAttribute('aria-label')), 'Runの一覧');
+
   console.log('Browser check: a compared one-line JSON is indented and wraps inside its own view');
   await page.goto(`${projectBase}/compare?runs=${firstRun.id},${secondRun.id}&tab=artifacts`);
   const code = page.locator('.artifact-compare-item pre.code-view').first();

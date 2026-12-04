@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { Search } from 'lucide-react';
 import type { RunKind, RunStatus } from '@mmt/contracts';
 import { ErrorNotice } from '../Feedback';
-import { ListFilterBar, ListFilterSelect, type ListFilterOption } from '../ListFilters';
+import { ListFilterBar, ListFilterFold, ListFilterSelect, type ListFilterOption } from '../ListFilters';
 import {
   findRunFilterSyntaxError,
   metricRunSort,
@@ -10,6 +10,7 @@ import {
   toRunSearchConditions,
 } from '../../lib/runFilter';
 import { suggestRunFilter } from '../../lib/runFilterSuggestion';
+import { changedRunListChoiceCount } from '../../lib/runListChoiceCount';
 import { RUN_KINDS } from '../../lib/runListUrl';
 import { useLocale } from '../../i18n/useLocale';
 import { text, textTemplates } from '../../i18n/catalog';
@@ -22,7 +23,8 @@ const KIND_OPTION_SEPARATOR = ',';
 /**
  * Runの一覧の絞り込みの帯。検索欄、状態、実行種別、並び順を1つの帯に並べる。検索欄は検索式を
  * 確かめてから送るので、入力したそばから絞り込む共通の検索欄（ListFilterSearch）ではなく、
- * ［絞り込み］で送るフォームにする。
+ * ［絞り込み］で送るフォームにする。スマートフォンでは、最初の画面にRunの行が入るよう、3つの
+ * 選択欄を1つのボタンの中へ畳む。
  */
 export function RunToolbar({
   searchText,
@@ -31,6 +33,7 @@ export function RunToolbar({
   kinds,
   sort,
   metricNames,
+  isPhone,
   onSearch,
   onStatusChange,
   onKindsChange,
@@ -43,6 +46,8 @@ export function RunToolbar({
   kinds: RunKind[];
   sort: string;
   metricNames: string[];
+  /** スマートフォン（640px未満）なら、状態・実行種別・並び順を1つのボタンに畳む。 */
+  isPhone: boolean;
   onSearch: (searchText: string) => void;
   onStatusChange: (status: string) => void;
   onKindsChange: (kinds: RunKind[]) => void;
@@ -87,6 +92,8 @@ export function RunToolbar({
     ]),
   ];
 
+  const changedCount = changedRunListChoiceCount({ status, kinds, sort });
+
   const syntaxError = rejectedFilter === null ? null : findRunFilterSyntaxError(rejectedFilter);
   const filterError = syntaxError ?? filterRejection;
   // `loss < 0.2`のような比較をRunの名前として検索したなら、たぶんメトリクスのつもりだった。
@@ -122,16 +129,23 @@ export function RunToolbar({
             {text.filter}
           </button>
         </form>
-        <ListFilterSelect label={text.status} value={status} options={statusOptions} onChange={onStatusChange} />
-        <ListFilterSelect
-          label={text.kind}
-          value={kindValue}
-          options={kindOptions}
-          onChange={(value) =>
-            onKindsChange(value ? (value.split(KIND_OPTION_SEPARATOR) as RunKind[]) : [])
-          }
-        />
-        <ListFilterSelect label={text.sort} value={sort} options={sortOptions} onChange={onSortChange} />
+        <ListFilterFold
+          label={text.runListChoices}
+          changedCount={changedCount}
+          changedCountLabel={textTemplates.changedRunListChoices(changedCount)}
+          folded={isPhone}
+        >
+          <ListFilterSelect label={text.status} value={status} options={statusOptions} onChange={onStatusChange} />
+          <ListFilterSelect
+            label={text.kind}
+            value={kindValue}
+            options={kindOptions}
+            onChange={(value) =>
+              onKindsChange(value ? (value.split(KIND_OPTION_SEPARATOR) as RunKind[]) : [])
+            }
+          />
+          <ListFilterSelect label={text.sort} value={sort} options={sortOptions} onChange={onSortChange} />
+        </ListFilterFold>
       </ListFilterBar>
       <ErrorNotice message={filterError} />
       {suggestedFilter && !filterError && (

@@ -2,21 +2,24 @@ import { describe, expect, it } from 'vitest';
 import { renderToStaticMarkup } from 'react-dom/server';
 import type { RunKind } from '@mmt/contracts';
 import { RunToolbar } from './RunToolbar';
+import { text, textTemplates } from '../../i18n/catalog';
 
 const noop = () => {};
 
 function renderToolbar(
   kinds: RunKind[],
   search: { searchText?: string; filterRejection?: string | null } = {},
+  screen: { isPhone?: boolean; status?: string; sort?: string } = {},
 ) {
   return renderToStaticMarkup(
     <RunToolbar
       searchText={search.searchText ?? ''}
       filterRejection={search.filterRejection ?? null}
-      status=""
+      status={screen.status ?? ''}
       kinds={kinds}
-      sort="newest"
+      sort={screen.sort ?? 'newest'}
       metricNames={[]}
+      isPhone={screen.isPhone ?? false}
       onSearch={noop}
       onStatusChange={noop}
       onKindsChange={noop}
@@ -60,5 +63,20 @@ describe('Run一覧の絞り込みの帯', () => {
     const html = renderToolbar([]);
     expect(html).toMatch(/<div class="toolbar run-filter-bar" role="search" aria-label="Runの絞り込み">/);
     expect(html).toContain('<option value="newest" selected="">');
+  });
+});
+
+describe('スマートフォンのRun一覧の絞り込みの帯', () => {
+  it('状態・実行種別・並び順を閉じたボタンに畳み、広い画面では畳まない', () => {
+    const folded = renderToolbar([], {}, { isPhone: true });
+    expect(folded).toContain('aria-expanded="false"');
+    expect(folded).toContain(`<span>${text.runListChoices}</span>`);
+    expect(renderToolbar([])).not.toContain('list-filter-fold');
+  });
+
+  it('既定から変えた欄の数をボタンに添える', () => {
+    const html = renderToolbar(['training'], {}, { isPhone: true, status: 'failed', sort: 'oldest' });
+    expect(html).toContain('<span class="list-filter-fold-count" aria-hidden="true">3</span>');
+    expect(html).toContain(textTemplates.changedRunListChoices(3));
   });
 });
