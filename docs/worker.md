@@ -504,7 +504,7 @@ logsとmetricsは少なくとも1回送る方式。APIの保存成功後に応�
 
 ## workerの在籍と応答途絶を確認する
 
-workerはclaimとresumeで`workerInfo`（パッケージ`mado-tracking`のバージョン、ホスト名、対応する機能）をAPIへ送る。APIはtoken IDとworkerIdの組で`workers`へ記録し、Compute画面の「Workers」に接続状態、バージョン、ホスト名、最終応答、担当Job数を出す。一覧は`GET /projects/:p/workers`（viewer）と`GET /workers`（全体管理者）でも読める。
+workerはclaimとresumeで`workerInfo`（パッケージ`mado-tracking`のバージョン、ホスト名、対応する機能）をAPIへ送る。APIはtoken IDとworkerIdの組で`workers`へ記録し、プロジェクトの「使えるコンピュータ」の画面の「Workers」に接続状態、バージョン、ホスト名、最終応答、担当Job数を出す。一覧は`GET /projects/:p/workers`（viewer）と`GET /workers`（全体管理者）でも読める。
 
 - workerは120秒応答がないと「オフライン」になる。idleでも毎秒claimするので、通常はオンラインのまま。
 - claimは毎秒届くため、最終応答の書き込みは15秒ごとにまとめる。表示される最終応答は最大15秒古い。

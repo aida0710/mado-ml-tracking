@@ -1,14 +1,14 @@
 import type { WorkerCapability } from '@mmt/contracts';
 import * as english from './en/workerCoverage';
 import { localized } from './localized';
-// workerがコンピュータのJobと接続確認を受け取るかどうか（lib/workerCoverage）。Compute、Jobs、
+// workerがコンピュータのJobと接続確認を受け取るかどうか（lib/workerCoverage）。使えるコンピュータ、Jobs、
 // Sweep、全体設定 → コンピュータの画面と、Jobの起動のダイアログに出す。
 export const workerCoverageText = localized({
   workerCoverageColumn: 'worker',
   // 全体設定はすべてのProjectのworkerを数えるが、workerが受け取るのは自分のProjectのJobだけ。
   workerCoverageAnyProject: 'worker（いずれかのProject）',
   workerCoverageAnyProjectHint:
-    'JobはそのProjectのworkerだけが受け取ります。Projectごとの状態は、各Projectの［Compute］で確かめてください。',
+    'JobはそのProjectのworkerだけが受け取ります。Projectごとの状態は、各Projectの［使えるコンピュータ］で確かめてください。',
   workerCoverageNone: 'workerなし',
   workerCoverageOffline: 'workerオフライン',
   workerCoverageNotNeeded: '不要（site）',
