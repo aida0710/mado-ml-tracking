@@ -119,15 +119,17 @@
 }
 /* 線の太さを、図の倍率によらず画面の上で同じに保つ。倍率に合わせて細くすると、全体を縮めて
    見たときに線が1pxを切り、特にダークの地に溶けて見えなくなる。--lineage-zoomは図の今の倍率で、
-   LineageCanvasが書く。 */
+   LineageCanvasが書く。数百の項目を全体表示したときのような、さらに小さな倍率では、線も図と
+   いっしょに細くする。矢印（図の座標で15）が線に埋もれないよう、線は図の座標で矢印の半分ほどまでに抑える。 */
 .lineage-canvas {
   --lineage-zoom: 1;
+  --lineage-edge-zoom: max(var(--lineage-zoom), 0.2);
   --lineage-edge-width: 1.5;
   --lineage-path-edge-width: 2.2;
-  --xy-edge-stroke-width: calc(var(--lineage-edge-width) / var(--lineage-zoom));
+  --xy-edge-stroke-width: calc(var(--lineage-edge-width) / var(--lineage-edge-zoom));
 }
 .lineage-canvas .react-flow__edge.lineage-flow-edge--path .react-flow__edge-path {
-  stroke-width: calc(var(--lineage-path-edge-width) / var(--lineage-zoom));
+  stroke-width: calc(var(--lineage-path-edge-width) / var(--lineage-edge-zoom));
 }
 /* 項目の種類の色。カードの左の線（デザインシステムの--lineage-kind-color）とミニマップで同じ色を使う。
    Runは強調色、データセットとモデルはデザインシステムの来歴の色、コードは灰色。 */

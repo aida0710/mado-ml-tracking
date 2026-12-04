@@ -5,6 +5,9 @@ import { GRAPH_NODE_HEIGHT, GRAPH_NODE_WIDTH } from './lineageLayout';
 
 // 矢印の大きさはmado S3 Data Catalogに合わせ、関係の種類はmado ML Trackingのものを残す。
 const LINEAGE_ARROW_SIZE = 15;
+// 矢印の大きさを図の座標で決める。線の太さ（倍率に合わせて変える。styles/lineage.css）に比例させると、
+// 図を縮めたときに矢印だけが大きくなり、項目を覆う。
+const LINEAGE_ARROW_UNITS = 'userSpaceOnUse';
 
 export function toLineageFlowElements({ graph }: { graph: LineageGraph }): LineageFlowElements {
   const nodeIds = new Set(graph.nodes.map((node) => node.id));
@@ -35,6 +38,7 @@ export function toLineageFlowElements({ graph }: { graph: LineageGraph }): Linea
                 type: MarkerType.ArrowClosed,
                 width: LINEAGE_ARROW_SIZE,
                 height: LINEAGE_ARROW_SIZE,
+                markerUnits: LINEAGE_ARROW_UNITS,
               },
             },
           ]
