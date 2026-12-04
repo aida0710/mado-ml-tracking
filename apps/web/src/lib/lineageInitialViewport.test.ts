@@ -53,4 +53,17 @@ describe('Lineageを開いた直後の表示', () => {
     expect(viewport.x).toBe(24);
     expect(viewport.y).toBe(24);
   });
+
+  it('左の拡大・縮小のボタンの幅を空けて、その右に図を置く', () => {
+    const leftInset = 55;
+    const small = initialLineageViewport({ canvas, content: { width: 300, height: 100 }, startPoint: null, leftInset });
+    expect(small.x).toBeCloseTo(leftInset + (canvas.width - leftInset - 300 * small.zoom) / 2);
+    const large = initialLineageViewport({
+      canvas,
+      content: { width: 1200, height: 100 },
+      startPoint: null,
+      leftInset,
+    });
+    expect(large.x).toBe(leftInset + 24);
+  });
 });

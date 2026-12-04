@@ -7,17 +7,19 @@ import {
   type RunComparisonNamespace,
   type RunComparisonValue,
 } from '@mmt/contracts';
+import { displayDatasetVersionName, NO_RUN_NAMES, type RunNames } from './datasetVersionLabel';
 import { formatValue } from './format';
 import { formatMetricNumber } from './metricNumberFormat';
 import { isReservedRunTagKey } from './reservedRunTags';
 import { isSystemMetricKey } from './systemMetricKeys';
 import { formatList } from '../i18n/textJoining';
 
-// APIのCSVと同じラベル。画面とダウンロードしたファイルで、バージョンの呼び方をそろえる。
+// APIのCSVと同じ`名前@バージョン`の形。画面とダウンロードしたファイルで、バージョンの呼び方をそろえる。
+// `run-<Run id>`と名付けたデータセットのバージョンだけは、画面ではRunの名前で呼ぶ（CSVは保存した名前）。
 export const modelVersionLabel = (version: ComparedModelVersion) =>
   `${version.modelName}@${version.version}`;
-export const datasetVersionLabel = (version: ComparedDatasetVersion) =>
-  `${version.namespace ? `${version.namespace}/` : ''}${version.name}@${version.version}`;
+export const comparedDatasetVersionLabel = (version: ComparedDatasetVersion, runNames: RunNames = NO_RUN_NAMES) =>
+  `${version.namespace ? `${version.namespace}/` : ''}${version.name}@${displayDatasetVersionName(version.version, runNames)}`;
 
 /**
  * 表の行のまとまり。システムメトリクス（`system.*`）は学習の結果でなくマシンの様子、内部のタグ
@@ -76,14 +78,23 @@ export function chooseBaselineRunId(runIds: string[], parameter: string | null):
 }
 
 // キーが無いことはどの値とも異なるので、nullも値と同じように比較に加える。
-export const valuesDiffer = (values: RunComparisonValue[]) =>
+export const valuesDiffer = (values: readonly (RunComparisonValue | readonly string[])[]) =>
   new Set(values.map((value) => JSON.stringify(value))).size > 1;
 
-function referenceRow(
-  group: 'modelVersion' | 'datasetVersions',
-  values: (string | null)[],
-): ComparisonTableRow {
-  return { id: group, group, key: '', values, differs: valuesDiffer(values) };
+/**
+ * 参照の行。差は表示の名前でなくidで比べる。表示の名前（Runの名前で呼ぶバージョンなど）は、
+ * 別のものでも同じになりうるため。
+ */
+function referenceRow({
+  group,
+  values,
+  referencedIds,
+}: {
+  group: 'modelVersion' | 'datasetVersions';
+  values: (string | null)[];
+  referencedIds: (readonly string[] | string | null)[];
+}): ComparisonTableRow {
+  return { id: group, group, key: '', values, differs: valuesDiffer(referencedIds) };
 }
 
 /**
@@ -107,8 +118,12 @@ function rowGroupOf(namespace: RunComparisonNamespace, key: string): ComparisonR
 /**
  * 比較表の行。各Runが使ったModelVersionと評価用のDatasetVersion、続いてパラメータ、メトリクス、
  * システムメトリクス、タグ、内部のタグ。まとまりの中はAPIが並べた順（名前の順）を保つ。
+ * `runNames`は、`run-<Run id>`と名付けたデータセットのバージョンを呼ぶRunの名前。
  */
-export function buildComparisonTableRows(comparison: RunComparison): ComparisonTableRow[] {
+export function buildComparisonTableRows(
+  comparison: RunComparison,
+  runNames: RunNames = NO_RUN_NAMES,
+): ComparisonTableRow[] {
   const modelVersions = new Map(comparison.modelVersions.map((version) => [version.id, version]));
   const datasetVersions = new Map(
     comparison.datasetVersions.map((version) => [version.id, version]),
@@ -123,14 +138,22 @@ export function buildComparisonTableRows(comparison: RunComparison): ComparisonT
       ? formatList(
           run.inputDatasetVersionIds.map((id) => {
             const version = datasetVersions.get(id);
-            return version ? datasetVersionLabel(version) : id;
+            return version ? comparedDatasetVersionLabel(version, runNames) : id;
           }),
         )
       : null,
   );
   const rows: ComparisonTableRow[] = [
-    referenceRow('modelVersion', modelVersionCells),
-    referenceRow('datasetVersions', datasetVersionCells),
+    referenceRow({
+      group: 'modelVersion',
+      values: modelVersionCells,
+      referencedIds: comparison.runs.map((run) => run.modelVersionId),
+    }),
+    referenceRow({
+      group: 'datasetVersions',
+      values: datasetVersionCells,
+      referencedIds: comparison.runs.map((run) => run.inputDatasetVersionIds),
+    }),
     ...comparison.rows.map((row) => ({
       id: `${row.namespace}.${row.key}`,
       group: rowGroupOf(row.namespace, row.key),

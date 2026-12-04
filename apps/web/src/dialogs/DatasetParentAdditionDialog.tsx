@@ -3,9 +3,8 @@ import { datasetVersionParentsApi } from '../api/datasetVersionParents';
 import { FormDialog } from '../components/FormDialog';
 import { QueryDialog } from '../components/QueryDialog';
 import { useProjectDatasetVersions } from '../hooks/useProjectDatasetVersions';
-import { useDatasetVersionRunNames } from '../hooks/useDatasetVersionRunNames';
+import { useQualifiedDatasetVersionLabel } from '../hooks/useQualifiedDatasetVersionLabel';
 import { getFieldValue, getSelectedValues, parseJsonObject } from '../lib/formValues';
-import { qualifiedDatasetVersionLabel } from '../lib/datasetVersionLabel';
 import { useLocale } from '../i18n/useLocale';
 import { datasetParentsText } from '../i18n/datasetParents';
 import { text } from '../i18n/catalog';
@@ -21,10 +20,7 @@ export function DatasetParentAdditionDialog({
 }) {
   useLocale();
   const versions = useProjectDatasetVersions(version.projectId);
-  const runNames = useDatasetVersionRunNames(
-    version.projectId,
-    (versions.value ?? []).map((choice) => choice.version),
-  );
+  const choiceLabel = useQualifiedDatasetVersionLabel(version.projectId, versions.value);
   return (
     <QueryDialog title={datasetParentsText.addParents} query={versions} onClose={onClose}>
       {(choices) => (
@@ -47,7 +43,7 @@ export function DatasetParentAdditionDialog({
                 )
                 .map((choice) => ({
                   value: choice.id,
-                  label: qualifiedDatasetVersionLabel(choice, runNames),
+                  label: choiceLabel(choice),
                 })),
             },
             { name: 'reason', label: datasetParentsText.reason, type: 'textarea', required: true },

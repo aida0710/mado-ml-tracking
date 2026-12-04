@@ -52,6 +52,10 @@ export const datasetsText = {
   datasetUnarchive: 'Unarchive',
   datasetArchived: 'Archived',
   datasetIncludeArchived: 'Include archived datasets',
+  datasetsEmpty: 'No datasets yet.',
+  datasetsEmptyCanRegister:
+    'No datasets yet. Use Register dataset to name one, then Create version to upload the files in a folder or register the URI of data in S3 or elsewhere.',
+  datasetsOnlyArchived: 'All datasets are archived. Select “Include archived datasets” to list them.',
   datasetNoDescription: 'No description.',
   datasetArchivedNotice:
     'This dataset is archived. It cannot be selected as an input for new runs, tasks, automation rules, or hooks. Existing versions and runs remain usable.',

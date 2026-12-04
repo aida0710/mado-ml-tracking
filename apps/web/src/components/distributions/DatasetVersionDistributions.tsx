@@ -18,6 +18,7 @@ import {
   isSummable,
   planDatasetComparison,
 } from '../../lib/datasetDistributionRequests';
+import { displayDatasetVersionName, type RunNames } from '../../lib/datasetVersionLabel';
 import type { DistributionValueMode } from '../../lib/distributionBars';
 import { formatErrorMessage } from '../../lib/errorMessage';
 import { distributionsText, distributionsTextTemplates } from '../../i18n/distributions';
@@ -30,11 +31,14 @@ import { useLocale } from '../../i18n/useLocale';
 export function DatasetVersionDistributions({
   version,
   versions,
+  runNames,
   canEdit,
 }: {
   version: DatasetVersion;
   /** 同じデータセットのバージョン（比べる候補とバージョンの名前）。 */
   versions: readonly DatasetVersion[];
+  /** `run-<Run id>`と名付けたバージョンを呼ぶRunの名前。 */
+  runNames: RunNames;
   canEdit: boolean;
 }) {
   useLocale();
@@ -51,6 +55,7 @@ export function DatasetVersionDistributions({
             <DatasetDistributionCharts
               version={version}
               versions={versions}
+              runNames={runNames}
               distributions={distributions}
               canEdit={canEdit}
               onDeleted={list.reload}
@@ -69,12 +74,14 @@ export function DatasetVersionDistributions({
 function DatasetDistributionCharts({
   version,
   versions,
+  runNames,
   distributions,
   canEdit,
   onDeleted,
 }: {
   version: DatasetVersion;
   versions: readonly DatasetVersion[];
+  runNames: RunNames;
   distributions: readonly Distribution[];
   canEdit: boolean;
   onDeleted: () => void;
@@ -89,13 +96,16 @@ function DatasetDistributionCharts({
     plans: planDatasetComparison({ distributions, versionId: version.id, compareVersionIds, isSummed }),
     live: false,
   });
-  const versionLabels = Object.fromEntries(versions.map((item) => [item.id, item.version]));
+  const versionLabels = Object.fromEntries(
+    versions.map((item) => [item.id, displayDatasetVersionName(item.version, runNames)]),
+  );
   const isComparing = compareVersionIds.length > 0;
   return (
     <>
       <div className="dataset-distributions-controls">
         <DatasetVersionComparePicker
           candidates={versions.filter((item) => item.id !== version.id)}
+          runNames={runNames}
           selectedIds={compareVersionIds}
           onChange={setCompareVersionIds}
         />
@@ -148,7 +158,7 @@ function DatasetDistributionCharts({
               />
             ) : (
               <DistributionChart
-                sources={[{ id: version.id, label: version.version, combined: false, content: distribution }]}
+                sources={[{ id: version.id, label: displayDatasetVersionName(version.version, runNames), combined: false, content: distribution }]}
                 unit={distribution.unit}
                 sort={DISTRIBUTION_CARD_SETTINGS.sort}
                 maxCategories={DISTRIBUTION_CARD_SETTINGS.maxCategories}

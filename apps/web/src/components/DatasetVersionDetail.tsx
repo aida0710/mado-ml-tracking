@@ -103,6 +103,7 @@ export function DatasetVersionDetail({
         key={`distributions-${version.id}`}
         version={version}
         versions={versions}
+        runNames={runNames}
         canEdit={canEdit}
       />
       <h3>{text.datasetFiles}</h3>

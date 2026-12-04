@@ -113,6 +113,42 @@ describe('比較表の行', () => {
   });
 });
 
+describe('推論の出力を評価データセットにした比較', () => {
+  const inferenceRunIds = ['873a0928-6e2d-4288-9ee6-d8fcecc1e58e', 'a422fc09-73e1-4849-954a-18d7cf4fa1c0'];
+  const outputs: RunComparison = {
+    ...comparison,
+    runs: [
+      run('a', { modelVersionId: 'mv1', inputDatasetVersionIds: ['out1'] }),
+      run('b', { modelVersionId: 'mv1', inputDatasetVersionIds: ['out2'] }),
+    ],
+    datasetVersions: inferenceRunIds.map((runId, index) => ({
+      id: `out${index + 1}`,
+      datasetId: 'outputs',
+      namespace: 'voice',
+      name: '推論出力の音声',
+      version: `run-${runId}`,
+      digest: 'x',
+    })),
+    rows: [],
+  };
+
+  it('run-<Run id>のバージョンは、それを作ったRunの名前で呼ぶ', () => {
+    const runNames = new Map([
+      [inferenceRunIds[0]!, '登録時に推論: 1'],
+      [inferenceRunIds[1]!, '登録時に推論: 2'],
+    ]);
+    const [, datasetRow] = buildComparisonTableRows(outputs, runNames);
+    expect(datasetRow!.values).toEqual(['voice/推論出力の音声@Run「登録時に推論: 1」', 'voice/推論出力の音声@Run「登録時に推論: 2」']);
+  });
+
+  it('Runの名前が同じでも、別のバージョンなら差のある行として残す', () => {
+    const sameName = new Map(inferenceRunIds.map((runId) => [runId, '登録時に推論']));
+    const [, datasetRow] = buildComparisonTableRows(outputs, sameName);
+    expect(datasetRow!.values[0]).toBe(datasetRow!.values[1]);
+    expect(datasetRow!.differs).toBe(true);
+  });
+});
+
 describe('システムメトリクスと内部のタグのまとまり', () => {
   const withMachineRows: RunComparison = {
     ...comparison,

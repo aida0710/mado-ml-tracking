@@ -1,7 +1,9 @@
 import { Link } from 'react-router-dom';
 import type { AutomatedRunSummary, DatasetVersion, ModelVersionDetail, Run } from '@mmt/contracts';
 import { LineageGraph } from './LineageGraph';
-import { qualifiedDatasetVersionLabel } from '../lib/datasetVersionLabel';
+import { useDatasetVersionRunNames } from '../hooks/useDatasetVersionRunNames';
+import { storedQualifiedDatasetVersionName } from '../lib/datasetVersionLabel';
+import { datasetVersionNodeLabels, withRunNamedVersionLabels } from '../lib/lineageRunNamedVersions';
 import { buildModelVersionLineage, LINEAGE_RESULT_RUN_LIMIT } from '../lib/modelVersionLineage';
 import { lineageFocusPath } from '../lib/lineageFocus';
 import { useLocale } from '../i18n/useLocale';
@@ -24,18 +26,22 @@ export function ModelVersionLineage({
 }) {
   useLocale();
   const { model, version } = detail;
-  const lineage = buildModelVersionLineage({
+  const storedLineage = buildModelVersionLineage({
     model,
     version,
     sourceRun: sourceRun ?? null,
     datasetLabels: new Map(
-      trainingDatasets.map((dataset) => [dataset.id, qualifiedDatasetVersionLabel(dataset)]),
+      trainingDatasets.map((dataset) => [dataset.id, storedQualifiedDatasetVersionName(dataset)]),
     ),
     datasetParents: new Map(
       trainingDatasets.map((dataset) => [dataset.id, dataset.parentDatasetVersionIds]),
     ),
     resultRuns,
   });
+  // 学習に使った推論の出力（`run-<Run id>`のバージョン）を作ったRunは帯に無いので、帯に出る
+  // バージョンの分だけ名前を読む。
+  const runNames = useDatasetVersionRunNames(projectId, datasetVersionNodeLabels(storedLineage));
+  const lineage = withRunNamedVersionLabels(storedLineage, runNames);
   return (
     <section className="model-version-section" aria-label={text.modelVersionLineage}>
       <div className="section-heading">

@@ -7,16 +7,15 @@ import { useProject } from '../hooks/useProject';
 import { useRegistry } from '../hooks/useRegistry';
 import { useDatasetVersionRunNames } from '../hooks/useDatasetVersionRunNames';
 import { PageHeader } from '../components/PageHeader';
-import { ResponsiveTable } from '../components/ResponsiveTable';
 import { RegistryLayout } from '../components/RegistryLayout';
 import { Empty, ErrorNotice, Resource } from '../components/Feedback';
 import { FormDialog } from '../components/FormDialog';
 import { ConfirmDialog } from '../components/ConfirmDialog';
 import { DatasetVersionDialog, type DatasetVersionSource } from '../dialogs/DatasetVersionDialog';
 import { DatasetActionsMenu } from '../components/DatasetActionsMenu';
+import { DatasetList } from '../components/DatasetList';
 import { DatasetVersionCreateMenu } from '../components/DatasetVersionCreateMenu';
 import { DatasetVersionDetail } from '../components/DatasetVersionDetail';
-import { DatasetVersionName } from '../components/DatasetVersionName';
 import { DatasetVersionTable } from '../components/DatasetVersionTable';
 import { displayDatasetVersionName } from '../lib/datasetVersionLabel';
 import { getFieldValue } from '../lib/formValues';
@@ -73,48 +72,15 @@ export function DatasetsPage() {
             selectedKey={registry.selected?.id}
             isListEmpty={items.length === 0}
             list={
-              <>
-                <label className="checkbox-field dataset-archived-filter">
-                  <input
-                    type="checkbox"
-                    checked={includeArchived}
-                    onChange={(event) => setIncludeArchived(event.target.checked)}
-                  />
-                  {text.datasetIncludeArchived}
-                </label>
-                <ResponsiveTable
-                  // リンクから開いたアーカイブ済みのデータセットは、表示している間は一覧に残す。
-                  rows={items.filter(
-                    (item) => includeArchived || !item.archivedAt || item.id === registry.selected?.id,
-                  )}
-                  rowKey={(item) => item.id}
-                  selectedKey={registry.selected?.id}
-                  columns={[
-                    {
-                      key: 'name',
-                      header: text.name,
-                      priority: 'primary',
-                      render: (item) => (
-                        <span className="dataset-name-cell">
-                          <button className="link-button" onClick={() => registry.selectItem(item.id)}>
-                            {item.name}
-                          </button>
-                          {item.archivedAt && <span className="status-badge status-accent">{text.datasetArchived}</span>}
-                        </span>
-                      ),
-                    },
-                    { key: 'namespace', header: text.namespace, priority: 'secondary', render: (item) => item.namespace },
-                    {
-                      key: 'version',
-                      header: text.latestVersion,
-                      priority: 'primary',
-                      render: (item) =>
-                        item.latestVersion ? <DatasetVersionName name={item.latestVersion} runNames={runNames} /> : '—',
-                      className: 'break-word',
-                    },
-                  ]}
-                />
-              </>
+              <DatasetList
+                datasets={items}
+                selectedId={registry.selected?.id}
+                includeArchived={includeArchived}
+                canEdit={canEdit}
+                runNames={runNames}
+                onIncludeArchivedChange={setIncludeArchived}
+                onSelect={registry.selectItem}
+              />
             }
           >
             <ErrorNotice
