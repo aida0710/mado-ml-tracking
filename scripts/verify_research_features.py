@@ -637,6 +637,7 @@ def chart_panel(
 ) -> dict[str, Any]:
     panel: dict[str, Any] = {
         "id": panel_id,
+        "kind": "line",
         "title": title,
         "metricKeys": [metric_key],
         "xAxis": {"kind": "step"},
@@ -905,6 +906,7 @@ def set_up(session: httpx.Client) -> Research:
             "maxConcurrentJobs": 2,
             "enabled": True,
             "executor": "local",
+            "runtimeKinds": ["python"],
         },
     )
     experiment = api_request(

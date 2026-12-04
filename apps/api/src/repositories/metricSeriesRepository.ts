@@ -10,7 +10,7 @@ import type {
 
 // グラフのリクエストは対話的なので、これより遅い集計はリクエストが大きすぎて応じられないとみなす。
 const SERIES_QUERY_TIMEOUT_MS = 10000;
-// メトリクスにはNaNと無限大も保存する。PostgreSQLはNaNをNaN自身と等しいとみなすので、NOT INで判定できる。
+// 過去にMLflowで記録したメトリクスにはNaNと無限大がある。PostgreSQLはNaNをNaN自身と等しいとみなすので、NOT INで判定できる。
 const finiteValue = (column: string) =>
   `${column} NOT IN ('NaN'::float8,'Infinity'::float8,'-Infinity'::float8)`;
 

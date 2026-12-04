@@ -75,8 +75,10 @@ ALTER INDEX mlflow_runs_lifecycle RENAME TO runs_lifecycle;
 -- MLflowのmultipartのセッション。終わっていて大きさの無いもの（中止・期限切れ）はArtifactを
 -- 作っていないので、partの記録ごと消す。保存先に残ったアップロードはsweeperが中止する。
 DELETE FROM artifact_upload_parts WHERE upload_id IN (
-  SELECT id FROM artifact_uploads WHERE owner_kind IS NOT NULL AND expected_size IS NULL);
-DELETE FROM artifact_uploads WHERE owner_kind IS NOT NULL AND expected_size IS NULL;
+  SELECT id FROM artifact_uploads
+  WHERE owner_kind IS NOT NULL AND (expected_size IS NULL OR part_size IS NULL));
+DELETE FROM artifact_uploads
+WHERE owner_kind IS NOT NULL AND (expected_size IS NULL OR part_size IS NULL);
 -- artifact_uploads_mlflow_sessionとartifact_uploads_sizes_knownの検査は、列と一緒に消える。
 ALTER TABLE artifact_uploads
   DROP COLUMN part_token_hash,
