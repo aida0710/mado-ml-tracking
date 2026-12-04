@@ -11,6 +11,8 @@ export const runsText = {
   hideCharts: 'Hide charts',
   chartAreaExpand: 'Show all charts',
   chartAreaCollapse: 'Shrink the chart area',
+  jumpToRunList: 'Jump to Runs',
+  runList: 'Run list',
   runFilters: 'Filter Runs',
   runListChoices: 'Status, run kind, and sort',
   exportRunsCsvShort: 'Export CSV',

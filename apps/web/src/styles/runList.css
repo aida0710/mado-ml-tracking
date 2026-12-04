@@ -76,3 +76,8 @@
     display: contents;
   }
 }
+/* ［Runの一覧へ］（RunListJumpButton）で移った先の一覧は、フォーカスの枠を出さない。押したのはボタンで、
+   一覧そのものは操作の対象ではない。 */
+.run-list-results:focus {
+  outline: none;
+}

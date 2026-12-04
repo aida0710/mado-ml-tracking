@@ -15,6 +15,9 @@ export const runsText = localized({
   hideCharts: '図を隠す',
   chartAreaExpand: 'すべての図を表示',
   chartAreaCollapse: '図の領域を縮める',
+  // スマートフォンで図を開いているとき、図を越えてRunの一覧へ移るボタンと、移り先の一覧の名前。
+  jumpToRunList: 'Runの一覧へ',
+  runList: 'Runの一覧',
   runFilters: 'Runの絞り込み',
   // スマートフォンで、状態・実行種別・並び順の選択欄を畳んだボタン。
   runListChoices: '状態・実行種別・並び順',
