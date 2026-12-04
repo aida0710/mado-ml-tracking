@@ -35,7 +35,6 @@ export function WorkflowGateEditor({
       <ChoiceField
         label={labels.workflowOperator}
         value={gate.operator}
-        placeholder={labels.workflowChoose}
         options={OPERATORS.map((operator) => ({
           value: operator,
           label: QUALITY_GATE_OPERATOR_SYMBOLS[operator],

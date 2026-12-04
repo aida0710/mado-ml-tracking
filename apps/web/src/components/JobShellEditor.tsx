@@ -1,4 +1,5 @@
 import { useId } from 'react';
+import { RequiredMark } from './RequiredMark';
 import { useLocale } from '../i18n/useLocale';
 import { text } from '../i18n/catalog';
 
@@ -21,12 +22,7 @@ export function JobShellEditor({
     <div className="field">
       <label htmlFor={id}>
         {text.jobShell}
-        {required && (
-          <span className="required" aria-hidden="true">
-            {' '}
-            *
-          </span>
-        )}
+        {required && <RequiredMark />}
       </label>
       <textarea
         id={id}

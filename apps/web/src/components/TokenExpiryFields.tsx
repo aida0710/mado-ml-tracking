@@ -8,6 +8,7 @@ import {
 } from '@mado/design-system/token-expiry';
 import { formatLocalDateTimeInput } from '@mado/design-system/datetime-input';
 import { ChoiceField } from './ChoiceField';
+import { RequiredMark } from './RequiredMark';
 import { useLocale } from '../i18n/useLocale';
 import { text } from '../i18n/catalog';
 import { serviceAccountsTextTemplates } from '../i18n/serviceAccounts';
@@ -39,7 +40,7 @@ export function TokenExpiryFields({ value, onChange }: {
       />
       {value.option === 'calendar' && (
         <div className="field token-expiry-calendar">
-          <label htmlFor={dateTimeId}>{text.tokenExpiryDateTime}</label>
+          <label htmlFor={dateTimeId}>{text.tokenExpiryDateTime}<RequiredMark /></label>
           <input
             id={dateTimeId}
             type="datetime-local"
@@ -57,7 +58,7 @@ export function TokenExpiryFields({ value, onChange }: {
       {value.option === 'custom' && (
         <div className="token-expiry-duration">
           <div className="field">
-            <label htmlFor={durationId}>{text.tokenExpiryDuration}</label>
+            <label htmlFor={durationId}>{text.tokenExpiryDuration}<RequiredMark /></label>
             <input
               id={durationId}
               type="number"

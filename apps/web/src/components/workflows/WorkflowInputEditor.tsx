@@ -33,7 +33,6 @@ export function WorkflowInputEditor({
         <ChoiceField
           label={labels.workflowSource}
           value={source.kind}
-          placeholder={labels.workflowChoose}
           options={[
             { value: 'dataset', label: labels.workflowFixedDataset },
             { value: 'step', label: labels.workflowStepDataset },
@@ -51,7 +50,6 @@ export function WorkflowInputEditor({
           <ChoiceField
             label={labels.workflowDatasetVersion}
             value={source.datasetVersionId}
-            placeholder={labels.workflowChoose}
             options={datasets}
             onChange={(datasetVersionId) => update({ source: { ...source, datasetVersionId } })}
           />
@@ -61,7 +59,6 @@ export function WorkflowInputEditor({
               <ChoiceField
                 label={labels.workflowSourceStep}
                 value={source.stepKey}
-                placeholder={labels.workflowChoose}
                 options={earlierSteps}
                 onChange={(stepKey) => update({ source: { ...source, stepKey } })}
               />
@@ -81,7 +78,6 @@ export function WorkflowInputEditor({
         <ChoiceField
           label={labels.workflowRole}
           value={binding.role}
-          placeholder={labels.workflowChoose}
           options={DATASET_USAGE_ROLES.map((role) => ({
             value: role,
             label: datasetRoleLabel(role),

@@ -89,7 +89,6 @@ export function WorkflowStepEditor({
           label={labels.workflowTask}
           value={step.taskId}
           required
-          placeholder={labels.workflowChoose}
           options={tasks.map((task) => ({
             value: task.id,
             label: joinLabels([
@@ -111,7 +110,6 @@ export function WorkflowStepEditor({
           <ChoiceField
             label={labels.workflowModelSource}
             value={step.modelFromStepKey ?? ''}
-            placeholder={labels.workflowChoose}
             options={[{ value: '', label: labels.workflowTaskModel }, ...earlierSteps]}
             onChange={(modelFromStepKey) => update({ modelFromStepKey: modelFromStepKey || null })}
           />

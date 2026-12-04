@@ -74,7 +74,6 @@ export const workflowsText = {
   workflowValidationRole: 'Validation',
   workflowTestRole: 'Test',
   workflowPending: 'Waiting for preceding step',
-  workflowChoose: 'Choose…',
   workflowDraftTaskMissing: 'Choose a task.',
   workflowDraftNameOrKeyMissing: 'Enter a step name and key.',
   workflowDraftModelSourceNotEarlier: 'Choose an earlier step as the source of the input model.',
