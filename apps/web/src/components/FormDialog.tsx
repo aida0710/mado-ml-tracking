@@ -2,6 +2,7 @@ import { useState, type ReactNode } from 'react';
 import { Dialog } from './Dialog';
 import { FormFields } from './FormFields';
 import { createInitialValues } from '../lib/formValues';
+import { selectSoleCandidates } from '../lib/requiredSelect';
 import type { FormField } from '../types/form';
 import { ErrorNotice } from './Feedback';
 import { useMutation } from '../hooks/useMutation';
@@ -35,7 +36,9 @@ export function FormDialog<T>({
   notice?: (values: FormValues) => ReactNode;
 }) {
   useLocale();
-  const [values, setValues] = useState(() => createInitialValues(fields));
+  const [values, setValues] = useState(() =>
+    selectSoleCandidates(fields, createInitialValues(fields)),
+  );
   const mutation = useMutation();
   return (
     <Dialog title={title} onClose={onClose} dismissible={!mutation.pending}>
@@ -51,7 +54,11 @@ export function FormDialog<T>({
       >
         {description && <p className="notice">{description}</p>}
         <fieldset disabled={mutation.pending}>
-          <FormFields fields={fields} values={values} onChange={setValues} />
+          <FormFields
+            fields={fields}
+            values={values}
+            onChange={(next) => setValues(selectSoleCandidates(fields, next))}
+          />
         </fieldset>
         {notice?.(values)}
         <ErrorNotice message={mutation.error} />

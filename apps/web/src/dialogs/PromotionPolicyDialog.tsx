@@ -15,7 +15,8 @@ import { DetailsList } from '../components/JsonDetails';
 import { LabeledField } from '../components/LabeledField';
 import { PromotionCriteriaFields } from '../components/PromotionCriteriaFields';
 import { SuggestionInput } from '../components/SuggestionInput';
-import { buildCatalogOptions, withEmptyOption } from '../lib/catalogOptions';
+import { buildCatalogOptions } from '../lib/catalogOptions';
+import { withSelectPrompt } from '../lib/requiredSelect';
 import { describeMetricKeySource, suggestMetricKeys } from '../lib/metricKeyChoices';
 import {
   PROMOTION_MISSING_BASELINE_CHOICES,
@@ -132,7 +133,7 @@ export function PromotionPolicyDialog({
                 required
                 onChange={(event) => form.changeDraft({ modelId: event.target.value })}
               >
-                {withEmptyOption(
+                {withSelectPrompt(
                   models.map((item) => ({
                     value: item.id,
                     label: `${item.name} · ${item.family}`,
@@ -184,7 +185,7 @@ export function PromotionPolicyDialog({
                 required
                 onChange={(event) => form.changeDraft({ evaluationRuleId: event.target.value })}
               >
-                {withEmptyOption(
+                {withSelectPrompt(
                   eligibleRules.map((rule) => ({
                     value: rule.id,
                     label: promotionTextTemplates.ruleOption(

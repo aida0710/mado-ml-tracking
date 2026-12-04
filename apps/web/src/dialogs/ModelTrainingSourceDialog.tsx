@@ -12,6 +12,7 @@ import { ErrorNotice } from '../components/Feedback';
 import { useExecutionCatalog } from '../hooks/useExecutionCatalog';
 import { useModelTrainingSourceForm } from '../hooks/useModelTrainingSourceForm';
 import { buildCatalogOptions, withEmptyOption } from '../lib/catalogOptions';
+import { withSelectPrompt } from '../lib/requiredSelect';
 import { getFieldValue } from '../lib/formValues';
 import { useLocale } from '../i18n/useLocale';
 import { text } from '../i18n/catalog';
@@ -75,7 +76,7 @@ function TrainingSourceForm({
           label: text.experiments,
           type: 'select',
           required: true,
-          options: withEmptyOption(options.experiments),
+          options: withSelectPrompt(options.experiments),
         },
         {
           name: 'kind',
@@ -117,7 +118,7 @@ function TrainingSourceForm({
           label: trainingText.trainingSourceRun,
           type: 'select',
           required: true,
-          options: withEmptyOption(candidates.map((run) => ({ value: run.id, label: run.name }))),
+          options: withSelectPrompt(candidates.map((run) => ({ value: run.id, label: run.name }))),
         },
       ];
   fields.push({ name: 'note', label: trainingText.trainingSourceEvidence, type: 'textarea' });
