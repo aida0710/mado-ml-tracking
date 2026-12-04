@@ -238,3 +238,18 @@
   color: var(--muted);
   font-size: var(--font-size-sm);
 }
+/* スマートフォンでは帯が折り返す。各項目を行の残りの幅いっぱいに広げ、選択欄も項目の幅まで広げて、
+   行の途中で項目の地が途切れたり、2つ並んだ選択欄の文字が切れたりしないようにする（入りきらない
+   項目は次の行へ送る）。 */
+@media (width < 640px) {
+  .toolbar > .toolbar-item {
+    flex: 1 1 auto;
+    min-width: 0;
+  }
+  /* 選択欄の幅を選択肢の長さから始めると、項目の名前と別の行へ折り返すので、0から広げる。 */
+  .toolbar > .toolbar-item > select {
+    flex: 1 1 0;
+    min-width: 0;
+    max-width: none;
+  }
+}
