@@ -196,6 +196,7 @@ export const text = {
   oldest: "Oldest first",
   byName: "Name",
   columns: "Visible columns",
+  columnHeldByFilter: "Shown while the filter uses it",
   runName: "Run name",
   duration: "Duration",
   user: "Created by",

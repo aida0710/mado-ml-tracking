@@ -31,18 +31,20 @@ import { RunDialog } from '../dialogs/RunDialog';
 import { ExperimentDialog } from '../dialogs/ExperimentDialog';
 import { getFieldValue } from '../lib/formValues';
 import { downloadBlob } from '../lib/fileDownload';
-import { runSortOrderBy, toRunSearchConditions } from '../lib/runFilter';
+import { listRunFilterFieldPaths, runSortOrderBy, toRunSearchConditions } from '../lib/runFilter';
 import { recordedRunCount, withCreatedExperiment } from '../lib/experimentList';
 import { runListEmptyMessage } from '../lib/runListEmptyMessage';
 import { getRunChartKeys } from '../lib/runChartKeys';
 import {
   defaultRunColumns,
+  filterColumnKeys,
   metricColumn,
   parameterColumn,
   RUN_BASE_COLUMNS,
   RUN_DESCRIPTION_COLUMN,
   tagColumn,
   toggleColumn,
+  withFilterColumns,
 } from '../lib/runColumns';
 import {
   CHARTS_OPEN,
@@ -136,6 +138,15 @@ export function ExperimentsPage() {
     defaultColumns: defaultRunColumns(metricNames, parameterNames),
   });
   const { columns } = savedView;
+  // 絞り込みに使ったメトリクスなどは、選んだ列に無くても、その絞り込みのあいだ表に出す。
+  const filterConditions = toRunSearchConditions(searchText);
+  const filterColumns =
+    'filter' in filterConditions
+      ? filterColumnKeys(listRunFilterFieldPaths(filterConditions.filter))
+      : [];
+  const shownColumns = withFilterColumns(columns, filterColumns);
+  const isColumnHeldByFilter = (name: string) =>
+    filterColumns.includes(name) && !columns.some((column) => column.key === name);
   // 保存ビューの列は、このページのどのRunにも無くても選べるようにしておく。
   const columnNames = [
     ...new Set([
@@ -147,7 +158,7 @@ export function ExperimentsPage() {
       ...columns.map((column) => column.key),
     ]),
   ];
-  const isColumnVisible = (name: string) => columns.some((column) => column.key === name);
+  const isColumnVisible = (name: string) => shownColumns.some((column) => column.key === name);
   // 条件を変えたら最初のページからやり直す。cursorは1つの検索のものだから。
   function updateParams(updates: Record<string, string>) {
     setParams((previous) => {
@@ -243,6 +254,7 @@ export function ExperimentsPage() {
               <RunListViewActions
                 columnNames={columnNames}
                 isColumnVisible={isColumnVisible}
+                isColumnHeldByFilter={isColumnHeldByFilter}
                 onColumnToggle={(name) => savedView.setColumns(toggleColumn(columns, name))}
                 isExportingCsv={csvExport.pending}
                 onExportCsv={() => void exportSearchCsv()}
@@ -299,7 +311,7 @@ export function ExperimentsPage() {
               <RunTable
                 projectId={project.id}
                 runs={page.items}
-                columns={columns}
+                columns={shownColumns}
                 onColumnsChange={savedView.setColumns}
                 selectedIds={selectedIds}
                 onSelectedIdsChange={setSelectedIds}

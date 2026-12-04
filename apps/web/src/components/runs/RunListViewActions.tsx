@@ -12,6 +12,7 @@ import { text } from '../../i18n/catalog';
 export function RunListViewActions({
   columnNames,
   isColumnVisible,
+  isColumnHeldByFilter,
   onColumnToggle,
   isExportingCsv,
   onExportCsv,
@@ -20,6 +21,8 @@ export function RunListViewActions({
 }: {
   columnNames: string[];
   isColumnVisible: (name: string) => boolean;
+  /** 選んではいないが、絞り込みに使っているので出している列。絞り込みを変えるまで隠せない。 */
+  isColumnHeldByFilter: (name: string) => boolean;
   onColumnToggle: (name: string) => void;
   isExportingCsv: boolean;
   /** 出ているページだけでなく、今の検索のRunをすべて書き出す。 */
@@ -40,8 +43,13 @@ export function RunListViewActions({
         </summary>
         <div className="popover">
           {columnNames.map((name) => (
-            <label key={name}>
-              <input type="checkbox" checked={isColumnVisible(name)} onChange={() => onColumnToggle(name)} />
+            <label key={name} title={isColumnHeldByFilter(name) ? text.columnHeldByFilter : undefined}>
+              <input
+                type="checkbox"
+                checked={isColumnVisible(name)}
+                disabled={isColumnHeldByFilter(name)}
+                onChange={() => onColumnToggle(name)}
+              />
               {name in text ? text[name as keyof typeof text] : name}
             </label>
           ))}

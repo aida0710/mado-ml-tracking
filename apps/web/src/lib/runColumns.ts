@@ -28,6 +28,38 @@ export function defaultRunColumns(metricNames: string[], parameterNames: string[
   ].map((key) => ({ key }));
 }
 
+const COLUMN_BY_FILTER_GROUP: Record<string, (name: string) => string> = {
+  metric: metricColumn,
+  metrics: metricColumn,
+  param: parameterColumn,
+  params: parameterColumn,
+  parameter: parameterColumn,
+  parameters: parameterColumn,
+  tag: tagColumn,
+  tags: tagColumn,
+};
+
+/**
+ * 絞り込みの比較に使ったメトリクス・パラメータ・タグの列。条件にした値を表で確かめられるよう、
+ * その絞り込みのあいだ表に出す。状態や名前などの属性は、列が別にあるか行で分かるので含めない。
+ */
+export function filterColumnKeys(fieldPaths: readonly (readonly string[])[]): string[] {
+  const keys = fieldPaths.flatMap(([group, ...name]) => {
+    const toColumn = name.length ? COLUMN_BY_FILTER_GROUP[group!.toLowerCase()] : undefined;
+    return toColumn ? [toColumn(name.join('.'))] : [];
+  });
+  return [...new Set(keys)];
+}
+
+/** 選んだ列の後ろに、絞り込みに使った列のうちまだ無いものを足す。 */
+export function withFilterColumns(
+  columns: SavedViewColumn[],
+  filterKeys: readonly string[],
+): SavedViewColumn[] {
+  const chosen = new Set(columns.map((column) => column.key));
+  return [...columns, ...filterKeys.filter((key) => !chosen.has(key)).map((key) => ({ key }))];
+}
+
 /** 表示中の列なら隠し、隠れた列なら末尾に表示する。 */
 export function toggleColumn(columns: SavedViewColumn[], key: string): SavedViewColumn[] {
   return columns.some((column) => column.key === key)

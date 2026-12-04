@@ -199,6 +199,7 @@ export const text = mergeTranslations([
     oldest: '作成日時（古い順）',
     byName: '名前順',
     columns: '表示する列',
+    columnHeldByFilter: '絞り込みの条件に使っているあいだ表示します',
     runName: 'Run名',
     duration: '所要時間',
     user: '作成者',
