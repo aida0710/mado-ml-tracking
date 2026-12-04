@@ -27,7 +27,8 @@ export const workbenchText = localized({
   executionSnapshot: '実行スナップショット',
   sourceSnapshot: '実行ソースのArtifacts',
   snapshotPending: 'スナップショットのArtifactはworkerの保存後に表示されます。',
-  snapshotUnavailable: 'このRunには実行スナップショットが記録されていません。',
+  snapshotUnavailable:
+    'このRunには実行スナップショットが記録されていません。コードバージョンを指定して起動したRunに、実行するコード・コマンド・環境が記録されます。',
   editCodeVersion: 'コードを編集して新しいバージョンを保存',
   workspace: 'コードバージョンを作成',
   immutableVersionHint: '保存すると新しい不変バージョンを作成します。',

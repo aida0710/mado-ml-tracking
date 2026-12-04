@@ -19,3 +19,28 @@
     transparent
   );
 }
+
+/*
+ * タブの中身の件数（Runの詳細）。名前の横に小さく添える。0件のタブは件数を点線の枠だけにして、
+ * 開く前に空と分かるようにする。文字の色は薄くしない（読めるコントラストを下回るため）。
+ */
+.tab-count {
+  display: inline-block;
+  min-width: 20px;
+  margin-left: 6px;
+  padding: 0 6px;
+  border: 1px solid transparent;
+  border-radius: var(--radius-pill);
+  background: var(--surface);
+  font-size: var(--font-size-xs);
+  font-weight: 400;
+  font-variant-numeric: tabular-nums;
+  /* 名前の行より高くすると、件数の無いタブ（詳細など）と名前の高さがそろわない。 */
+  line-height: 14px;
+  text-align: center;
+}
+.tab-empty .tab-count {
+  border-color: var(--border);
+  border-style: dashed;
+  background: transparent;
+}

@@ -25,7 +25,8 @@ export const workbenchText = {
   executionSnapshot: 'Execution snapshot',
   sourceSnapshot: 'Execution source artifacts',
   snapshotPending: 'Snapshot artifacts appear after the worker saves them.',
-  snapshotUnavailable: 'No execution snapshot recorded for this run.',
+  snapshotUnavailable:
+    'No execution snapshot recorded for this run. Runs launched from a code version record the code, command, and environment they ran with.',
   editCodeVersion: 'Edit code and save a new version',
   workspace: 'Create code version',
   immutableVersionHint: 'Saving creates a new immutable version.',

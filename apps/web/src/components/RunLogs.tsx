@@ -24,7 +24,7 @@ const LOG_LEVELS = ['info', 'warning', 'error'] as const;
 /**
  * Runのログ。最新の行（求めればもっと前まで）を、レベルと語で絞り込み、古い順か新しい順に並べる。
  * 開いたときは最新の行にいて、読み手がそこにいる間は新しい行を追う。［最新へ］でそこへ戻る。
- * ダウンロードには常にすべての行が入る。
+ * ダウンロードには常にすべての行が入る。行が1つも無いあいだは、空の案内だけを出す。
  */
 export function RunLogs({ logs }: { logs: RunLogsState }) {
   useLocale();
@@ -32,43 +32,50 @@ export function RunLogs({ logs }: { logs: RunLogsState }) {
   const [order, setOrder] = useState<LogOrder>('oldestFirst');
   const changeFilter = (next: Partial<LogViewFilter>) =>
     setFilter((previous) => ({ ...previous, ...next }));
+  // 絞り込みとダウンロードは、読んだログに行があるときだけ出す。読み直しや別のRunを読むあいだは
+  // 前の判断を保ち、絞り込みの欄が消えて入力中のフォーカスが外れないようにする。
+  const [hasLines, setHasLines] = useState(false);
+  const loadedHasLines = logs.lines.value ? logs.lines.value.items.length > 0 : hasLines;
+  if (loadedHasLines !== hasLines) setHasLines(loadedHasLines);
   return (
     <>
-      <ListFilterBar label={text.logsFilters} className="log-toolbar">
-        <ListFilterSearch
-          label={text.logsSearch}
-          placeholder={text.logsSearchPlaceholder}
-          value={filter.search}
-          onChange={(search) => changeFilter({ search })}
-        />
-        <ListFilterSelect<Exclude<LogViewFilter['level'], ''>>
-          label={text.logsLevel}
-          value={filter.level}
-          options={[
-            { value: '', label: text.logLevelAll },
-            ...LOG_LEVELS.map((value) => ({ value, label: logLevelLabels[value] })),
-          ]}
-          onChange={(level) => changeFilter({ level })}
-        />
-        <ListFilterSelect<LogOrder>
-          label={text.logsOrder}
-          value={order}
-          options={[
-            { value: 'oldestFirst', label: text.logsOldestFirst },
-            { value: 'newestFirst', label: text.logsNewestFirst },
-          ]}
-          onChange={(value) => setOrder(value || 'oldestFirst')}
-        />
-        {logs.downloadUrl && (
-          // ログがどれほど長くても、APIがすべての行をファイルへ流し込む。
-          <span className="toolbar-item">
-            <a className="button small" href={logs.downloadUrl} download>
-              <Download size={14} />
-              {text.logsDownload}
-            </a>
-          </span>
-        )}
-      </ListFilterBar>
+      {hasLines && (
+        <ListFilterBar label={text.logsFilters} className="log-toolbar">
+          <ListFilterSearch
+            label={text.logsSearch}
+            placeholder={text.logsSearchPlaceholder}
+            value={filter.search}
+            onChange={(search) => changeFilter({ search })}
+          />
+          <ListFilterSelect<Exclude<LogViewFilter['level'], ''>>
+            label={text.logsLevel}
+            value={filter.level}
+            options={[
+              { value: '', label: text.logLevelAll },
+              ...LOG_LEVELS.map((value) => ({ value, label: logLevelLabels[value] })),
+            ]}
+            onChange={(level) => changeFilter({ level })}
+          />
+          <ListFilterSelect<LogOrder>
+            label={text.logsOrder}
+            value={order}
+            options={[
+              { value: 'oldestFirst', label: text.logsOldestFirst },
+              { value: 'newestFirst', label: text.logsNewestFirst },
+            ]}
+            onChange={(value) => setOrder(value || 'oldestFirst')}
+          />
+          {logs.downloadUrl && (
+            // ログがどれほど長くても、APIがすべての行をファイルへ流し込む。
+            <span className="toolbar-item">
+              <a className="button small" href={logs.downloadUrl} download>
+                <Download size={14} />
+                {text.logsDownload}
+              </a>
+            </span>
+          )}
+        </ListFilterBar>
+      )}
       <Resource query={logs.lines}>
         {(list) => <LogLines list={list} filter={filter} order={order} logs={logs} />}
       </Resource>

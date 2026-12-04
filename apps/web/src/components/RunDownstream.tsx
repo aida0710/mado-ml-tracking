@@ -1,5 +1,6 @@
 import { Link } from 'react-router-dom';
 import { useRunDownstream } from '../hooks/useRunDownstream';
+import { ModelVersionNameLink } from './ModelVersionNameLink';
 import { ResponsiveTable } from './ResponsiveTable';
 import { ErrorNotice } from './Feedback';
 import { StatusBadge } from './StatusBadge';
@@ -8,13 +9,16 @@ import { useLocale } from '../i18n/useLocale';
 import { text } from '../i18n/catalog';
 import { automationText } from '../i18n/automation';
 
-/** Runが始めたRun。学習のRunに続く推論や評価など。 */
+/**
+ * Runが始めたRun。学習のRunに続く推論や評価など。列が多いので、Runの詳細のグリッドでは全幅に置く
+ * （`run-downstream`、styles/registry.css）。
+ */
 export function RunDownstream({ projectId, runId }: { projectId: string; runId: string }) {
   useLocale();
   const downstream = useRunDownstream(projectId, runId);
   const base = `/projects/${projectId}`;
   return (
-    <section className="model-version-section" aria-label={text.runDownstream}>
+    <section className="model-version-section run-downstream" aria-label={text.runDownstream}>
       <h2>{text.runDownstream}</h2>
       <ErrorNotice message={downstream.error} retry={downstream.reload} />
       <ResponsiveTable
@@ -42,9 +46,7 @@ export function RunDownstream({ projectId, runId }: { projectId: string; runId: 
             header: text.modelVersion,
             render: (run) =>
               run.modelVersionId ? (
-                <Link className="mono" to={`${base}/models?version=${run.modelVersionId}`}>
-                  {run.modelVersionId}
-                </Link>
+                <ModelVersionNameLink projectId={projectId} versionId={run.modelVersionId} />
               ) : (
                 '—'
               ),

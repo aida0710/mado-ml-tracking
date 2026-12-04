@@ -45,6 +45,10 @@ export const runsText = localized({
   chartGroupingAppliesToAll: 'すべての図で、グループごとの平均と範囲を描きます。',
   systemMetricsEmpty:
     'システムメトリクスはまだありません。SDKの start_run(..., system_metrics=True) で、CPU・GPU・メモリの使用量を記録します。',
+  // Metricsのタブの先頭の、メトリクスごとの最後の値の表。
+  latestMetrics: '最後の値',
+  latestMetricKey: 'メトリクス',
+  latestMetricValue: '値',
   resumeTimeline: '実行区間',
   resumeSegmentRunning: '実行中',
   resumeSegmentStart: '開始',
@@ -68,6 +72,8 @@ export const runsText = localized({
   experimentNameTaken: '同じ名前の実験が既にあります。',
   openExistingExperiment: 'その実験を開く',
   runIdLabel: 'Run ID',
+  // Runの詳細のパラメータ・タグ・環境の節で、値が1つも無いとき。
+  runValuesNotRecorded: '記録されていません。',
   manualRunNotice:
     '画面から作ったRunは「待機中」で始まり、そのままでは進みません。コードバージョンを選んでおくと、作成後にRunの詳細の［ジョブを起動］で実行できます。学習コードからmetricsを記録するときは、このフォームは使わずに［SDKで記録］の例を使います（Runは記録を始めたときに作られます）。',
 } as const, english.runsText);
@@ -125,5 +131,7 @@ export const runsTextTemplates = localized({
   chartSelectedRuns: (count: number) => `選択した ${count} 件`,
   systemMetricPanelTitle: (category: string, unit: string, gpuIndex: number | null) =>
     gpuIndex === null ? `${category}（${unit}）` : `${category} ${gpuIndex}（${unit}）`,
+  latestMetricCount: (count: number) => `最後の値（${count}件）`,
+  latestSystemMetricCount: (count: number) => `システムメトリクスの最後の値（${count}件）`,
   resumeSegmentLabel: (index: number) => (index === 0 ? '最初の実行' : `再開 ${index}`),
 }, english.runsTextTemplates);
