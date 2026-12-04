@@ -45,6 +45,14 @@ describe('ProjectSwitcher', () => {
     expect(markup).toContain(`<span class="sr-only">${text.private}</span>`);
   });
 
+  it('名前が省略されても、ボタンのツールチップで今のProjectの名前の全文を読める', () => {
+    const name = '音声モデル実験（見本）の長い名前のプロジェクト';
+    const projects = [project({ name })];
+    const markup = render({ projects, project: projects[0] });
+    const button = markup.match(/<button[^>]*project-switcher-trigger[^>]*>/)?.[0] ?? '';
+    expect(button).toContain(`title="${name}"`);
+  });
+
   it('開いていないProjectのURLでは「プロジェクトを選択」と出す', () => {
     const markup = render({ projects: [project({})] });
     expect(markup).toContain(`>${text.projectSwitcherPlaceholder}</span>`);
