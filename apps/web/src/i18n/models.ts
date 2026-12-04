@@ -24,6 +24,7 @@ export const modelsText = localized({
   modelVersionArtifactOpen: 'Artifactsで開く',
   modelVersionWeightsArtifact: '重みのArtifact',
   modelVersionSummary: '概要',
+  modelVersionContents: 'モデルバージョンの目次',
   modelVersionLineage: 'データセット → 学習Run → バージョン → 推論・評価Run',
   modelVersionLineageTruncated: '新しい順に最大20件の推論・評価Runを表示しています。',
   modelVersionAliases: 'このバージョンのAlias',
