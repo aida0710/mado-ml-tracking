@@ -309,6 +309,27 @@ try {
   await page.locator('.model-version-lineage .react-flow__node').first().waitFor();
   assert.ok((await page.locator('.model-version-lineage .react-flow__node').count()) >= 3);
   await page.locator('.model-version-lineage').scrollIntoViewIfNeeded();
+  // 読み込みが進むたびに作り直す帯でも、開いた直後の表示位置が届き、左下の拡大・縮小のボタンは
+  // どのカードにも重ならない。
+  const bandLayout = () =>
+    page.locator('.model-version-lineage').evaluate((band) => {
+      const controls = band.querySelector('.react-flow__controls').getBoundingClientRect();
+      const overlapsControls = (card) =>
+        card.left < controls.right && controls.left < card.right && card.top < controls.bottom && controls.top < card.bottom;
+      const transform = band.querySelector('.react-flow__viewport').style.transform;
+      return {
+        zoom: Number(/scale\(([\d.]+)\)/.exec(transform)?.[1]),
+        cardsUnderControls: [...band.querySelectorAll('.react-flow__node')]
+          .filter((card) => overlapsControls(card.getBoundingClientRect())).length,
+      };
+    });
+  await page.waitForFunction(() => {
+    const transform = document.querySelector('.model-version-lineage .react-flow__viewport')?.style.transform;
+    return transform !== undefined && transform !== 'translate(0px, 0px) scale(1)';
+  }).catch(() => undefined);
+  const band = await bandLayout();
+  assert.ok(band.zoom >= 0.85, `band zoom ${band.zoom} keeps labels readable`);
+  assert.equal(band.cardsUnderControls, 0, 'the zoom controls cover no card in the model version band');
   await screenshot('lineage-model-dark');
   await page.getByRole('link', { name: 'このモデルのLineage', exact: true }).click();
   await page.waitForURL(`${base}${projectPath}/lineage?focus=${model.id}`);
