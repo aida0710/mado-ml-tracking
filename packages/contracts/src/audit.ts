@@ -15,9 +15,13 @@ export interface AuditEvent {
   outcome: AuditOutcome;
   resourceType: string;
   resourceId: string | null;
+  // resourceIdの今の名前。消えたもの、名前の無いもの、見せられないもの（ほかのProjectのもの）はnull。
+  resourceName: string | null;
   projectId: string | null;
   projectName: string | null;
   details: JsonObject;
+  // detailsの値にあるIDの今の名前（キーはdetailsに書かれたままのID）。名前が分かったものだけを入れる。
+  detailNames: Record<string, string>;
   ipAddress: string | null;
   userAgent: string | null;
 }
