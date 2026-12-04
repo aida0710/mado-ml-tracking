@@ -58,6 +58,8 @@ export const runsText = {
     'No experiments yet. An experiment groups runs with the same purpose (e.g. whisper-small-finetune). Create one with “Create first experiment”, or pass a name to experiment_name in the SDK; the experiment is created when recording starts.',
   experimentsNoneForViewer: 'No experiments yet.',
   experimentSidebarEmpty: 'No experiments yet. Create one with the + button at the top right.',
+  experimentListCollapse: 'Collapse the experiment list',
+  experimentListExpand: 'Expand the experiment list',
   experimentSidebarNoMatch: 'No matching experiments.',
   newFirstExperiment: 'Create first experiment',
   experimentNameHint: 'Use a name that groups runs with the same purpose (e.g. whisper-small-finetune).',

@@ -62,6 +62,8 @@ export const runsText = localized({
     'まだ実験がありません。実験は、同じ目的のRunをまとめる単位です（例: whisper-small-finetune）。［最初の実験を作成］で作るか、SDKのexperiment_nameに名前を渡すと、記録を始めたときに作られます。',
   experimentsNoneForViewer: 'まだ実験がありません。',
   experimentSidebarEmpty: 'まだ実験がありません。右上の［＋］で作成します。',
+  experimentListCollapse: '実験の一覧を畳む',
+  experimentListExpand: '実験の一覧を開く',
   experimentSidebarNoMatch: '一致する実験はありません。',
   newFirstExperiment: '最初の実験を作成',
   experimentNameHint: '同じ目的のRunをまとめる名前にします（例: whisper-small-finetune）。',

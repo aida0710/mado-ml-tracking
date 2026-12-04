@@ -10,13 +10,37 @@
   border-right: 1px solid var(--border);
   padding: 12px 0;
 }
+/* 畳んだ一覧は、開くボタンだけの帯にして、表に幅を回す。 */
+.experiments-layout:has(> .experiment-sidebar.collapsed) {
+  grid-template-columns: calc(var(--tap-target) + 8px) minmax(0, 1fr);
+}
 .sidebar-heading {
   display: flex;
   justify-content: space-between;
   align-items: center;
-  padding: 0 16px;
+  padding: 0 16px 0 8px;
   font-size: var(--font-size-xs);
   color: var(--muted);
+}
+.experiment-sidebar.collapsed .sidebar-heading {
+  justify-content: center;
+  padding: 0;
+}
+/* 見出しの「Experiments」がそのまま一覧を開け閉めするボタン。 */
+.experiment-list-toggle {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-height: var(--tap-target);
+  padding: 0 8px;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+.experiment-list-toggle:hover {
+  color: var(--text);
 }
 .sidebar-search {
   display: block;
@@ -114,28 +138,39 @@
   padding-top: 11px;
   padding-bottom: 11px;
 }
+/* 1440pxの画面で、Experimentsの一覧を開いたままメトリクスとパラメータの列が作成者まで入るよう、
+   セルの左右の余白を詰める。 */
 .runs-page th,
 .runs-page td {
-  padding-left: 10px;
-  padding-right: 10px;
+  padding-left: 8px;
+  padding-right: 8px;
 }
 .runs-page td:first-child {
   width: 37px;
   padding-left: 16px;
   padding-right: 4px;
 }
+/* Run名の列の幅。長い名前は1行で切ってtitleで読ませ、残りの幅を数値の列に回す。 */
 .runs-page th:nth-child(2),
 .runs-page td:nth-child(2) {
-  min-width: 180px;
+  min-width: 150px;
 }
 .run-name {
   display: block;
-  width: 180px;
+  width: 150px;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
-.run-column-name,
+/* Experimentsの一覧を畳むなどして表の幅に余裕があれば、Run名を長めに見せる。 */
+.runs-page .table-scroll {
+  container-type: inline-size;
+}
+@container (width >= 1100px) {
+  .run-name {
+    width: 220px;
+  }
+}
 .compact-value,
 .run-user {
   display: block;
@@ -143,9 +178,22 @@
   text-overflow: ellipsis;
   white-space: nowrap;
 }
-.run-column-name,
 .compact-value {
   max-width: 110px;
+}
+/* 列の名前はキーの区切り（BreakableKey）で2行まで折り返す。幅は数値の列に合わせて狭く保ち、
+   入りきらない名前は runTableColumns.tsx が間を省いて2行に収める（1行15文字。ここのmax-widthと同じ）。 */
+.run-column-name {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+  max-width: 15ch;
+  overflow: hidden;
+  /* anywhereにすると列の最小幅が1文字になり、表の幅が足りないと短い名前（momentum）まで
+     途中で切れる。break-wordなら区切りの間の語は、入りきらないときだけ切る。 */
+  overflow-wrap: break-word;
+  white-space: normal;
 }
 .run-user {
   max-width: 80px;
@@ -172,11 +220,18 @@
   .experiments-layout {
     display: block;
   }
+  /* 一覧はRunの表の上に積まれるので、閉じているときは開くボタンの1行だけにする。 */
   .experiment-sidebar {
-    max-height: 210px;
-    overflow: auto;
+    padding: 0;
     border-right: 0;
     border-bottom: 1px solid var(--border);
+  }
+  .experiment-list-toggle {
+    flex: 1;
+  }
+  .experiment-list {
+    max-height: 210px;
+    overflow: auto;
   }
   .experiment-item {
     min-height: var(--tap-target);

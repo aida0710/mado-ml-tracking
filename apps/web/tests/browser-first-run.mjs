@@ -88,7 +88,8 @@ try {
     await header.getByRole('button', { name: '最初の実験を作成' }).waitFor();
     assert.equal(await header.getByRole('button', { name: 'Runを作成' }).count(), 0);
     await empty.page.getByText(/^まだ実験がありません。実験は、同じ目的のRunをまとめる単位です/).waitFor();
-    // Experimentの一覧も、枠で切れない短い1行でそう伝える。
+    // Experimentの一覧も、枠で切れない短い1行でそう伝える。スマートフォンの一覧は閉じて始まるので開く。
+    if (viewport === PHONE) await empty.page.getByRole('button', { name: 'Experiments', exact: true }).click();
     const sidebarEmpty = empty.page.locator('.experiment-sidebar-empty');
     await sidebarEmpty.waitFor();
     const [lineBox, sidebarBox] = await Promise.all([

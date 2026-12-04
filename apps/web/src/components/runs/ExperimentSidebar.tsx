@@ -1,6 +1,7 @@
-import { useState } from 'react';
-import { Plus } from 'lucide-react';
+import { useId, useState } from 'react';
+import { ChevronDown, ChevronUp, PanelLeftClose, PanelLeftOpen, Plus } from 'lucide-react';
 import type { Experiment } from '@mmt/contracts';
+import { useExperimentListOpen } from '../../hooks/useExperimentListOpen';
 import type { QueryState } from '../../hooks/useQuery';
 import { Resource } from '../Feedback';
 import { useLocale } from '../../i18n/useLocale';
@@ -21,58 +22,85 @@ export function ExperimentSidebar({
 }) {
   useLocale();
   const [experimentSearch, setExperimentSearch] = useState('');
+  const listId = useId();
+  const list = useExperimentListOpen();
+  // 広い画面で畳んだ一覧は、開くボタンだけの細い帯になる。
+  const isRail = !list.isOpen && !list.isNarrow;
+  function select(experimentId: string) {
+    onSelect(experimentId);
+    list.closeAfterSelect();
+  }
   return (
-    <aside className="experiment-sidebar">
+    <aside className={`experiment-sidebar ${isRail ? 'collapsed' : ''}`.trim()}>
       <div className="sidebar-heading">
-        <span>{text.experiments}</span>
-        {canEdit && (
+        <button
+          type="button"
+          className="experiment-list-toggle"
+          aria-expanded={list.isOpen}
+          aria-controls={listId}
+          title={list.isOpen ? text.experimentListCollapse : text.experimentListExpand}
+          onClick={list.toggle}
+        >
+          <ExperimentListToggleIcon isOpen={list.isOpen} isNarrow={list.isNarrow} />
+          <span className={isRail ? 'sr-only' : undefined}>{text.experiments}</span>
+        </button>
+        {canEdit && list.isOpen && (
           <button className="icon-button" aria-label={text.newExperiment} onClick={onCreate}>
             <Plus size={18} />
           </button>
         )}
       </div>
-      <input
-        className="sidebar-search"
-        aria-label={text.filterExperiments}
-        placeholder={text.filterExperiments}
-        value={experimentSearch}
-        onChange={(event) => setExperimentSearch(event.target.value)}
-      />
-      <button
-        className={`experiment-item ${!selectedExperimentId ? 'active' : ''}`}
-        onClick={() => onSelect('')}
-      >
-        {text.allExperiments}
-      </button>
-      <Resource query={experiments}>
-        {(items) => {
-          const shownItems = items.filter((item) =>
-            item.name.toLowerCase().includes(experimentSearch.toLowerCase()),
-          );
-          const emptyMessage = sidebarEmptyMessage({
-            hasExperiments: items.length > 0,
-            hasMatches: shownItems.length > 0,
-            canEdit,
-          });
-          return (
-            <>
-              {shownItems.map((item) => (
-                <button
-                  key={item.id}
-                  className={`experiment-item ${item.id === selectedExperimentId ? 'active' : ''}`}
-                  onClick={() => onSelect(item.id)}
-                >
-                  <span>{item.name}</span>
-                  <small>{textTemplates.runCount(item.runCount)}</small>
-                </button>
-              ))}
-              {emptyMessage && <p className="experiment-sidebar-empty">{emptyMessage}</p>}
-            </>
-          );
-        }}
-      </Resource>
+      {/* 閉じても外さずに隠し、入力した検索を残す。 */}
+      <div id={listId} className="experiment-list" hidden={!list.isOpen}>
+        <input
+          className="sidebar-search"
+          aria-label={text.filterExperiments}
+          placeholder={text.filterExperiments}
+          value={experimentSearch}
+          onChange={(event) => setExperimentSearch(event.target.value)}
+        />
+        <button
+          className={`experiment-item ${!selectedExperimentId ? 'active' : ''}`}
+          onClick={() => select('')}
+        >
+          {text.allExperiments}
+        </button>
+        <Resource query={experiments}>
+          {(items) => {
+            const shownItems = items.filter((item) =>
+              item.name.toLowerCase().includes(experimentSearch.toLowerCase()),
+            );
+            const emptyMessage = sidebarEmptyMessage({
+              hasExperiments: items.length > 0,
+              hasMatches: shownItems.length > 0,
+              canEdit,
+            });
+            return (
+              <>
+                {shownItems.map((item) => (
+                  <button
+                    key={item.id}
+                    className={`experiment-item ${item.id === selectedExperimentId ? 'active' : ''}`}
+                    onClick={() => select(item.id)}
+                  >
+                    <span>{item.name}</span>
+                    <small>{textTemplates.runCount(item.runCount)}</small>
+                  </button>
+                ))}
+                {emptyMessage && <p className="experiment-sidebar-empty">{emptyMessage}</p>}
+              </>
+            );
+          }}
+        </Resource>
+      </div>
     </aside>
   );
+}
+
+/** 広い画面では横へ畳む印、狭い画面では上下に開け閉めする印。 */
+function ExperimentListToggleIcon({ isOpen, isNarrow }: { isOpen: boolean; isNarrow: boolean }) {
+  if (isNarrow) return isOpen ? <ChevronUp size={16} /> : <ChevronDown size={16} />;
+  return isOpen ? <PanelLeftClose size={16} /> : <PanelLeftOpen size={16} />;
 }
 
 /**

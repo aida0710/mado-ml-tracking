@@ -46,6 +46,8 @@ Once a Run executed by a worker (a Run with a Job) has finished, metrics, params
 
 Select **All experiments** or an Experiment on the left to list its Runs, newest first.
 
+- Select the **Experiments** heading of the list to fold the Experiment list away and give the table more room. The browser remembers that you folded it. Below 900px the list starts closed and closes when you choose an Experiment
+- Long params, metrics, and tags column names take two lines. A name that does not fit keeps its start and end and shortens the middle to "…" (`evaluation.…match_rate`); hover the header to read the whole name. A column you resized shows the whole name, wrapped
 - Filter by **Status** and **Run kind**
 - **Sort by** offers creation time, name, and ascending or descending order of any metric
 - **Visible columns** chooses which params, metrics, and tags appear. Drag a column edge to resize it; focus a header and press Alt+←/→ to move it

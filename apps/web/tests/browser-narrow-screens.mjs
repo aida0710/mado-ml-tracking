@@ -130,6 +130,13 @@ try {
   await page.locator('.operations-alert-popover').getByText('preview-voice-cpu').waitFor();
   await page.keyboard.press('Escape');
 
+  console.log('Browser check: the Experiment list starts closed above the Run list and closes after a choice');
+  const listToggle = page.getByRole('button', { name: 'Experiments', exact: true });
+  assert.equal(await listToggle.getAttribute('aria-expanded'), 'false');
+  await listToggle.click();
+  await page.locator('.experiment-item').filter({ hasText: 'すべての実験' }).click();
+  assert.equal(await listToggle.getAttribute('aria-expanded'), 'false');
+
   console.log('Browser check: the Run list keeps its main columns in the row and opens the rest');
   const runTable = page.locator('.runs-page table');
   assert.deepEqual(
@@ -197,6 +204,16 @@ try {
   assert.equal((await page.locator('.topbar .brand').innerText()).trim(), 'mado ML Tracking');
   assert.equal(await page.locator('.runs-page table tbody button[aria-expanded]').count(), 0);
   assert.ok((await page.locator('.runs-page table thead th').count()) > 4);
+  console.log('Browser check: the Experiment list folds into a rail and stays folded after a reload');
+  const wideListToggle = page.getByRole('button', { name: 'Experiments', exact: true });
+  assert.equal(await wideListToggle.getAttribute('aria-expanded'), 'true');
+  const sidebarWidth = async () => (await page.locator('.experiment-sidebar').boundingBox()).width;
+  const openWidth = await sidebarWidth();
+  await wideListToggle.click();
+  await page.reload();
+  await page.locator('.runs-page table').waitFor();
+  assert.equal(await wideListToggle.getAttribute('aria-expanded'), 'false');
+  assert.ok((await sidebarWidth()) < openWidth / 3, 'the folded list still takes the width of the open one');
   await desktop.close();
   console.log('Narrow screen browser checks passed.');
 } finally {
