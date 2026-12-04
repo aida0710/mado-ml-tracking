@@ -3,6 +3,8 @@ import type { Artifact, ArtifactReferences, Dataset } from '@mmt/contracts';
 import { folderOfUploadPath } from '../lib/datasetFolderResume';
 import { shortRunId } from '../lib/format';
 import { modelVersionPath } from '../lib/modelVersionPath';
+import { displayDatasetVersionName } from '../lib/datasetVersionLabel';
+import { useDatasetVersionRunNames } from '../hooks/useDatasetVersionRunNames';
 import { useLocale } from '../i18n/useLocale';
 import { text } from '../i18n/catalog';
 import { artifactsTextTemplates } from '../i18n/artifacts';
@@ -30,6 +32,10 @@ export function ArtifactOwnerCell({
   datasets: ReadonlyMap<string, Dataset>;
 }) {
   useLocale();
+  const runNames = useDatasetVersionRunNames(
+    artifact.projectId,
+    (references?.datasetVersions ?? []).map((version) => version.version),
+  );
   const base = `/projects/${encodeURIComponent(artifact.projectId)}`;
   if (artifact.runId)
     return (
@@ -41,7 +47,8 @@ export function ArtifactOwnerCell({
   const owners = [
     ...(references?.datasetVersions ?? []).map((version) => (
       <Link key={`dataset:${version.id}`} to={`${base}/datasets?id=${version.datasetId}&version=${version.id}`}>
-        {artifactsTextTemplates.artifactDatasetOwner(version.datasetName)} / {version.version}
+        {artifactsTextTemplates.artifactDatasetOwner(version.datasetName)} /{' '}
+        {displayDatasetVersionName(version.version, runNames)}
       </Link>
     )),
     ...(references?.modelVersions ?? []).map((version) => (

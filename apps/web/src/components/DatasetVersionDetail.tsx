@@ -98,7 +98,7 @@ export function DatasetVersionDetail({
         canEdit={canEdit}
         onSaved={onParentsSaved}
       />
-      <DatasetVersionUsage version={version} />
+      <DatasetVersionUsage version={version} runNames={runNames} />
       <DatasetVersionDistributions
         key={`distributions-${version.id}`}
         version={version}

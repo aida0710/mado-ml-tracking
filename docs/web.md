@@ -131,7 +131,7 @@ Artifactのテキストのプレビュー（`components/preview/CodeView.tsx`）
 
 ## データセットのバージョンの表示
 
-- バージョン名の`run-<RunのID>`（SDKの例がRunの出力に付ける名前）は、`lib/datasetVersionLabel.ts`の`displayDatasetVersionName`でそのRunの名前（「Run「〈名前〉」」）に置き換えて表示し、保存した名前は変えません。Runの名前が分からなければIDを先頭の8桁に縮めます。選択欄の名前（`qualifiedDatasetVersionLabel`、`buildCatalogOptions`）は実行の候補のRun、Datasetsの画面とバージョンへのリンクは`hooks/useDatasetVersionRunNames.ts`（`api/runsByIds.ts`でRunの検索をまとめて引く）、Lineageは図にあるRunの項目（`lib/lineageRunNamedVersions.ts`）から名前を取ります。
+- バージョン名の`run-<RunのID>`（SDKの例がRunの出力に付ける名前）は、`lib/datasetVersionLabel.ts`の`displayDatasetVersionName`でそのRunの名前（「Run「〈名前〉」」）に置き換えて表示し、保存した名前は変えません。Runの名前が分からなければIDを先頭の8桁に縮めます。選択欄の名前（`qualifiedDatasetVersionLabel`、`buildCatalogOptions`）は実行の候補のRun、Datasetsの画面とバージョンへのリンクは`hooks/useDatasetVersionRunNames.ts`（`api/runsByIds.ts`でRunの検索をまとめて引く）、Lineageは図にあるRunの項目（`lib/lineageRunNamedVersions.ts`）から名前を取ります。親の追加とその履歴、Artifactsの所属と参照も`useDatasetVersionRunNames`を使います。モデルバージョンの概要（`ModelVersionSummary`）、WorkflowsとTaskの学習データの選択欄（`useWorkflowOptions`、`TrainingDataStageDialog`）、Runの比較の行（`lib/comparisonRows.ts`）は、まだRunの名前を引かず、IDを縮めて出します。
 - Datasetsの画面は、バージョンの表（`components/DatasetVersionTable.tsx`。URIとdigestは`lib/datasetVersionShortText.ts`で縮め、全体はtitle属性）と、その下の詳細（`components/DatasetVersionDetail.tsx`。見出しはバージョン名、削除、URIとdigestの全体と［コピー］）に分けています。表は約8行で止めて中をスクロールさせ（見出しの行は残す。URLで指したバージョンの行は枠の中に見えるようにする。900px未満では止めない）、選んだバージョンの詳細が表のすぐ下に見えるようにします。
 - バージョンを作る入口は［バージョンを作成］の1つで、［フォルダから作る］と［URIから作る］を選ぶメニュー（`components/DatasetVersionCreateMenu.tsx`）です。［URIから作る］のDigestの［手元のファイルから計算］（`components/DatasetDigestFromFile.tsx`）は、選んだファイルのSHA-256を`workers/datasetFileSha256.worker.ts`で求め（`lib/fileSha256.ts`の`sha256OfFile`を進み具合つきで使う）、計算の間も画面を止めません。ファイルはどこにも送りません。
 

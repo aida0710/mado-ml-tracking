@@ -3,6 +3,7 @@ import type { DatasetVersion, JobStatus } from '@mmt/contracts';
 import { trackingApi } from '../api/tracking';
 import { useQuery } from '../hooks/useQuery';
 import { LINEAGE_FOCUS_PARAMETER, runsUsingInput } from '../lib/lineageFocus';
+import { displayDatasetVersionName, type RunNames } from '../lib/datasetVersionLabel';
 import { Resource } from './Feedback';
 import { StatusBadge } from './StatusBadge';
 import { useLocale } from '../i18n/useLocale';
@@ -12,7 +13,7 @@ import { text, textTemplates } from '../i18n/catalog';
  * データセットのバージョンの行き先。入力として使ったRunと、その周りの来歴。Lineageの画面が描くのと
  * 同じ関係を、Projectの来歴から読む。
  */
-export function DatasetVersionUsage({ version }: { version: DatasetVersion }) {
+export function DatasetVersionUsage({ version, runNames }: { version: DatasetVersion; runNames: RunNames }) {
   useLocale();
   const base = `/projects/${encodeURIComponent(version.projectId)}`;
   const lineage = useQuery({ key: `${version.projectId}:lineage`, load: (signal) =>
@@ -40,7 +41,7 @@ export function DatasetVersionUsage({ version }: { version: DatasetVersion }) {
               ))}
             </ul>
           ) : (
-            <p className="muted">{textTemplates.datasetVersionNoInputRuns(version.version)}</p>
+            <p className="muted">{textTemplates.datasetVersionNoInputRuns(displayDatasetVersionName(version.version, runNames))}</p>
           );
         }}
       </Resource>

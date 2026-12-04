@@ -1,6 +1,7 @@
 import type { DatasetVersionParentAddition } from '@mmt/contracts';
 import { Link } from 'react-router-dom';
 import { useQuery } from '../hooks/useQuery';
+import { useDatasetVersionRunNames } from '../hooks/useDatasetVersionRunNames';
 import { administrationApi } from '../api/administration';
 import { datasetParentsTextTemplates } from '../i18n/datasetParents';
 import { useLocale } from '../i18n/useLocale';
@@ -14,11 +15,16 @@ export function DatasetParentAdditionLink({ addition }: { addition: DatasetVersi
   useLocale();
   // AppShellと同じキー。ログイン中の人が開けるProjectの一覧。
   const projects = useQuery({ key: 'projects', load: administrationApi.projects });
-  const label = qualifiedDatasetVersionLabel({
-    namespace: addition.parentDatasetNamespace,
-    name: addition.parentDatasetName,
-    version: addition.parentVersion,
-  });
+  // 親を作ったRunは親のProjectにある。そのProjectを開けない人には、Runのidを縮めて出す。
+  const runNames = useDatasetVersionRunNames(addition.parentProjectId, [addition.parentVersion]);
+  const label = qualifiedDatasetVersionLabel(
+    {
+      namespace: addition.parentDatasetNamespace,
+      name: addition.parentDatasetName,
+      version: addition.parentVersion,
+    },
+    runNames,
+  );
   const isOtherProject = addition.parentProjectId !== addition.projectId;
   const canOpen = !isOtherProject || projects.value?.some((project) => project.id === addition.parentProjectId);
   return (
