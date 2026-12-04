@@ -19,18 +19,22 @@ interface Size {
  * Lineageの図を開いた直後の表示。全体が読める倍率で収まれば全体を真ん中に置く。収まらなければ
  * 読める倍率のまま`startPoint`（起点の項目の中心。図の座標）を真ん中に寄せ、図の外の空白が
  * 出ないよう端で止める。起点が無ければ図の左上（データの始まり）から見せる。
+ * `leftInset`は枠の左端から空けておく幅（画面のpx）。左下の拡大・縮小のボタンが、開いた直後の
+ * 項目の名前を隠さないようにする。
  */
 export function initialLineageViewport({
   canvas,
   content,
   startPoint,
+  leftInset = 0,
 }: {
   canvas: Size;
   content: Size;
   startPoint: { x: number; y: number } | null;
+  leftInset?: number;
 }): Viewport {
   const fitZoom = Math.min(
-    (canvas.width - 2 * VIEWPORT_MARGIN) / content.width,
+    (canvas.width - leftInset - 2 * VIEWPORT_MARGIN) / content.width,
     (canvas.height - 2 * VIEWPORT_MARGIN) / content.height,
     LINEAGE_FIT_MAX_ZOOM,
   );
@@ -38,6 +42,7 @@ export function initialLineageViewport({
   return {
     x: axisOffset({
       canvasLength: canvas.width,
+      startInset: leftInset,
       contentLength: content.width * zoom,
       focus: startPoint ? startPoint.x * zoom : null,
     }),
@@ -50,19 +55,26 @@ export function initialLineageViewport({
   };
 }
 
-/** 1つの軸の、図の原点の画面上の位置。`focus`は見せたい点の、原点からの画面上の距離。 */
+/**
+ * 1つの軸の、図の原点の画面上の位置。`focus`は見せたい点の、原点からの画面上の距離。図は
+ * `startInset`から枠の終わりまでの間に置く。
+ */
 function axisOffset({
   canvasLength,
+  startInset = 0,
   contentLength,
   focus,
 }: {
   canvasLength: number;
+  startInset?: number;
   contentLength: number;
   focus: number | null;
 }): number {
-  if (contentLength + 2 * VIEWPORT_MARGIN <= canvasLength) return (canvasLength - contentLength) / 2;
-  const startEdge = VIEWPORT_MARGIN;
+  const availableLength = canvasLength - startInset;
+  if (contentLength + 2 * VIEWPORT_MARGIN <= availableLength)
+    return startInset + (availableLength - contentLength) / 2;
+  const startEdge = startInset + VIEWPORT_MARGIN;
   const endEdge = canvasLength - contentLength - VIEWPORT_MARGIN;
   if (focus === null) return startEdge;
-  return Math.min(startEdge, Math.max(endEdge, canvasLength / 2 - focus));
+  return Math.min(startEdge, Math.max(endEdge, startInset + availableLength / 2 - focus));
 }
