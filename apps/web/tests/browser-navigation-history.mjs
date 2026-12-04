@@ -200,7 +200,11 @@ try {
   assert.equal(new URL(page.url()).searchParams.has('historyCursor'), false);
   await page.getByTestId('task-history-older').click();
   await runLink(2, 51).waitFor();
-  await page.getByLabel('Experiments', { exact: true }).selectOption(api.state.experiments[0].id);
+  // 絞り込みの欄（role=search）と選択欄が同じ名前を持つので、欄の中の選択欄を選ぶ。
+  await page
+    .getByRole('search', { name: 'Experiments', exact: true })
+    .locator('select')
+    .selectOption(api.state.experiments[0].id);
   await runLink(1, 1).waitFor();
   assert.equal(new URL(page.url()).searchParams.has('historyCursor'), false);
   assert.equal(new URL(page.url()).searchParams.has('id'), false);

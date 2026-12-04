@@ -96,7 +96,7 @@ When the version name is omitted, versions are numbered `1`, `2`, `3`, and so on
 
 ![The alias (promotion) dialog](/images/en/models-promotion-dialog.png)
 
-1. Select the model and press **Assign alias**.
+1. Select the model and press **Assign alias**. **Assign alias** on a version page opens with that version chosen.
 2. Enter the alias in **Alias** and choose the version in **Version**, for example `production` and `3`.
 3. Enter the reason in **Reason** and press **Save**. The reason is optional, but a protected alias may require it.
 4. Check that the alias points at the version in the alias list.
@@ -116,6 +116,8 @@ You can restrict who may change important aliases such as `production`. See [Pro
 Press a version's number in the version list to open its page. The list shows the newest 20 versions; **Load more** shows the rest. The **Alias** column names the aliases that point at each version.
 
 **Code versions for this family** in a Model's details lists the code versions whose **Supported model families** include the Model's family. These are the code versions a Task or an automation rule can choose for the Model.
+
+A version page has the following sections. The contents on the left (at the top on narrow screens) jump to each of them.
 
 - **Datasets → Training run → Version → Inference / Evaluation runs**: the datasets used for training, the training run that produced the version, and up to 20 of the newest runs that used it.
 - **Automation**: automation runs triggered by this version.

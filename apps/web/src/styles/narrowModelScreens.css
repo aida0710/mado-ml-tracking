@@ -41,8 +41,10 @@
     align-items: center;
     min-height: 40px;
   }
-  .models-page .registry-detail .table-scroll + .table-scroll {
-    margin-top: 16px;
+  /* 上のリンクは40pxの高さの中ほどに文字を置くので、項目名を上端に置いたままだと値が項目名より
+     下にずれる。項目名と値を最初の行の文字の並びでそろえる。 */
+  :is(.models-page, .model-version-page, .tasks-page, .jobs-page, .codes-page) .details-list > div {
+    align-items: baseline;
   }
   :is(.models-page, .model-version-page, .tasks-page, .jobs-page, .codes-page) summary {
     display: flex;

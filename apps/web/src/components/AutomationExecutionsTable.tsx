@@ -8,6 +8,7 @@ import { formatModelVersionName } from '../lib/catalogOptions';
 import { formatDate, formatDuration } from '../lib/format';
 import { modelVersionPath } from '../lib/modelVersionPath';
 import { automationSkipReason } from '../lib/automationSkipReason';
+import { sourceRunLinkId, upstreamRunLinkId } from '../lib/automationExecutionLinks';
 import { groupAutomationPipelines, type AutomationPipelineRow } from '../lib/automationPipelines';
 import { canRerunExecution } from '../lib/automationRerun';
 import { AutomationRerunButton } from './AutomationRerunButton';
@@ -26,9 +27,13 @@ function outcomeLabel(execution: ModelAutomationExecution): string {
     : automationOutcomeLabels[execution.status];
 }
 
-/** 結果と、その下にルールが失敗した理由。これでエラーの列を別に設けずに済む。 */
-function OutcomeCell({ execution }: { execution: ModelAutomationExecution }) {
+/**
+ * 結果と、その下にルールが失敗した理由。これでエラーの列を別に設けずに済む。学習のRunを待っている
+ * か、学習のRunが原因で起動しなかったときは、そのRunへのリンクを添える。
+ */
+function OutcomeCell({ execution, base }: { execution: ModelAutomationExecution; base: string }) {
   useLocale();
+  const sourceRunId = sourceRunLinkId(execution);
   return (
     <span className="automation-outcome">
       <span title={execution.status === 'pending' ? automationText.pendingHint : undefined}>
@@ -39,27 +44,71 @@ function OutcomeCell({ execution }: { execution: ModelAutomationExecution }) {
           {execution.error}
         </span>
       )}
+      {sourceRunId && <Link to={`${base}/runs/${sourceRunId}`}>{automationText.sourceRun}</Link>}
     </span>
   );
 }
 
-/** 開始したRunとJobの状態を1つのセルに出す。それぞれ列にすると表の幅が広くなりすぎた。 */
-function RunAndJobStatus({ execution }: { execution: ModelAutomationExecution }) {
+/**
+ * 開始したRunとJobの状態を1つのセルに出す。それぞれ列にすると表の幅が広くなりすぎた。「Run」
+ * 「Job」の名前をそれぞれを開くリンクにし、開くためだけのリンクを別に並べない。
+ */
+function RunAndJobStatus({ execution, base }: { execution: ModelAutomationExecution; base: string }) {
   useLocale();
-  if (!execution.runStatus && !execution.jobStatus) return <>—</>;
+  const hasRun = Boolean(execution.runId || execution.runStatus);
+  const hasJob = Boolean(execution.jobId || execution.jobStatus);
+  if (!hasRun && !hasJob) return <>—</>;
   return (
     <span className="automation-statuses">
-      {execution.runStatus && (
+      {hasRun && (
         <span>
-          {automationText.runLabel} <StatusBadge status={execution.runStatus} />
+          {execution.runId ? (
+            <Link to={`${base}/runs/${execution.runId}`} aria-label={text.automationRun}>
+              {automationText.runLabel}
+            </Link>
+          ) : (
+            automationText.runLabel
+          )}{' '}
+          {execution.runStatus && <StatusBadge status={execution.runStatus} />}
         </span>
       )}
-      {execution.jobStatus && (
+      {hasJob && (
         <span>
-          {automationText.jobLabel} <StatusBadge status={execution.jobStatus} />
+          {execution.jobId ? (
+            <Link to={`${base}/jobs?job=${execution.jobId}`} aria-label={text.automationJob}>
+              {automationText.jobLabel}
+            </Link>
+          ) : (
+            automationText.jobLabel
+          )}{' '}
+          {execution.jobStatus && <StatusBadge status={execution.jobStatus} />}
         </span>
       )}
     </span>
+  );
+}
+
+/** 段。上流の実行の行が表に無いときは、この段を始めた上流のRunへのリンクを下に添える。 */
+function StageCell({
+  row,
+  upstreamRunId,
+  base,
+}: {
+  row: AutomationPipelineRow;
+  upstreamRunId: string | null;
+  base: string;
+}) {
+  useLocale();
+  const label = automationText.stageLabel(row.stage);
+  return (
+    <>
+      {row.isPipelineStart ? label : `└ ${label}`}
+      {upstreamRunId && (
+        <small>
+          <Link to={`${base}/runs/${upstreamRunId}`}>{automationText.triggerRun}</Link>
+        </small>
+      )}
+    </>
   );
 }
 
@@ -140,6 +189,7 @@ export function AutomationExecutionsTable({
   useLocale();
   const base = `/projects/${projectId}`;
   const rows = groupAutomationPipelines(executions, rules);
+  const shownExecutions = rows.map((row) => row.execution);
   const column = (render: (execution: ModelAutomationExecution) => ReactNode) =>
     (row: AutomationPipelineRow) => render(row.execution);
   const ruleOf = (execution: ModelAutomationExecution) =>
@@ -218,10 +268,13 @@ export function AutomationExecutionsTable({
           priority: 'primary',
           header: automationText.stage,
           className: 'nowrap',
-          render: (row) =>
-            row.isPipelineStart
-              ? automationText.stageLabel(row.stage)
-              : `└ ${automationText.stageLabel(row.stage)}`,
+          render: (row) => (
+            <StageCell
+              row={row}
+              upstreamRunId={upstreamRunLinkId(row.execution, shownExecutions)}
+              base={base}
+            />
+          ),
         },
         {
           key: 'created',
@@ -242,43 +295,15 @@ export function AutomationExecutionsTable({
           key: 'outcome',
           priority: 'primary',
           header: text.automationOutcome,
-          render: column((execution) => <OutcomeCell execution={execution} />),
+          render: column((execution) => <OutcomeCell execution={execution} base={base} />),
         },
         {
           key: 'status',
           priority: 'secondary',
           header: automationText.runAndJobStatus,
-          render: column((execution) => <RunAndJobStatus execution={execution} />),
+          render: column((execution) => <RunAndJobStatus execution={execution} base={base} />),
         },
         ...durationColumns,
-        {
-          key: 'links',
-          priority: 'secondary',
-          header: text.details,
-          render: column((execution) => (
-            <div className="automation-links">
-              {execution.sourceRunId && (
-                <Link to={`${base}/runs/${execution.sourceRunId}`}>{automationText.sourceRun}</Link>
-              )}
-              {execution.triggerRunId && (
-                <Link to={`${base}/runs/${execution.triggerRunId}`}>
-                  {automationText.triggerRun}
-                </Link>
-              )}
-              {execution.runId && (
-                <Link to={`${base}/runs/${execution.runId}`}>{text.automationRun}</Link>
-              )}
-              {execution.jobId && (
-                <Link to={`${base}/jobs?job=${execution.jobId}`}>{text.automationJob}</Link>
-              )}
-              {!execution.sourceRunId &&
-                !execution.triggerRunId &&
-                !execution.runId &&
-                !execution.jobId &&
-                '—'}
-            </div>
-          )),
-        },
         ...rerunColumns,
       ]}
     />

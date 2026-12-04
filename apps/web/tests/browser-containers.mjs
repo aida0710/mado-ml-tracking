@@ -90,7 +90,7 @@ try {
   await page.locator('.version-detail').getByText(image, { exact: true }).waitFor();
   await page
     .locator('.version-detail')
-    .getByText('["python","/app/infer.py"]', { exact: true })
+    .getByText('python /app/infer.py', { exact: true })
     .waitFor();
   await page.reload();
   await page.locator('.version-detail').getByText(image, { exact: true }).waitFor();
@@ -334,7 +334,7 @@ try {
   await page.getByRole('tab', { name: '自動実行履歴', exact: true }).click();
   await page.getByRole('button', { name: '再読み込み', exact: true }).last().click();
   for (const label of [
-    'Jobを登録',
+    '起動済み',
     '起動に失敗',
     '起動せず',
     'Target disabled',

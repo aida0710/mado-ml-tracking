@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import { Navigate, useParams } from 'react-router-dom';
 import { RefreshCw } from 'lucide-react';
 import type {
@@ -23,22 +24,29 @@ import { ProjectBreadcrumb } from '../components/ProjectBreadcrumb';
 import { ErrorNotice, Resource } from '../components/Feedback';
 import { ModelTrainingSourcePanel } from '../components/ModelTrainingSourcePanel';
 import { ModelVersionSummary } from '../components/ModelVersionSummary';
+import { ModelVersionLineage } from '../components/ModelVersionLineage';
+import { PageWithSections } from '../components/PageSectionNavigation';
 import { ModelVersionAutomation } from '../components/ModelVersionAutomation';
 import { EvaluationResultsTable } from '../components/EvaluationResultsTable';
 import { EvaluationComparisonPanel } from '../components/EvaluationComparisonPanel';
 import { PromotionEvaluationTable } from '../components/PromotionEvaluationTable';
 import { PromotionCheckCard } from '../components/PromotionCheckCard';
 import { CommentThread } from '../components/comments/CommentThread';
+import { PromotionDialog } from '../dialogs/PromotionDialog';
 import { collectSummaryMetrics, summarizeEvaluations } from '../lib/evaluationSummary';
 import { modelVersionPath } from '../lib/modelVersionPath';
+import {
+  MODEL_VERSION_SECTION_IDS as sectionIds,
+  modelVersionSections,
+} from '../lib/modelVersionSections';
 import { useLocale } from '../i18n/useLocale';
 import { text } from '../i18n/catalog';
 import { evaluationTextTemplates } from '../i18n/evaluation';
 
 /**
  * 1つのモデルバージョンを学習から結果まで見せる。どこから来たか、何の自動実行が走ったか、基準の
- * バージョンと比べた評価のメトリクス、昇格の判定。編集できる人は昇格の確認から昇格でき、
- * コメントを除いてほかは読み取りのみ。
+ * バージョンと比べた評価のメトリクス、昇格の判定。節が多く長いので目次を付ける。編集できる人は
+ * 見出しの［Aliasを設定］か昇格の判定からAliasを向けられ、コメントを除いてほかは読み取りのみ。
  */
 export function ModelVersionPage() {
   useLocale();
@@ -71,6 +79,7 @@ export function ModelVersionPage() {
     baseline: baseline.choice,
   });
   const promotionChoices = usePromotionChoices(project.id, modelId, versionId);
+  const [isAssigningAlias, setIsAssigningAlias] = useState(false);
   const reloadAll = () => {
     detail.reload();
     versions.reload();
@@ -101,9 +110,16 @@ export function ModelVersionPage() {
         }
         eyebrow={<ProjectBreadcrumb parents={[{ to: `/projects/${project.id}/models`, label: text.models }]} />}
         actions={
-          <button className="icon-button" aria-label={text.refresh} onClick={reloadAll}>
-            <RefreshCw size={17} />
-          </button>
+          <>
+            {canEdit && detail.value && (
+              <button className="button primary" onClick={() => setIsAssigningAlias(true)}>
+                {text.assignAlias}
+              </button>
+            )}
+            <button className="icon-button" aria-label={text.refresh} onClick={reloadAll}>
+              <RefreshCw size={17} />
+            </button>
+          </>
         }
       />
       <Resource query={detail}>
@@ -125,6 +141,18 @@ export function ModelVersionPage() {
           />
         )}
       </Resource>
+      {isAssigningAlias && detail.value && (
+        <PromotionDialog
+          model={detail.value.model}
+          versions={[detail.value.version]}
+          initial={{ versionId: detail.value.version.id }}
+          onClose={() => setIsAssigningAlias(false)}
+          onSaved={() => {
+            setIsAssigningAlias(false);
+            reloadAll();
+          }}
+        />
+      )}
     </section>
   );
 }
@@ -178,88 +206,113 @@ function ModelVersionContent({
     : selectedBaseline.choice.kind === 'alias'
       ? selectedBaseline.choice.alias
       : versionLabel(selectedBaseline.choice.versionId);
+  // 節はいつも描く要素で包む。目次は最初の描画で要素のidを探すので、あとから出る節は今いる場所の
+  // 印が付かない。
   return (
-    <>
-      <ModelVersionSummary
-        projectId={projectId}
-        detail={detail}
-        sourceRun={sourceRun}
-        trainingDatasets={trainingDatasets}
-        resultRuns={resultRuns}
-      />
-      <ModelTrainingSourcePanel
-        projectId={projectId}
-        detail={detail}
-        sourceRun={sourceRun}
-        canEdit={canPromote}
-        onSaved={onPromoted}
-      />
-      <ModelVersionAutomation projectId={projectId} executions={executions} rules={rules} />
-      <section className="model-version-section" aria-label={text.evaluationResults}>
-        <h2>{text.evaluationResults}</h2>
-        <ErrorNotice message={baseline.results.error} retry={baseline.results.reload} />
-        <Resource query={results}>
-          {(page) => (
-            <>
-              <EvaluationResultsTable
-                projectId={projectId}
-                runs={evaluationRuns}
-                rules={rules}
-                summary={summary}
-                baselineLabel={baseline.versionId ? baselineLabel : null}
-              />
-              {page.nextCursor && <p className="muted">{text.evaluationResultsTruncated}</p>}
-            </>
-          )}
-        </Resource>
-      </section>
-      <EvaluationComparisonPanel
-        projectId={projectId}
-        model={detail.model}
-        candidateVersionId={detail.version.id}
-        versions={versions}
-        versionLabel={versionLabel}
-        baseline={selectedBaseline}
-        evaluationComparison={evaluationComparison}
-        rules={rules}
-      />
-      {canPromote && (
-        <PromotionCheckCard
-          detail={detail}
-          versionLabel={versionLabel}
-          choices={promotionChoices}
-          onPromoted={onPromoted}
-        />
-      )}
-      <section className="model-version-section" aria-label={text.versionPromotionEvaluations}>
-        <h2>{text.versionPromotionEvaluations}</h2>
-        <ErrorNotice message={promotionEvaluations.error} retry={promotionEvaluations.reload} />
-        <PromotionEvaluationTable
-          evaluations={promotionEvaluations.items}
+    <PageWithSections
+      label={text.modelVersionContents}
+      sections={modelVersionSections({ canPromote })}
+    >
+      <div id={sectionIds.summary} className="page-section-anchor">
+        <ModelVersionSummary projectId={projectId} detail={detail} sourceRun={sourceRun} />
+      </div>
+      <div id={sectionIds.lineage} className="page-section-anchor">
+        <ModelVersionLineage
           projectId={projectId}
-          versionLabel={versionLabel}
-          canReevaluate={false}
-          reevaluating={false}
-          onReevaluate={() => undefined}
-          empty={
-            promotionEvaluations.loading ? text.loading : text.versionPromotionEvaluationsEmpty
-          }
+          detail={detail}
+          sourceRun={sourceRun}
+          trainingDatasets={trainingDatasets}
+          resultRuns={resultRuns}
         />
-        {promotionEvaluations.hasMore && (
-          <button
-            className="button small"
-            disabled={promotionEvaluations.loading}
-            onClick={promotionEvaluations.loadMore}
-          >
-            {text.loadMore}
-          </button>
-        )}
-      </section>
-      <CommentThread
-        projectId={projectId}
-        targetType="model_version"
-        targetId={detail.version.id}
-      />
-    </>
+      </div>
+      <div id={sectionIds.trainingSource} className="page-section-anchor">
+        <ModelTrainingSourcePanel
+          projectId={projectId}
+          detail={detail}
+          sourceRun={sourceRun}
+          canEdit={canPromote}
+          onSaved={onPromoted}
+        />
+      </div>
+      <div id={sectionIds.automation} className="page-section-anchor">
+        <ModelVersionAutomation projectId={projectId} executions={executions} rules={rules} />
+      </div>
+      <div id={sectionIds.evaluationResults} className="page-section-anchor">
+        <section className="model-version-section" aria-label={text.evaluationResults}>
+          <h2>{text.evaluationResults}</h2>
+          <ErrorNotice message={baseline.results.error} retry={baseline.results.reload} />
+          <Resource query={results}>
+            {(page) => (
+              <>
+                <EvaluationResultsTable
+                  projectId={projectId}
+                  runs={evaluationRuns}
+                  rules={rules}
+                  summary={summary}
+                  baselineLabel={baseline.versionId ? baselineLabel : null}
+                />
+                {page.nextCursor && <p className="muted">{text.evaluationResultsTruncated}</p>}
+              </>
+            )}
+          </Resource>
+        </section>
+      </div>
+      <div id={sectionIds.evaluationComparison} className="page-section-anchor">
+        <EvaluationComparisonPanel
+          projectId={projectId}
+          model={detail.model}
+          candidateVersionId={detail.version.id}
+          versions={versions}
+          versionLabel={versionLabel}
+          baseline={selectedBaseline}
+          evaluationComparison={evaluationComparison}
+          rules={rules}
+        />
+      </div>
+      {canPromote && (
+        <div id={sectionIds.promotionCheck} className="page-section-anchor">
+          <PromotionCheckCard
+            detail={detail}
+            versionLabel={versionLabel}
+            choices={promotionChoices}
+            onPromoted={onPromoted}
+          />
+        </div>
+      )}
+      <div id={sectionIds.promotionEvaluations} className="page-section-anchor">
+        <section className="model-version-section" aria-label={text.versionPromotionEvaluations}>
+          <h2>{text.versionPromotionEvaluations}</h2>
+          <ErrorNotice message={promotionEvaluations.error} retry={promotionEvaluations.reload} />
+          <PromotionEvaluationTable
+            evaluations={promotionEvaluations.items}
+            projectId={projectId}
+            versionLabel={versionLabel}
+            canReevaluate={false}
+            reevaluating={false}
+            onReevaluate={() => undefined}
+            empty={
+              promotionEvaluations.loading ? text.loading : text.versionPromotionEvaluationsEmpty
+            }
+          />
+          {promotionEvaluations.hasMore && (
+            <button
+              className="button small"
+              disabled={promotionEvaluations.loading}
+              onClick={promotionEvaluations.loadMore}
+            >
+              {text.loadMore}
+            </button>
+          )}
+        </section>
+      </div>
+      {/* コメントの部品は自分の余白を持たないので、ほかの節と同じ間隔をここで空ける。 */}
+      <div id={sectionIds.comments} className="page-section-anchor model-version-section">
+        <CommentThread
+          projectId={projectId}
+          targetType="model_version"
+          targetId={detail.version.id}
+        />
+      </div>
+    </PageWithSections>
   );
 }

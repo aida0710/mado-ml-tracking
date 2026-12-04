@@ -38,6 +38,7 @@ export function PromotionPolicyTable({
           key: 'name',
           priority: 'primary',
           header: text.name,
+          className: 'promotion-policy-name',
           render: (policy) => (
             <button className="link-button" onClick={() => onSelect(policy.id)}>
               {policy.name}
@@ -58,6 +59,7 @@ export function PromotionPolicyTable({
           key: 'model',
           priority: 'secondary',
           header: text.promotionModel,
+          className: 'promotion-policy-model',
           render: (policy) =>
             models.find((model) => model.id === policy.modelId)?.name ?? policy.modelId,
         },
@@ -79,6 +81,7 @@ export function PromotionPolicyTable({
           key: 'evaluationRule',
           priority: 'secondary',
           header: text.evaluationRule,
+          className: 'promotion-policy-rule',
           render: (policy) =>
             rules.find((rule) => rule.id === policy.evaluationRuleId)?.name ??
             policy.evaluationRuleId,
@@ -107,7 +110,8 @@ export function PromotionPolicyTable({
         },
         {
           key: 'owner',
-          priority: 'secondary',
+          // 名前のあとに種類が続いて長い。行に置くと名前やルールの列を細くするので、開いた行で読ませる。
+          priority: 'detail',
           header: text.promotionPolicyOwner,
           // 実行するユーザーを名前で示す。Service Accountへ移管するまでは人。
           render: (policy) => automationOwnerLabel(policy),
@@ -119,7 +123,7 @@ export function PromotionPolicyTable({
                 priority: 'secondary' as const,
                 header: text.actions,
                 render: (policy: PromotionPolicy) => (
-                  <div className="access-actions">
+                  <div className="access-actions promotion-policy-actions">
                     <button
                       className="button small"
                       disabled={pending}

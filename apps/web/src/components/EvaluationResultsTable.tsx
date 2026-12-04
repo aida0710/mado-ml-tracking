@@ -2,6 +2,7 @@ import { Link } from 'react-router-dom';
 import type { AutomatedRunSummary, ModelAutomationRule } from '@mmt/contracts';
 import { ResponsiveTable, type ResponsiveTableColumn } from './ResponsiveTable';
 import { StatusBadge } from './StatusBadge';
+import { MetricNameWithBreaks } from './MetricNameWithBreaks';
 import { formatDate } from '../lib/format';
 import { formatMetricValue } from '../lib/evaluationComparisonDisplay';
 import type { EvaluationSummary, MetricSummaryRow, MetricValueAt } from '../lib/evaluationSummary';
@@ -57,7 +58,8 @@ function MetricSummaryTable({
           key: 'baseline',
           priority: 'primary',
           header: modelsTextTemplates.baselineValue(baselineLabel),
-          className: 'mono',
+          // 見出しに基準の名前が入って長いので、見出しを折り返して値の幅に合わせる。
+          className: 'mono evaluation-baseline-column',
           render: (row) => runLink(row.baseline),
         },
         {
@@ -85,8 +87,10 @@ function MetricSummaryTable({
           key: 'metric',
           priority: 'primary',
           header: text.metricName,
-          className: 'break-word',
-          render: (row) => row.metric,
+          // どこでも折れる指定だと狭い画面で「evaluation.d / uration」のように語の途中で折れる。
+          // 区切りの直後で折り、区切りの無い長い名前だけを語の途中で折る。
+          className: 'evaluation-metric-name',
+          render: (row) => <MetricNameWithBreaks name={row.metric} />,
         },
         {
           key: 'latest',
@@ -122,11 +126,12 @@ export function EvaluationResultsTable({
   useLocale();
   const ruleName = (run: AutomatedRunSummary) =>
     rules.find((rule) => rule.id === run.ruleId)?.name ?? null;
+  // メトリクスの列は数が決まらない。見出しを名前の区切りで折り返し、列を数値の幅に保つ。
   const metricColumns: ResponsiveTableColumn<AutomatedRunSummary>[] = summary.metricKeys.map((metric) => ({
     key: `metric:${metric}`,
     priority: 'secondary',
-    header: metric,
-    className: 'mono',
+    header: <MetricNameWithBreaks name={metric} />,
+    className: 'mono evaluation-metric-column',
     render: (run) => formatRunMetric(run, metric),
   }));
   return (
@@ -159,16 +164,17 @@ export function EvaluationResultsTable({
             header: text.status,
             render: (run) => <StatusBadge status={run.status} />,
           },
+          // 正解セットと上流の出力は件数だけなので、行を開いて読ませ、メトリクスの列に幅を回す。
           {
             key: 'reference',
-            priority: 'secondary',
+            priority: 'detail',
             header: text.evaluationReferenceSet,
             className: 'mono',
             render: (run) => run.referenceDatasetVersionIds.length || '—',
           },
           {
             key: 'upstream',
-            priority: 'secondary',
+            priority: 'detail',
             header: text.evaluationUpstreamOutputs,
             className: 'mono',
             render: (run) => run.upstreamDatasetVersionIds.length || '—',

@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Plus } from 'lucide-react';
+import { Plus, RefreshCw } from 'lucide-react';
 import type { Model, ModelAliasProtection, ModelAliasProtectionRole } from '@mmt/contracts';
 import { registryApi } from '../api/registry';
 import { useAliasSuggestions } from '../hooks/useAliasSuggestions';
@@ -41,12 +41,18 @@ export function AliasProtectionSettings({ models }: { models: Model[] }) {
     <section className="automation-panel">
       <div className="section-heading">
         <h2>{text.aliasProtections}</h2>
-        {canManage && (
-          <button className="button primary small" onClick={() => setEditing('new')}>
-            <Plus size={15} />
-            {text.aliasProtectionAdd}
+        {/* ほかのタブと同じく、作成と再読み込みはこの見出しに置く（ページの見出しには出さない）。 */}
+        <div>
+          {canManage && (
+            <button className="button primary small" onClick={() => setEditing('new')}>
+              <Plus size={15} />
+              {text.aliasProtectionAdd}
+            </button>
+          )}
+          <button className="icon-button" aria-label={text.refresh} onClick={protections.reload}>
+            <RefreshCw size={17} />
           </button>
-        )}
+        </div>
       </div>
       <p className="muted">{text.aliasProtectionsHint}</p>
       {!canManage && <p className="muted">{text.aliasProtectionsAdminOnly}</p>}

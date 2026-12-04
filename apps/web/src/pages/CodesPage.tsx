@@ -7,7 +7,7 @@ import { PageHeader } from '../components/PageHeader';
 import { ResponsiveTable } from '../components/ResponsiveTable';
 import { RegistryLayout } from '../components/RegistryLayout';
 import { Empty, ErrorNotice, Resource } from '../components/Feedback';
-import { JsonDetails } from '../components/JsonDetails';
+import { KeyValues } from '../components/JsonDetails';
 import { CodeRuntimeDetails } from '../components/CodeRuntimeDetails';
 import { CodeSourceDetails } from '../components/CodeSourceDetails';
 import { CodeVersionUsageDetails } from '../components/CodeVersionUsageDetails';
@@ -52,11 +52,13 @@ export function CodesPage() {
         {(items) => (
           <RegistryLayout
             selectedKey={registry.selected?.id}
+            isListEmpty={items.length === 0}
             list={
               <ResponsiveTable
                 rows={items}
                 rowKey={(item) => item.id}
                 selectedKey={registry.selected?.id}
+                empty={canEdit ? codeSourceText.codesEmptyCanRegister : codeSourceText.codesEmpty}
                 columns={[
                   {
                     key: 'name',
@@ -152,18 +154,27 @@ export function CodesPage() {
                       />
                       {registry.selectedVersion && (
                         <div className="version-detail">
-                          <CodeRuntimeDetails version={registry.selectedVersion} />
+                          {/* Runtimeは上のバージョンの一覧に出ているので、詳細では繰り返さない。 */}
+                          <CodeRuntimeDetails
+                            version={registry.selectedVersion}
+                            showsRuntimeKind={false}
+                          />
                           {registry.selectedVersion.source && (
                             <>
                               <h3>{codeSourceText.sourceHeading}</h3>
                               <CodeSourceDetails
                                 projectId={project.id}
                                 source={registry.selectedVersion.source}
+                                entrypoint={registry.selectedVersion.entrypoint}
                               />
                             </>
                           )}
                           <h3>{text.environment}</h3>
-                          <JsonDetails value={registry.selectedVersion.environment} />
+                          {Object.keys(registry.selectedVersion.environment).length ? (
+                            <KeyValues values={registry.selectedVersion.environment} />
+                          ) : (
+                            <p className="muted">—</p>
+                          )}
                           <CodeVersionUsageDetails
                             projectId={project.id}
                             version={registry.selectedVersion}
