@@ -50,6 +50,7 @@ export const notificationsText = {
     'Environment variable names must start with MMT_NOTIFICATION_ and contain only uppercase letters, numbers, and underscores',
   notificationRules: 'Notification rules',
   newNotificationRule: 'Create notification rule',
+  editNotificationRule: 'Update notification rule',
   notificationRulesEmpty: 'No notification rules yet',
   notificationRuleChannel: 'Notification channel',
   notificationRuleEvents: 'Events to notify',
@@ -58,8 +59,6 @@ export const notificationsText = {
   notificationRuleRunKinds: 'Run kinds (none selected means all)',
   notificationRuleExperiments: 'Experiments (none selected means all)',
   notificationRuleAutomationOnly: 'Only runs launched by automation',
-  notificationRuleFixedSettings:
-    'Only enabled/disabled status can be changed after creation. Create a new rule to change its conditions.',
   notificationRuleChannelRequired: 'Select a notification channel',
   notificationRuleEventsRequired: 'Select at least one event',
   notificationEnable: 'Enable',
@@ -125,6 +124,9 @@ export const notificationsTextTemplates = {
     `${name} (${kind}, not configured)`,
   notificationRuleFilterRunKinds: (kinds: string) => `Run kind: ${kinds}`,
   notificationRuleFilterExperiments: (count: number) => `Experiments: ${count}`,
+  editNotificationRuleFor: (channel: string) => `Change the notification rule for "${channel}"`,
+  toggleNotificationRuleFor: (channel: string, action: string) =>
+    `${action} the notification rule for "${channel}"`,
   notificationTestError: (reason: string) => `Test notification failed: ${reason}`,
   notificationErrorHttp: (status: string) => `The destination returned HTTP ${status}`,
   notificationErrorSmtp: (reply: string) => `The SMTP server returned ${reply}`,

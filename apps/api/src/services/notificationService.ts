@@ -21,6 +21,7 @@ import {
   type NotificationChannelCreateInput,
   type NotificationChannelPatchInput,
   type NotificationRuleCreateInput,
+  type NotificationRulePatchInput,
 } from '../domain/notificationValidation.js';
 import type { RequestMetadata } from '../http/requestMetadata.js';
 import { writeAuditEvent } from '../repositories/auditRepository.js';
@@ -43,6 +44,20 @@ interface ChannelDestinationSettings {
 
 const CHANNEL_COLUMNS =
   'id,project_id,kind,name,url_env,secret_env,recipients,enabled,created_by,created_at,updated_at';
+
+/**
+ * 監査に残すルールの設定。変更では、変えた項目の名前も残す（変更後の値だけでは、何を変えたかが
+ * 分からないため）。
+ */
+function ruleAuditDetails(rule: NotificationRule, changed?: string[]): JsonObject {
+  return {
+    channelId: rule.channelId,
+    eventTypes: rule.eventTypes,
+    filter: rule.filter as JsonObject,
+    enabled: rule.enabled,
+    ...(changed ? { changed } : {}),
+  };
+}
 
 // notification_channelsのCHECKと同じ検査。APIが23514でなく理由つきの422を返せるようにする。
 function validateDestination(settings: ChannelDestinationSettings): void {
@@ -282,22 +297,7 @@ export class NotificationService {
     return recordDenial(this.options.database, draft, async () =>
       transaction(this.options.database, async (connection) => {
         await this.requireProjectAdmin(principal, projectId, connection);
-        // FOR SHAREで、ルールを付けている間に通知先が変更されないようにする。
-        const channel = await first<{ id: string }>(
-          connection,
-          'SELECT id FROM notification_channels WHERE id=$1 AND (project_id IS NULL OR project_id=$2) FOR SHARE',
-          [input.channelId, projectId],
-        );
-        if (!channel) notFound('notification channel');
-        const experimentIds = input.filter?.experimentIds ?? [];
-        if (experimentIds.length) {
-          const found = await first<{ count: number }>(
-            connection,
-            'SELECT count(*)::int AS count FROM experiments WHERE project_id=$1 AND id=ANY($2::uuid[])',
-            [projectId, experimentIds],
-          );
-          if (found?.count !== new Set(experimentIds).size) notFound('experiment');
-        }
+        await this.requireRuleReferences(connection, projectId, input);
         const created = (await first<NotificationRule>(
           connection,
           `INSERT INTO notification_rules(project_id,channel_id,event_types,filter,enabled,created_by)
@@ -316,45 +316,56 @@ export class NotificationService {
           ...draft,
           resourceId: created.id,
           outcome: 'success',
-          details: {
-            channelId: created.channelId,
-            eventTypes: created.eventTypes,
-            filter: created.filter as JsonObject,
-            enabled: created.enabled,
-          },
+          details: ruleAuditDetails(created),
         });
         return created;
       }),
     );
   }
 
+  /**
+   * ルールの設定を変える。送った項目だけを変え、filterは丸ごと置き換える。キューに入った通知は
+   * 積んだときの通知先へ送るので、通知先の変更はこれから起きるイベントから効く。
+   */
   async updateRule(
     principal: Principal,
     projectId: string,
-    request: { ruleId: string; enabled: boolean; metadata?: RequestMetadata },
+    request: { ruleId: string; patch: NotificationRulePatchInput; metadata?: RequestMetadata },
   ): Promise<NotificationRule> {
+    const { ruleId, patch } = request;
     const draft = this.auditDraft({
       principal,
       request: request.metadata ?? NO_REQUEST_METADATA,
       action: 'notification.rule.update',
       resourceType: 'notification_rule',
       projectId,
-      resourceId: request.ruleId,
+      resourceId: ruleId,
     });
     return recordDenial(this.options.database, draft, async () =>
       transaction(this.options.database, async (connection) => {
         await this.requireProjectAdmin(principal, projectId, connection);
+        await this.requireRuleReferences(connection, projectId, patch);
         const updated = await first<NotificationRule>(
           connection,
-          `UPDATE notification_rules SET enabled=$3 WHERE id=$1 AND project_id=$2
+          `UPDATE notification_rules SET channel_id=COALESCE($3,channel_id),
+            event_types=COALESCE($4,event_types),filter=COALESCE($5::jsonb,filter),
+            enabled=COALESCE($6,enabled)
+          WHERE id=$1 AND project_id=$2
           RETURNING id,project_id,channel_id,event_types,filter,enabled,created_by,created_at`,
-          [request.ruleId, projectId, request.enabled],
+          [
+            ruleId,
+            projectId,
+            patch.channelId ?? null,
+            patch.eventTypes ?? null,
+            patch.filter === undefined ? null : JSON.stringify(patch.filter),
+            patch.enabled ?? null,
+          ],
         );
         if (!updated) notFound('notification rule');
         await writeAuditEvent(connection, {
           ...draft,
           outcome: 'success',
-          details: { enabled: updated.enabled },
+          details: ruleAuditDetails(updated, Object.keys(patch)),
         });
         return updated;
       }),
@@ -450,6 +461,34 @@ export class NotificationService {
         code: 'notification_channel_exists',
         message: 'a notification channel with the same name already exists',
       });
+  }
+
+  /**
+   * ルールが指す通知先とExperimentが、このProjectで使えるものか確かめる。通知先はFOR SHAREで
+   * 読み、ルールを付けている間に変更されないようにする。
+   */
+  private async requireRuleReferences(
+    connection: Connection,
+    projectId: string,
+    settings: Pick<NotificationRulePatchInput, 'channelId' | 'filter'>,
+  ): Promise<void> {
+    if (settings.channelId !== undefined) {
+      const channel = await first<{ id: string }>(
+        connection,
+        'SELECT id FROM notification_channels WHERE id=$1 AND (project_id IS NULL OR project_id=$2) FOR SHARE',
+        [settings.channelId, projectId],
+      );
+      if (!channel) notFound('notification channel');
+    }
+    const experimentIds = settings.filter?.experimentIds ?? [];
+    if (experimentIds.length) {
+      const found = await first<{ count: number }>(
+        connection,
+        'SELECT count(*)::int AS count FROM experiments WHERE project_id=$1 AND id=ANY($2::uuid[])',
+        [projectId, experimentIds],
+      );
+      if (found?.count !== new Set(experimentIds).size) notFound('experiment');
+    }
   }
 
   private auditDraft(entry: {

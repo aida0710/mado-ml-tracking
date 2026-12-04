@@ -95,7 +95,7 @@ Without any channel, **Create notification rule** is disabled and the screen ask
 | **Experiments (none selected means all)** | Check experiments. None checked means all |
 | **Only runs launched by automation** | Select to notify only about automation Runs |
 
-The conditions of a rule cannot be changed after creation. To change them, create a new rule and stop the old one with **Disable**.
+To change a rule's channel, events, or conditions, press **Edit** on its row. The change applies to events from then on. Notifications already waiting to be sent go to the channel they were queued for.
 
 Rules with Run kind or experiment conditions do not receive **Worker stopped**, because that event has no Run. Use a rule without conditions for operations notifications.
 

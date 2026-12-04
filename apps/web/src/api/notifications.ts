@@ -1,5 +1,10 @@
 import { jsonRequestInit, requestJson } from '@mado/design-system/http';
-import type { NotificationChannelCreate, NotificationChannelPatch, NotificationRuleCreate } from '@mmt/contracts';
+import type {
+  NotificationChannelCreate,
+  NotificationChannelPatch,
+  NotificationRuleCreate,
+  NotificationRulePatch,
+} from '@mmt/contracts';
 import {
   itemsOf,
   notificationChannelSchema,
@@ -49,10 +54,11 @@ export const notificationsApi = {
     (await requestJson(rulePath(projectId), { schema: itemsOf(notificationRuleSchema), init: { signal } })).items,
   createRule: (projectId: string, body: NotificationRuleCreate) =>
     requestJson(rulePath(projectId), { schema: notificationRuleSchema, init: jsonRequestInit('POST', body) }),
-  setRuleEnabled: (projectId: string, ruleId: string, enabled: boolean) =>
+  /** 送った項目だけを変える。filterは丸ごと置き換わる。 */
+  updateRule: (projectId: string, ruleId: string, body: NotificationRulePatch) =>
     requestJson(rulePath(projectId, ruleId), {
       schema: notificationRuleSchema,
-      init: jsonRequestInit('PATCH', { enabled }),
+      init: jsonRequestInit('PATCH', body),
     }),
   deliveries: async (projectId: string, signal?: AbortSignal) =>
     (

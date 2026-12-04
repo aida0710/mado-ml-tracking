@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import {
   buildChannelCreate,
   buildChannelPatch,
-  buildRuleCreate,
+  buildRuleSettings,
   describeRuleFilter,
 } from './notificationInput';
 
@@ -39,10 +39,10 @@ describe('通知設定のフォーム入力', () => {
   });
 
   it('ruleは通知先とイベントが必須で、選ばなかった条件はfilterに含めない', () => {
-    expect(() => buildRuleCreate({ channelId: '', eventTypes: ['run.failed'] })).toThrow();
-    expect(() => buildRuleCreate({ channelId: 'c1', eventTypes: [] })).toThrow();
+    expect(() => buildRuleSettings({ channelId: '', eventTypes: ['run.failed'] })).toThrow();
+    expect(() => buildRuleSettings({ channelId: 'c1', eventTypes: [] })).toThrow();
     expect(
-      buildRuleCreate({
+      buildRuleSettings({
         channelId: 'c1',
         eventTypes: ['run.failed'],
         runKinds: [],
@@ -51,7 +51,7 @@ describe('通知設定のフォーム入力', () => {
       }),
     ).toEqual({ channelId: 'c1', eventTypes: ['run.failed'], filter: {} });
     expect(
-      buildRuleCreate({
+      buildRuleSettings({
         channelId: 'c1',
         eventTypes: ['run.failed', 'run.finished'],
         runKinds: ['training'],

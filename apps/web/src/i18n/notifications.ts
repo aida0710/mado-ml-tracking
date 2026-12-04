@@ -52,6 +52,7 @@ export const notificationsText = localized({
     '環境変数名はMMT_NOTIFICATION_で始め、英大文字・数字・_だけで書いてください',
   notificationRules: '通知ルール',
   newNotificationRule: '通知ルールを作成',
+  editNotificationRule: '通知ルールを変更',
   notificationRulesEmpty: '通知ルールはまだありません',
   notificationRuleChannel: '通知先',
   notificationRuleEvents: '通知するイベント',
@@ -60,8 +61,6 @@ export const notificationsText = localized({
   notificationRuleRunKinds: 'Runの実行種別（未選択ならすべて）',
   notificationRuleExperiments: '実験（未選択ならすべて）',
   notificationRuleAutomationOnly: '自動実行が起動したRunだけ',
-  notificationRuleFixedSettings:
-    '作成後は有効・無効のみ変更できます。条件を変える場合は新しいルールを作成してください。',
   notificationRuleChannelRequired: '通知先を選択してください',
   notificationRuleEventsRequired: '通知するイベントを1つ以上選択してください',
   notificationEnable: '有効にする',
@@ -127,6 +126,10 @@ export const notificationsTextTemplates = localized({
     `${name}（${kind}・未設定）`,
   notificationRuleFilterRunKinds: (kinds: string) => `実行種別: ${kinds}`,
   notificationRuleFilterExperiments: (count: number) => `実験: ${count}件`,
+  // 行ごとのボタンを読み上げで区別する。見えている文字（変更・無効にする）を名前の中に残す。
+  editNotificationRuleFor: (channel: string) => `「${channel}」への通知ルールを変更`,
+  toggleNotificationRuleFor: (channel: string, action: string) =>
+    `「${channel}」への通知ルールを${action}`,
   notificationTestError: (reason: string) => `テスト送信に失敗しました: ${reason}`,
   notificationErrorHttp: (status: string) => `送信先がHTTP ${status}を返しました`,
   notificationErrorSmtp: (reply: string) => `SMTPサーバーが${reply}を返しました`,
