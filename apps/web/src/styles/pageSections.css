@@ -1,5 +1,6 @@
 /* 節の多い長いページ（プロジェクト設定、モデルのバージョン）の目次と本文（PageWithSections）。
-   広い画面では目次を左の列に置いて上端に留め、狭い画面では本文の上で横に並べて上端に留める。 */
+   広い画面では目次を左の列に置いて上端に留め、狭い画面では本文の上で横に並べて上端に留める。
+   組に分けた目次（プロジェクト設定）は、組の見出しの下に項目を並べる。 */
 .page-with-sections {
   display: grid;
   grid-template-columns: 200px minmax(0, 1fr);
@@ -38,6 +39,18 @@
   font-weight: 600;
   box-shadow: inset 2px 0 0 var(--accent);
 }
+/* 組の見出し（プロジェクト設定の「基本」「アクセス」など）。サイドバーの組の見出しと同じく、
+   リンクより小さく薄い字にし、組の間を空ける。 */
+.page-sections-group + .page-sections-group {
+  margin-top: 12px;
+}
+.page-sections-group-label {
+  display: block;
+  padding: 4px 10px;
+  color: var(--muted);
+  font-size: var(--font-size-xs);
+  white-space: nowrap;
+}
 .page-sections-body {
   min-width: 0;
 }
@@ -59,11 +72,33 @@
   }
   .page-sections ul {
     flex-direction: row;
+  }
+  /* 横にずらすのは目次全体だけ。組の中の並びは縮めずに、全体と一緒に動かす。 */
+  .page-sections > ul {
     overflow-x: auto;
     scrollbar-width: thin;
   }
+  .page-sections-group > ul {
+    flex: none;
+  }
   .page-sections a {
     white-space: nowrap;
+  }
+  /* 組の見出しは横の並びの中で、その組のリンクの前に置き、組の間に区切りの線を引く。目次の高さは
+     変えない。 */
+  .page-sections-group {
+    display: flex;
+    align-items: center;
+    flex: none;
+  }
+  .page-sections-group + .page-sections-group {
+    margin-top: 0;
+    margin-left: 8px;
+    padding-left: 8px;
+    border-left: 1px solid var(--border);
+  }
+  .page-sections-group-label {
+    padding-inline: 4px 6px;
   }
   /* 横に並べた目次（約50px）の下から始める。 */
   .page-section-anchor {

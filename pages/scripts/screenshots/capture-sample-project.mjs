@@ -250,6 +250,9 @@ const captures = {
   },
   'admin-audit': async () => {
     await open(`${projectPath}/settings`);
+    // プロジェクト設定の監査ログは畳んであるので、開いてから撮る。
+    await page.getByText(label.projectAuditEventsShow, { exact: true }).click();
+    await page.waitForLoadState('networkidle').catch(() => {});
     await scrollToHeading(label.auditEvents, 72);
   },
 };
