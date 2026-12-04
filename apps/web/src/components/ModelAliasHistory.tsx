@@ -48,6 +48,8 @@ export function ModelAliasHistory({ history }: { history: ModelAliasHistoryState
             key: 'source',
             priority: 'secondary',
             header: modelsText.aliasSource,
+            // 経路は決まった短い語なので、「昇格ポリ／シー」のように途中で折らない。
+            className: 'nowrap',
             render: (event) => modelAliasSourceLabels[event.source],
           },
           {

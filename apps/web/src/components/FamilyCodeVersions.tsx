@@ -1,6 +1,5 @@
 import { Link } from 'react-router-dom';
 import { useFamilyCodeVersions } from '../hooks/useFamilyCodeVersions';
-import { formatCodeVersionName } from '../lib/catalogOptions';
 import { ErrorNotice } from './Feedback';
 import { useLocale } from '../i18n/useLocale';
 import { modelsText, modelsTextTemplates } from '../i18n/models';
@@ -21,17 +20,18 @@ export function FamilyCodeVersions({ projectId, family }: { projectId: string; f
       {!items ? (
         !error && <p className="muted">{text.loading}</p>
       ) : items.length ? (
-        <p className="inline-links">
+        // 1件ずつ枠で囲み、コードの名前とバージョンを区切りの記号なしで並べる。「/」でつなぐと、
+        // 名前とバージョンの間と件と件の間の区別が付かない。
+        <ul className="family-code-versions">
           {items.map(({ code, version }) => (
-            <Link
-              key={version.id}
-              className="mono"
-              to={`${codes}?${new URLSearchParams({ id: code.id, version: version.id })}`}
-            >
-              {formatCodeVersionName(code.name, version.version)}
-            </Link>
+            <li key={version.id}>
+              <Link to={`${codes}?${new URLSearchParams({ id: code.id, version: version.id })}`}>
+                {code.name}
+                <span className="family-code-version">{version.version}</span>
+              </Link>
+            </li>
           ))}
-        </p>
+        </ul>
       ) : (
         <p className="muted">
           {modelsTextTemplates.familyCodeVersionsNone(family)}{' '}

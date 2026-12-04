@@ -14,6 +14,34 @@
 .version-detail {
   padding-top: 20px;
 }
+/* デザインシステムは.section-headingのh2の余白だけを消す。詳細の見出しはh3なので同じにする。 */
+.version-detail > .section-heading h3 {
+  margin: 0;
+}
+/* モデル系列に対応するコードバージョン。1件ずつ枠で囲み、名前の横にバージョンを添える。 */
+.family-code-versions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.family-code-versions a {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 6px;
+  padding: 3px 10px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  background: var(--surface);
+  text-decoration: none;
+}
+.family-code-version {
+  color: var(--muted);
+  font-family: var(--mono);
+  font-size: var(--font-size-xs);
+}
 .field-action {
   margin-bottom: 16px;
 }
