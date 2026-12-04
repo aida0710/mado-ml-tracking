@@ -50,7 +50,7 @@ describe.skipIf(!testDatabaseUrl)('接続先とtokenを間違えたときのエ�
     const nativeError = (await native.json()) as { error: string; code: string };
     expect(nativeError.code).toBe('scope_required');
     expect(nativeError.error).toContain('runs:write');
-    expect(nativeError.error).toContain('Issue API token');
+    expect(nativeError.error).toContain('"Issue API token for this project" under "My API tokens"');
     expect(nativeError.error).toContain('the purpose "Record from SDK"');
     expect(nativeError).toMatchObject({ scope: 'runs:write', purpose: 'recording' });
   });
