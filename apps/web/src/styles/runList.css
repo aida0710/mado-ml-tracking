@@ -25,7 +25,7 @@
   justify-content: center;
 }
 
-/* 640px未満のRunの一覧（NarrowRunTable）。名前は広い表の180pxの列幅を保たずに折り返し、
+/* 640px未満のRunの一覧（NarrowRunTable）。名前は広い表の150pxの列幅を保たずに折り返し、
    選択・名前・状態・開くボタンが320pxのスマートフォンに収まるようにする。 */
 .narrow-run-table .responsive-table :is(th, td):is(.run-select-cell, .run-name-cell) {
   min-width: 0;
@@ -47,9 +47,10 @@
     min-height: var(--tap-target);
     margin: -10px -8px;
   }
-  /* 操作の行は折り返すので、列のメニューは行のどこからでも始まりうる。一覧はメニューの右端からでなく
-     行の幅いっぱいに開き、画面の外にはみ出さない。 */
-  .run-list-bar {
+  /* 操作の行と一覧の上の帯は折り返すので、中のメニューは行のどこからでも始まりうる。列の一覧は
+     メニューの右端からでなく行の幅いっぱいに開き、画面の外にはみ出さない。 */
+  .run-list-bar,
+  .toolbar {
     position: relative;
   }
   .run-list-bar .column-menu {
@@ -60,9 +61,11 @@
     right: 0;
     min-width: 0;
   }
+  /* 一覧の上の帯（Jobs・監査ログなどの.toolbarも）の項目は、指で押せる高さにする。 */
   .run-list-bar .popover > label,
   .run-list-bar .column-menu > summary,
-  .run-filter-bar .toolbar-item {
+  .toolbar .popover > label,
+  .toolbar .toolbar-item {
     min-height: var(--tap-target);
   }
 }

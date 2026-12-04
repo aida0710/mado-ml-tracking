@@ -118,11 +118,12 @@ export function ExperimentsPage() {
     recordedRunCount(withCreatedExperiment(experiments.value, createdExperiment), experimentId) === 0;
   // まだ何も記録していなければ、次にやることはSDKからの記録なので、ガイドを開いた状態で始める。
   const isRecordingGuideOpen = recordingGuideChoice ?? isNothingRecorded;
-  // 空の一覧には、絞り込み・並び順・列・CSV・図の操作を出さず、空であることと次にやることだけを出す。
-  // 絞り込んで空になったときは、条件を戻せるよう操作を残す。
-  const isListControlShown = !isNothingRecorded || isNarrowed;
   const hasNoExperiments = experiments.value?.length === 0;
   const shownRuns = runs.value?.items ?? [];
+  // 空の一覧には、絞り込み・並び順・列・CSV・図の操作を出さず、空であることと次にやることだけを出す。
+  // 絞り込んで空になったときは、条件を戻せるよう操作を残す。実験の一覧のRunの数が古くても、検索で
+  // Runが出ていれば操作を出す。
+  const isListControlShown = !isNothingRecorded || isNarrowed || shownRuns.length > 0;
   const { metricNames, parameterNames } = getRunColumnNames(shownRuns);
   const savedView = useRunListSavedView({
     projectId: project.id,
