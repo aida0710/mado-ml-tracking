@@ -53,7 +53,9 @@ export function AuditEventsTable({
           : []),
         {
           key: 'actor',
-          priority: 'primary',
+          // 操作者はメールアドレスのように折り返せない名前が多く、スマートフォンで行に残すと操作の列が
+          // 1語ずつに折れて読めない。閉じた行は「いつ・何を」にし、誰かは開いた行と絞り込みで見る。
+          priority: 'secondary',
           header: accessText.auditActor,
           className: 'audit-label',
           render: (event) => (

@@ -34,7 +34,7 @@ Narrow the list with the bar above it. Changing a condition returns to the first
 | Column | Content |
 | --- | --- |
 | **Date and time** | When it was recorded |
-| **Performed by** | The display name of the user. Operations with an API token show the token owner's name followed by "(API token)". Records not made by a user, such as failed logins and refused SSO logins, show **System** |
+| **Performed by** | The display name of the user. Operations with an API token show the token owner's name followed by "(API token)". Records not made by a user, such as failed logins and refused SSO logins, show **System**. On a phone, open the row to see it |
 | **Actions** | The kind of operation, such as issuing an API token |
 | **Outcome** | **Success**, **Denied**, or **Failed** |
 | **Resource** | The kind and name of the target, such as "API token" and "laptop-sdk". Targets with a screen, such as Runs, Experiments, and reports, are links. Hover over the name to see the ID. Deleted targets and targets in other Projects show only the start of the ID |
