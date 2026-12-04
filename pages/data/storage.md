@@ -53,7 +53,7 @@ S3互換ストレージを追加する手順です。
 | Multipart uploadを使う | 既定でオンです | オン |
 | Multipartのpartサイズ（MiB） | 大きなファイルを分けて送るときの1つの大きさ。5〜512 MiB | `8` |
 | Access key ID（任意） | ストレージのアクセスキー | |
-| Secret access key | ストレージのシークレットキー | |
+| Secret access key（任意） | ストレージのシークレットキー。Access key IDと組で入れます | |
 | 有効 | 新しいArtifactをこの保存先に保存できるようにします | オン |
 
 ファイルシステムの保存先を追加するときは、［種類］で「Filesystem」を選び、［ルートディレクトリ］にAPI serverの絶対パス（例: `/srv/mmt/artifacts`）を入力します。`..`を含むパスは使えません。API serverを複数台で動かす場合は、全台から同じディレクトリが見える永続ボリュームを指定します。
