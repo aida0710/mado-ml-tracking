@@ -93,7 +93,7 @@
 - タブ: `components/Tabs.tsx`は、入りきらないと横にずれます。選んだタブ（URLで開いたもの、半分切れていて押したもの、矢印キーで選んだもの）は端から少し離して見える位置へ動かし（`hooks/useRevealSelectedTab.ts`）、隠れているタブがある側の端を薄くして続きがあることを示します（`hooks/useHiddenEdges.ts`、`styles/tabs.css`）。`count`を渡したタブは名前の横に件数を出し、0件なら件数を点線の枠にして空と分かるようにします。件数は名前に含めず`aria-describedby`の説明にするので、タブの名前（`Logs`など）は変わりません。件数が後から届いてタブの幅が変わったときも、選んだタブを見える位置へすぐ動かします。
 - 運用アラート（上部バーの警告の三角のアイコン。プロジェクト設定の「通知」と取り違えないよう、通知のベルにしない。`components/OperationsAlertBadge.tsx`）: `GET /operations-alerts`で、開けるすべてのProjectのアラートを数え、Projectの画面でも全体設定でも出します。一覧の各行にProject名（開いたときに`GET /projects`で引く）を付け、開いているProjectのものを先に並べます（`lib/operationsAlertOrder.ts`）。640px未満では一覧をアイコンの下に吊るさず、上部バーのすぐ下に画面の左右16pxを空けて出します（`styles/operations.css`）。
 - 音声の波形: タッチでは縦のスワイプ（とピンチ）はページのスクロールと拡大に使い、横のドラッグだけが再生位置の移動とループ範囲の選択になります（`styles/audio.css`の`touch-action`）。サーバーが作った全体の波形は、押した瞬間ではなくクリック（タップ）で移動します。
-- Runの比較の［Artifacts］: 各Runの表示は枠の幅に収め、長い1行のテキストはその表示の中だけで横にスクロールします。
+- Runの比較の［Artifacts］: 各Runの表示は枠の幅に収め、長い行はその表示の中で折り返して、Runを縦に読み比べられるようにします（`styles/comparison.css`）。
 - ダイアログ: `components/Dialog.tsx`はデザインシステムの`Dialog`に閉じるボタンの名前を入れたもので、640px未満で全画面になります。`narrowLayout="sheet"`を渡すと、全画面ではなく下から出るシートになります（`ConfirmDialog`はシート）。幅は`size`（`wide`など）、処理中に閉じさせないときは`dismissible={false}`です。閉じると（Esc、×、キャンセル、保存）、開いたときにフォーカスがあった要素（開いたボタン）へフォーカスを戻します（デザインシステムの`useModalDialog`）。呼び出し側は開いたダイアログを外す（`{open && <XxxDialog />}`）ので、ブラウザが`close()`で戻す仕組みは使えないためです。開いたボタンが閉じるまでに画面から消えたとき（閉じたメニューの項目など）は戻しません。開いたときは最初の入力欄にフォーカスを置き（入力欄が無いときは×）、タッチ画面（`(pointer: coarse)`）では画面のキーボードが出てダイアログを隠さないよう、ダイアログそのものに置きます。長いフォームでも［保存］［キャンセル］が見えるよう、`footer`をダイアログの下端に固定します（`styles/forms.css`）。
 
 ## キーボードと読み上げ
@@ -121,6 +121,7 @@ Artifactのテキストのプレビュー（`components/preview/CodeView.tsx`）
 - プレビューの上の「表示形式」で形式を選び直せます。選んだ形式は拡張子ごとにブラウザの`localStorage`（`mmt.codeLanguage`）に保存し（デザインシステムの`useCodeLanguage`を包む`hooks/useCodeLanguage.ts`）、同じ拡張子のファイルを次に開いたときにも使います。「自動」に戻すと保存を消します。`.env`と`Dockerfile`は名前で覚えます。何でも入る`.txt`と、拡張子の無いほかのファイルは覚えません。
 - プレビューできる大きさは1MiBまで（`TEXT_PREVIEW_MAX_BYTES`）で、色を付けるのは先頭の200,000文字までです。
 - 表示は、テーマにかかわらずログと同じ暗い地（`--code-background`）です。
+- JSONとして出すとき、1行に詰めたJSONは字下げして出します（`lib/jsonPreviewIndent.ts`）。数の書き方や文字列は書き換えず、改行のあるJSONは書いたとおりに出します。
 
 ## Artifactのアップロード
 

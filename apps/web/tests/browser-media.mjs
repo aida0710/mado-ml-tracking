@@ -364,7 +364,7 @@ try {
   assert.equal(await grid.locator('.media-compare-cell.missing').count(), 0);
   const stepChoices = page.getByRole('group', { name: '比較するstep' });
   assert.equal(await stepChoices.getByRole('checkbox', { name: '2', exact: true }).isChecked(), true);
-  await stepChoices.getByRole('checkbox', { name: '3 1/2 Run' }).waitFor();
+  await stepChoices.getByRole('checkbox', { name: /^3\s?（2件中1件のRunに記録）$/ }).waitFor();
 
   console.log('Browser check: each Run latest step shares one column');
   await page.getByRole('button', { name: '各Runの最新step' }).click();

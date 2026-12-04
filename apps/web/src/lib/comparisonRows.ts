@@ -9,6 +9,8 @@ import {
 } from '@mmt/contracts';
 import { formatValue } from './format';
 import { formatMetricNumber } from './metricNumberFormat';
+import { isReservedRunTagKey } from './reservedRunTags';
+import { isSystemMetricKey } from './systemMetricKeys';
 import { formatList } from '../i18n/textJoining';
 
 // APIのCSVと同じラベル。画面とダウンロードしたファイルで、バージョンの呼び方をそろえる。
@@ -17,7 +19,31 @@ export const modelVersionLabel = (version: ComparedModelVersion) =>
 export const datasetVersionLabel = (version: ComparedDatasetVersion) =>
   `${version.namespace ? `${version.namespace}/` : ''}${version.name}@${version.version}`;
 
-export type ComparisonRowGroup = 'modelVersion' | 'datasetVersions' | RunComparisonNamespace;
+/**
+ * 表の行のまとまり。システムメトリクス（`system.*`）は学習の結果でなくマシンの様子、内部のタグ
+ * （`mmt.*`・`automation.*`）はサーバーが付けたものなので、それぞれ別のまとまりにする。
+ */
+export type ComparisonRowGroup =
+  | 'modelVersion'
+  | 'datasetVersions'
+  | RunComparisonNamespace
+  | 'systemMetrics'
+  | 'internalTags';
+
+/** 既定で畳んでおくまとまり。比べたい差の行を先に読めるよう、開くまで行を出さない。 */
+export const COLLAPSIBLE_ROW_GROUPS = ['systemMetrics', 'internalTags'] as const;
+export type CollapsibleRowGroup = (typeof COLLAPSIBLE_ROW_GROUPS)[number];
+
+// 表に並べる順。畳むまとまりは、それぞれの仲間（メトリクス・タグ）のすぐ後ろに置く。
+const ROW_GROUP_ORDER: readonly ComparisonRowGroup[] = [
+  'modelVersion',
+  'datasetVersions',
+  'params',
+  'metrics',
+  'systemMetrics',
+  'tags',
+  'internalTags',
+];
 
 export interface ComparisonCellDelta {
   delta: number | null;
@@ -68,14 +94,19 @@ export function formatComparisonValue(
   row: Pick<ComparisonTableRow, 'group' | 'key'>,
   value: RunComparisonValue,
 ): string {
-  return row.group === 'metrics' && typeof value === 'number'
-    ? formatMetricNumber(row.key, value)
-    : formatValue(value);
+  const isMetric = row.group === 'metrics' || row.group === 'systemMetrics';
+  return isMetric && typeof value === 'number' ? formatMetricNumber(row.key, value) : formatValue(value);
+}
+
+function rowGroupOf(namespace: RunComparisonNamespace, key: string): ComparisonRowGroup {
+  if (namespace === 'metrics' && isSystemMetricKey(key)) return 'systemMetrics';
+  if (namespace === 'tags' && isReservedRunTagKey(key)) return 'internalTags';
+  return namespace;
 }
 
 /**
- * 比較表の行。各Runが使ったModelVersionと評価用のDatasetVersion、続いてAPIが並べた順の
- * パラメータ、メトリクス、タグ。
+ * 比較表の行。各Runが使ったModelVersionと評価用のDatasetVersion、続いてパラメータ、メトリクス、
+ * システムメトリクス、タグ、内部のタグ。まとまりの中はAPIが並べた順（名前の順）を保つ。
  */
 export function buildComparisonTableRows(comparison: RunComparison): ComparisonTableRow[] {
   const modelVersions = new Map(comparison.modelVersions.map((version) => [version.id, version]));
@@ -97,12 +128,12 @@ export function buildComparisonTableRows(comparison: RunComparison): ComparisonT
         )
       : null,
   );
-  return [
+  const rows: ComparisonTableRow[] = [
     referenceRow('modelVersion', modelVersionCells),
     referenceRow('datasetVersions', datasetVersionCells),
     ...comparison.rows.map((row) => ({
       id: `${row.namespace}.${row.key}`,
-      group: row.namespace,
+      group: rowGroupOf(row.namespace, row.key),
       key: row.key,
       values: row.values,
       ...(row.deltaFromBaseline
@@ -116,6 +147,8 @@ export function buildComparisonTableRows(comparison: RunComparison): ComparisonT
       differs: valuesDiffer(row.values),
     })),
   ];
+  // sortは安定なので、まとまりの中の順は変わらない。
+  return rows.sort((left, right) => ROW_GROUP_ORDER.indexOf(left.group) - ROW_GROUP_ORDER.indexOf(right.group));
 }
 
 export function filterComparisonRows(
@@ -123,4 +156,26 @@ export function filterComparisonRows(
   onlyDifferences: boolean,
 ): ComparisonTableRow[] {
   return onlyDifferences ? rows.filter((row) => row.differs) : rows;
+}
+
+/** 表の区切り。畳むまとまりは1つの区切りにし、ほかの続く行は畳まない区切りにまとめる。 */
+export interface ComparisonTableSection {
+  /** 畳むまとまりならその名前、いつも開いている行ならnull。 */
+  collapsibleGroup: CollapsibleRowGroup | null;
+  rows: ComparisonTableRow[];
+}
+
+const isCollapsibleGroup = (group: ComparisonRowGroup): group is CollapsibleRowGroup =>
+  (COLLAPSIBLE_ROW_GROUPS as readonly ComparisonRowGroup[]).includes(group);
+
+/** 並べた行を、表に描く順の区切りに分ける。行の無い区切りは作らない。 */
+export function sectionComparisonRows(rows: ComparisonTableRow[]): ComparisonTableSection[] {
+  const sections: ComparisonTableSection[] = [];
+  for (const row of rows) {
+    const collapsibleGroup = isCollapsibleGroup(row.group) ? row.group : null;
+    const last = sections.at(-1);
+    if (last && last.collapsibleGroup === collapsibleGroup) last.rows.push(row);
+    else sections.push({ collapsibleGroup, rows: [row] });
+  }
+  return sections;
 }

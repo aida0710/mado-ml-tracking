@@ -22,9 +22,15 @@ The comparison page lines up the params, metrics, and tags of the selected Runs 
 
 You can compare 2 to 50 Runs. The page URL contains the selected Runs and the baseline, so you can share it as is.
 
+You can also change the Runs on the comparison page itself.
+
+- **Add runs** searches the Runs in the same experiments as the compared Runs by name; tick them and choose **Add** to add columns (up to 50)
+- The × in a column heading of the comparison table removes that Run from the comparison (not below 2 Runs)
+- Each change updates the URL, so the browser's **Back** returns to the previous set
+
 | Tab | Content |
 | --- | --- |
-| **Details** | The comparison table and metric charts of the selected Runs |
+| **Details** | The comparison table, followed by metric charts of the selected Runs |
 | **Artifacts** | Artifacts with the same path in every Run, side by side |
 | **Media** | Per-step audio and images ([Media Logging and Listening](/en/tracking/media#compare-runs)) |
 | **Analysis** | Parallel coordinates, parameter importance, scatter plot |
@@ -33,12 +39,14 @@ You can compare 2 to 50 Runs. The page URL contains the selected Runs and the ba
 
 Columns are Runs and rows are items: status, model version, evaluation dataset versions, params, metrics, and tags.
 
+System metrics (CPU, memory, disk, and so on, starting with `system.`) and the internal tags MMT adds to Runs (such as the Sweep id, starting with `mmt.` or `automation.`) are collapsed after the metrics and the tags. Choose the **System metrics (10 rows)** or **Internal tags (3 rows)** row to expand them.
+
 - Choose a Run in **Baseline run** to mark its column **Baseline**. Other Runs then show, below each metric, the difference (value − baseline) and the relative change (÷ |baseline|). No difference is shown when either value is missing or NaN
 - **Only differences** hides rows where every Run has the same value
 - Metrics are each Run's latest value
 - **Download CSV** saves the same table (items as rows, Runs as columns) as UTF-8 CSV with a BOM. With a baseline, a difference row follows each metric row
 
-**Add chart** adds charts, which work as described in [Metric and Distribution Charts](/en/tracking/charts).
+Metric charts of the selected Runs follow the comparison table. **Add chart** adds charts, which work as described in [Metric and Distribution Charts](/en/tracking/charts).
 
 Python gets the same comparison:
 
@@ -56,7 +64,7 @@ with Client() as client:
 
 The analysis appears on the comparison page, beside the charts in the Run list when charts are shown (below them on narrower screens), and on [Sweep details](/en/tracking/sweeps#trials). It covers the search results in the Run list and the trial Runs in a Sweep, up to 5,000 Runs.
 
-First choose the metric that defines good and bad in **Objective metric**. Sweeps also offer the trials' objective value.
+First choose the metric that defines good and bad in **Objective metric**. Sweeps also offer the trials' objective value. By default it is the Sweep's objective if there is one, otherwise a metric whose name contains `loss` (validation ones such as `val_loss` first). System metrics are the default only when the Runs have no other metric.
 
 ### Parallel coordinates
 

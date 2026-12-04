@@ -12,7 +12,7 @@ describe('MediaStepChecklist', () => {
     );
     const labels = [...html.matchAll(/<span class="mono">(\d+)<\/span>/g)].map((match) => Number(match[1]));
     expect(labels).toEqual([9, 19, 29]);
-    expect(html.match(/media-step-coverage">([^<]+)</g)).toEqual(['media-step-coverage">1/2 Run<']);
+    expect(html.match(/media-step-coverage">([^<]+)</g)).toEqual(['media-step-coverage">（2件中1件のRunに記録）<']);
     expect(html.match(/checked=""/g)).toHaveLength(1);
   });
 

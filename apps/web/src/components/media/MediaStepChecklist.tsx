@@ -3,6 +3,7 @@ import { MEDIA_COMPARE_MAX_STEPS } from '@mmt/contracts';
 import { stepCoverage, withStepToggled } from '../../lib/mediaCompareSteps';
 import { useLocale } from '../../i18n/useLocale';
 import { textTemplates } from '../../i18n/catalog';
+import { formatNote } from '../../i18n/textJoining';
 
 /**
  * 比べるRunが記録したstepをチェックボックスで並べ、記録のあるstepだけを選べるようにする。
@@ -48,7 +49,9 @@ export function MediaStepChecklist({
               />
               <span className="mono">{step}</span>
               {runCount < recordingRunCount && (
-                <span className="muted media-step-coverage">{textTemplates.mediaStepRunCoverage(runCount, recordingRunCount)}</span>
+                <span className="muted media-step-coverage">
+                  {formatNote(textTemplates.mediaStepRunCoverage(runCount, recordingRunCount))}
+                </span>
               )}
             </label>
           );

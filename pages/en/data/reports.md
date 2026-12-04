@@ -59,7 +59,7 @@ For every chart or table except the media comparison and the media table, set **
 A media comparison takes Runs picked directly (up to 20), a **Media key**, and **Steps to compare**.
 
 - Choosing a key ticks the latest step that every Run recorded, as the **Media** tab of the comparison page does ([Compare across Runs](/en/tracking/media#compare-runs))
-- Only recorded steps are listed. A step that only some Runs recorded shows how many did, such as `1/2 Run`. With no step ticked, each Run's latest step is shown in one column
+- Only recorded steps are listed. A step that only some Runs recorded shows how many did, such as `(recorded by 1 of 2 runs)`. With no step ticked, each Run's latest step is shown in one column
 - It shows media logged with a step, such as with `log_audio` or `log_image`. When the chosen Runs have none, the dialog says so. It also names the chosen Runs that did not record the key
 - Artifacts that inference Runs saved, such as audio files, cannot be embedded here. Compare them on the **Artifacts** tab of the comparison page, which lines up files with the same path
 

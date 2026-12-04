@@ -7,6 +7,7 @@ import {
   formatComparisonValue,
   isComparableRunCount,
   parseComparedRunIds,
+  sectionComparisonRows,
 } from './comparisonRows';
 
 function run(id: string, overrides: Partial<Run> = {}): Run {
@@ -109,6 +110,52 @@ describe('比較表の行', () => {
       'tags.team',
     ]);
     expect(filterComparisonRows(rows, false)).toHaveLength(rows.length);
+  });
+});
+
+describe('システムメトリクスと内部のタグのまとまり', () => {
+  const withMachineRows: RunComparison = {
+    ...comparison,
+    baselineRunId: null,
+    rows: [
+      { namespace: 'params', key: 'lr', values: [0.1, 0.2] },
+      { namespace: 'metrics', key: 'system.cpu.percent', values: [10, 20] },
+      { namespace: 'metrics', key: 'val_loss', values: [0.3, 0.2] },
+      { namespace: 'metrics', key: 'wer', values: [0.15, 0.2] },
+      { namespace: 'tags', key: 'mmt.sweepId', values: ['s', 's'] },
+      { namespace: 'tags', key: 'team', values: ['asr', null] },
+    ],
+  };
+
+  it('system.*のメトリクスは学習のメトリクスの後ろ、mmt.のタグはタグの後ろにまとまる', () => {
+    const rows = buildComparisonTableRows(withMachineRows);
+    expect(rows.map((row) => [row.id, row.group])).toEqual([
+      ['modelVersion', 'modelVersion'],
+      ['datasetVersions', 'datasetVersions'],
+      ['params.lr', 'params'],
+      ['metrics.val_loss', 'metrics'],
+      ['metrics.wer', 'metrics'],
+      ['metrics.system.cpu.percent', 'systemMetrics'],
+      ['tags.team', 'tags'],
+      ['tags.mmt.sweepId', 'internalTags'],
+    ]);
+  });
+
+  it('畳むまとまりはそれぞれ1つの区切りになり、間の行は開いた区切りになる', () => {
+    const sections = sectionComparisonRows(buildComparisonTableRows(withMachineRows));
+    expect(sections.map((section) => [section.collapsibleGroup, section.rows.length])).toEqual([
+      [null, 5],
+      ['systemMetrics', 1],
+      [null, 1],
+      ['internalTags', 1],
+    ]);
+  });
+
+  it('システムメトリクスのバイト数は2進の単位で書く', () => {
+    expect(formatComparisonValue({ group: 'systemMetrics', key: 'system.disk.used_bytes' }, 13_600_000_000)).toBe(
+      formatComparisonValue({ group: 'metrics', key: 'system.disk.used_bytes' }, 13_600_000_000),
+    );
+    expect(formatComparisonValue({ group: 'systemMetrics', key: 'system.disk.used_bytes' }, 13_600_000_000)).toMatch(/GiB/);
   });
 });
 

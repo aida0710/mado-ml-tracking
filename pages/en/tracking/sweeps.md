@@ -136,7 +136,7 @@ The **Sweeps** list shows the status, trials created against the limit, running 
 - **Best trial**: the best objective among finished and early-stopped trials; ties go to the smaller trial number
 - **Objective value per trial** and a **Best so far** step line
 - **Definition**: method, objective, parallelism, early stopping, Task revision, seed, search space
-- **Trials** table: param columns, objective value, state, links to the Run and Job. Sort by **Trial order** or **Best objective first**
+- **Trials** table: the trial number (opens the trial's Run; the Job opens from the Run page), param columns, objective value, state. Sort by **Trial order** or **Best objective first**
 - An overlay of the trials' target metric (latest 200 trials)
 - [Result analysis](/en/tracking/compare#analysis) (parallel coordinates, parameter importance, scatter plot)
 

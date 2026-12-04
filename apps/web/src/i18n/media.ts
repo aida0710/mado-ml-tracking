@@ -64,8 +64,8 @@ export const mediaCellErrorLabels: Record<MediaTableCellFailure, string> = local
 export const mediaTextTemplates = localized({
   mediaStepPosition: (step: number, index: number, count: number) => `step ${step}（${index} / ${count}）`,
   mediaStepLabel: (step: number) => `step ${step}`,
-  /** 比較するRunのすべてが記録しているわけではないstepの横に出す。 */
-  mediaStepRunCoverage: (runCount: number, totalRuns: number) => `${runCount}/${totalRuns} Run`,
+  /** 比較するRunのすべてが記録しているわけではないstepの横に出す。その列には空のセルができる。 */
+  mediaStepRunCoverage: (runCount: number, totalRuns: number) => `${totalRuns}件中${runCount}件のRunに記録`,
   mediaStepRangeValue: (minStep: number, maxStep: number) => (minStep === maxStep ? `${minStep}` : `${minStep}〜${maxStep}`),
   mediaItemCount: (count: number) => `${count}件`,
   mediaCompareRecordedSteps: (count: number, minStep: number, maxStep: number) =>

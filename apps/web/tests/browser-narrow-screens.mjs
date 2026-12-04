@@ -179,12 +179,13 @@ try {
     `the first Run row ends at ${firstPhoneRowBox.y + firstPhoneRowBox.height}`,
   );
 
-  console.log('Browser check: a compared long line of JSON scrolls inside its own view');
+  console.log('Browser check: a compared one-line JSON is indented and wraps inside its own view');
   await page.goto(`${projectBase}/compare?runs=${firstRun.id},${secondRun.id}&tab=artifacts`);
   const code = page.locator('.artifact-compare-item pre.code-view').first();
   await code.waitFor();
   assert.equal(await documentOverflow(page), 0, 'the long line widens the page');
-  assert.ok(await code.evaluate((element) => element.scrollWidth > element.clientWidth), 'the line is not scrollable');
+  assert.ok((await code.innerText()).includes('\n  "files": ['), 'the JSON is not indented');
+  assert.ok(await code.evaluate((element) => element.scrollWidth <= element.clientWidth), 'the long line does not wrap');
 
   console.log('Browser check: a vertical swipe on a waveform scrolls the page; a sideways drag sets the loop');
   await page.goto(`${projectBase}/compare?runs=${firstRun.id},${thirdRun.id}&tab=artifacts`);

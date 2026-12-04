@@ -86,8 +86,6 @@ export const sweepsText = localized({
   sweepTrialObjective: '試行の目的値',
   sweepTrialIndex: '試行',
   sweepObjectiveValue: '目的値',
-  sweepTrialRun: 'Run',
-  sweepTrialJob: 'Job',
   sweepSortByTrial: '試行番号順',
   sweepTrialsOrder: '試行の並び順',
   sweepSortByObjective: '目的値の良い順',
@@ -114,6 +112,7 @@ export const sweepsTextTemplates = localized({
   sweepGridTooMany: (count: number, limit: number) =>
     `gridの組み合わせ数は${limit}までです（${count}通り）。値を減らすか、randomかbayesにしてください。`,
   sweepTrialRunName: (trialIndex: number) => `#${trialIndex}`,
+  sweepTrialOpenRun: (trialIndex: number) => `#${trialIndex}のRunを開く`,
   sweepEarlyStoppedReason: (stopReason: string) => `打ち切り: ${stopReason}`,
   sweepSeriesLimited: (shown: number, total: number) =>
     `新しい${shown}件の試行だけを表示しています（全${total}件）。`,
