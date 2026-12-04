@@ -98,16 +98,20 @@ describe('分析の目的metric', () => {
     expect(resolveAnalysisTarget(null, options)).toEqual({ source: 'latest_metric', metric: 'val_loss' });
     expect(resolveAnalysisTarget(null, { ...options, preferredMetric: 'missing' })).toEqual({
       source: 'latest_metric',
-      metric: 'acc',
+      metric: 'val_loss',
     });
   });
 
 
-  it('既定はSweepならobjective、それ以外は名前順で最初のmetricになる', () => {
+  it('既定はSweepならobjective、それ以外は損失のmetric、損失が無ければ名前順で最初のmetricになる', () => {
     expect(resolveAnalysisTarget(null, { metricKeys: ['acc', 'loss'], objectiveMetric: 'loss' })).toEqual({
       source: 'sweep_objective',
     });
     expect(resolveAnalysisTarget(null, { metricKeys: ['acc', 'loss'], objectiveMetric: null })).toEqual({
+      source: 'latest_metric',
+      metric: 'loss',
+    });
+    expect(resolveAnalysisTarget(null, { metricKeys: ['f1', 'acc'], objectiveMetric: null })).toEqual({
       source: 'latest_metric',
       metric: 'acc',
     });
@@ -116,13 +120,13 @@ describe('分析の目的metric', () => {
 
   it('選んだ目的がRun集合に無くなれば既定に戻る', () => {
     const options = { metricKeys: ['acc', 'loss'], objectiveMetric: null };
-    const loss = { source: 'latest_metric', metric: 'loss' } as const;
-    expect(resolveAnalysisTarget(loss, options)).toEqual(loss);
+    const accuracy = { source: 'latest_metric', metric: 'acc' } as const;
+    expect(resolveAnalysisTarget(accuracy, options)).toEqual(accuracy);
     expect(resolveAnalysisTarget({ source: 'latest_metric', metric: 'gone' }, options)).toEqual({
       source: 'latest_metric',
-      metric: 'acc',
+      metric: 'loss',
     });
-    expect(resolveAnalysisTarget({ source: 'sweep_objective' }, options)).toEqual({ source: 'latest_metric', metric: 'acc' });
+    expect(resolveAnalysisTarget({ source: 'sweep_objective' }, options)).toEqual({ source: 'latest_metric', metric: 'loss' });
   });
 
   it('metricが上限を超えても目的metricは表の取得に必ず含める', () => {
