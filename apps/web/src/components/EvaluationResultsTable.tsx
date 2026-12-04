@@ -2,6 +2,7 @@ import { Link } from 'react-router-dom';
 import type { AutomatedRunSummary, ModelAutomationRule } from '@mmt/contracts';
 import { ResponsiveTable, type ResponsiveTableColumn } from './ResponsiveTable';
 import { StatusBadge } from './StatusBadge';
+import { MetricNameWithBreaks } from './MetricNameWithBreaks';
 import { formatDate } from '../lib/format';
 import { formatMetricValue } from '../lib/evaluationComparisonDisplay';
 import type { EvaluationSummary, MetricSummaryRow, MetricValueAt } from '../lib/evaluationSummary';
@@ -122,11 +123,12 @@ export function EvaluationResultsTable({
   useLocale();
   const ruleName = (run: AutomatedRunSummary) =>
     rules.find((rule) => rule.id === run.ruleId)?.name ?? null;
+  // メトリクスの列は数が決まらない。見出しを名前の区切りで折り返し、列を数値の幅に保つ。
   const metricColumns: ResponsiveTableColumn<AutomatedRunSummary>[] = summary.metricKeys.map((metric) => ({
     key: `metric:${metric}`,
     priority: 'secondary',
-    header: metric,
-    className: 'mono',
+    header: <MetricNameWithBreaks name={metric} />,
+    className: 'mono evaluation-metric-column',
     render: (run) => formatRunMetric(run, metric),
   }));
   return (
@@ -159,16 +161,17 @@ export function EvaluationResultsTable({
             header: text.status,
             render: (run) => <StatusBadge status={run.status} />,
           },
+          // 正解セットと上流の出力は件数だけなので、行を開いて読ませ、メトリクスの列に幅を回す。
           {
             key: 'reference',
-            priority: 'secondary',
+            priority: 'detail',
             header: text.evaluationReferenceSet,
             className: 'mono',
             render: (run) => run.referenceDatasetVersionIds.length || '—',
           },
           {
             key: 'upstream',
-            priority: 'secondary',
+            priority: 'detail',
             header: text.evaluationUpstreamOutputs,
             className: 'mono',
             render: (run) => run.upstreamDatasetVersionIds.length || '—',
