@@ -1,5 +1,5 @@
 import type { DatasetUsage } from '@mmt/contracts';
-import { Link } from 'react-router-dom';
+import { DatasetVersionNameLinks } from '../DatasetVersionNameLinks';
 import { JsonDetails } from '../JsonDetails';
 import { workflowsText as labels } from '../../i18n/workflows';
 import { datasetUsageLabel } from '../../lib/workflowLabels';
@@ -20,12 +20,7 @@ export function DatasetUsagePanel({
       <ul>
         {usage.map((input, index) => (
           <li key={index}>
-            <Link
-              className="mono"
-              to={`/projects/${projectId}/datasets?version=${input.datasetVersionId}`}
-            >
-              {input.datasetVersionId}
-            </Link>
+            <DatasetVersionNameLinks projectId={projectId} versionIds={[input.datasetVersionId]} />
             <span>{datasetUsageLabel(input)}</span>
             {Object.keys(input.selection).length > 0 && <JsonDetails value={input.selection} />}
           </li>
