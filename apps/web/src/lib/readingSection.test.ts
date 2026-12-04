@@ -20,7 +20,7 @@ describe('今読んでいる節', () => {
     expect(pickReadingSection({ ...middleOfPage, sections })).toBe('groups');
   });
 
-  it('見出しのすぐ下で止めたスクロールでも、その節を示す', () => {
+  it('目次から移った位置のすぐ下で止めたスクロールでも、その節を示す', () => {
     const sections = [section('members', -400), section('groups', LANDING_TOP + 7)];
     expect(pickReadingSection({ ...middleOfPage, sections })).toBe('groups');
   });
@@ -28,6 +28,43 @@ describe('今読んでいる節', () => {
   it('次の節の頭がまだ下にあれば、前の節を読み続けている', () => {
     const sections = [section('members', -400), section('groups', 300)];
     expect(pickReadingSection({ ...middleOfPage, sections })).toBe('members');
+  });
+
+  it('ホイールで見出しを画面の上の方に止めたら、前の節の終わりが少し残っていてもその節を示す', () => {
+    const sections = [
+      section('shares', -190),
+      section('notifications', LANDING_TOP + 35),
+      section('audit', 680),
+    ];
+    expect(pickReadingSection({ ...middleOfPage, sections })).toBe('notifications');
+  });
+
+  it('目次で選んだ短い節は、次の節の頭がすぐ下に上がってきていてもそれを示す', () => {
+    const sections = [
+      section('members', -400),
+      section('groups', LANDING_TOP),
+      section('accounts', LANDING_TOP + 120),
+    ];
+    expect(pickReadingSection({ ...middleOfPage, sections, targetId: 'groups' })).toBe('groups');
+  });
+
+  it('スクロールで短い節を画面の上の方に止めたら、すぐ下の次の節ではなくその節を示す', () => {
+    const sections = [
+      section('connection', -300),
+      section('storage', LANDING_TOP + 35),
+      section('shares', LANDING_TOP + 180),
+    ];
+    expect(pickReadingSection({ ...middleOfPage, sections })).toBe('storage');
+  });
+
+  it('節の頭が止まる位置を過ぎて上へ消えたら、帯に入った次の節を示す', () => {
+    const sections = [section('storage', -40), section('shares', LANDING_TOP + 100)];
+    expect(pickReadingSection({ ...middleOfPage, sections })).toBe('shares');
+  });
+
+  it('目次で選んだ節からスクロールで離れたら、読んでいる節を示す', () => {
+    const sections = [section('members', -400), section('groups', LANDING_TOP + 35), section('tokens', 700)];
+    expect(pickReadingSection({ ...middleOfPage, sections, targetId: 'members' })).toBe('groups');
   });
 
   it('ページの上端では、頭が下にあっても先頭の節を示す', () => {
