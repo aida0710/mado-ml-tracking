@@ -9,6 +9,7 @@ export const workbenchText = localized({
   editTask: 'Taskを編集',
   noTasks: 'Taskはまだありません',
   noTasksCanCreate: 'Taskはまだありません。［Taskを作成］で、実行するコードバージョンと使うコンピュータを保存します。',
+  taskFilters: 'Taskの絞り込み',
   taskRevision: 'Taskの改訂番号',
   taskHistory: '実行履歴',
   noTaskRuns: 'このTaskの実行履歴はまだありません',

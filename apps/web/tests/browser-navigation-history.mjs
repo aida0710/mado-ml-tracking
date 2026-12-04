@@ -200,10 +200,10 @@ try {
   assert.equal(new URL(page.url()).searchParams.has('historyCursor'), false);
   await page.getByTestId('task-history-older').click();
   await runLink(2, 51).waitFor();
-  // 絞り込みの欄（role=search）と選択欄が同じ名前を持つので、欄の中の選択欄を選ぶ。
+  // 帯は「Taskの絞り込み」、中の選択欄は「Experiments」と、読み上げで別の名前を持つ。
   await page
-    .getByRole('search', { name: 'Experiments', exact: true })
-    .locator('select')
+    .getByRole('search', { name: 'Taskの絞り込み', exact: true })
+    .getByRole('combobox', { name: 'Experiments', exact: true })
     .selectOption(api.state.experiments[0].id);
   await runLink(1, 1).waitFor();
   assert.equal(new URL(page.url()).searchParams.has('historyCursor'), false);

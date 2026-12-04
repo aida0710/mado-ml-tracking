@@ -7,6 +7,7 @@ export const workbenchText = {
   editTask: 'Edit task',
   noTasks: 'No tasks yet',
   noTasksCanCreate: 'No tasks yet. Use Create task to save which code version runs on which computer.',
+  taskFilters: 'Task filters',
   taskRevision: 'Task revision',
   taskHistory: 'Execution history',
   noTaskRuns: 'No execution history for this task yet',
