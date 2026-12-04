@@ -252,7 +252,8 @@ const captures = {
     await open(`${projectPath}/settings`);
     // プロジェクト設定の監査ログは畳んであるので、開いてから撮る。
     await page.getByText(label.projectAuditEventsShow, { exact: true }).click();
-    await page.waitForLoadState('networkidle').catch(() => {});
+    // 開いてから行を読む。行が出る前に寄せると、ページの終わりで止まって見出しが下に残る。
+    await page.locator('.project-audit-events tbody tr').first().waitFor();
     await scrollToHeading(label.auditEvents, 72);
   },
 };
