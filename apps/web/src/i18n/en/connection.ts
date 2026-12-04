@@ -1,13 +1,14 @@
 // Python SDK（mado-tracking）から記録する手順の案内。プロジェクト設定とExperimentsの画面に出す。
 export const connectionText = {
   recordingConnection: 'Connect from SDK',
-  recordingConnectionIssueToken: 'Issue API token for this project',
   recordingGuideToggle: 'Record with SDK',
   projectId: 'Project ID',
   experimentId: 'Experiment ID',
   recordingSdkInstall: 'Install (Python 3.11 or later)',
   recordingEnvironment: 'Environment variables (enter the token when running)',
   recordingPython: 'Python example',
+  recordingExamples: 'Setup examples (install, environment variables, Python)',
+  recordingTokenIssuedIn: 'Issue the API token in',
   recordingSdkExperimentByName:
     'Pass experiment_name="experiment name" to start_run to choose the experiment by name instead of ID. If no experiment has that name, one is created.',
   recordingSdkNamedExperiment:

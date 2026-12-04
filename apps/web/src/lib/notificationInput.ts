@@ -68,7 +68,13 @@ export function buildChannelPatch(
   };
 }
 
-export function buildRuleCreate(values: FormValues): NotificationRuleCreate {
+/**
+ * ルールのフォームの値から、作成と変更の両方で送る設定を作る。条件を選ばなければfilterは{}で、
+ * 変更ではそれが前の条件を外す。
+ */
+export function buildRuleSettings(
+  values: FormValues,
+): Required<Pick<NotificationRuleCreate, 'channelId' | 'eventTypes' | 'filter'>> {
   const channelId = getFieldValue(values, 'channelId');
   if (!channelId) throw new Error(text.notificationRuleChannelRequired);
   const eventTypes = getSelectedValues(values, 'eventTypes') as NotificationEventType[];

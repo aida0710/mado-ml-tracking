@@ -212,7 +212,9 @@ try {
       (await json(`/projects/${projectId}/runs/${job.runId}`)).inputDatasetVersionIds,
       [datasetVersion.id],
     );
+  // 停止は選んだJobの詳細から。
   await page.goto(`${projectBase}/jobs`);
+  await page.getByRole('button', { name: 'UI training enqueue (retry 2)', exact: true }).click();
   await page.getByRole('button', { name: '停止を要求', exact: true }).click();
   await submit('停止する');
 
@@ -227,7 +229,7 @@ try {
   await page.getByLabel('説明', { exact: true }).fill('ブラウザで保存したプロジェクト設定');
   await page.getByRole('button', { name: '保存', exact: true }).first().click();
   await page.getByText('プロジェクト設定を保存しました', { exact: true }).waitFor();
-  await page.getByRole('button', { name: 'API tokenを発行', exact: true }).click();
+  await page.getByRole('button', { name: 'このProject用のAPI tokenを発行', exact: true }).click();
   // 開発用のアプリには前の実行のtokenが残るので、この実行のtokenを名前で見分ける。
   const tokenName = `UI verification token ${new Date().toISOString()}`;
   await fill('名前', tokenName);
@@ -242,7 +244,7 @@ try {
   await page
     .getByRole('row')
     .filter({ hasText: tokenName })
-    .getByRole('button', { name: '失効', exact: true })
+    .getByRole('button', { name: `「${tokenName}」を失効`, exact: true })
     .first()
     .click();
   await submit('失効');

@@ -19,7 +19,7 @@ export const hooksText = {
   hookList: 'Hooks',
   hookExecutions: 'Execution history',
   newHook: 'Create hook',
-  noHooks: 'No hooks yet',
+  noHooks: 'No hooks yet. Use “Create hook” to start a job when a run finishes, a model is registered, and more.',
   noHookExecutions: 'No execution history yet',
   hookTrigger: 'Trigger',
   hookOwner: 'Owner',

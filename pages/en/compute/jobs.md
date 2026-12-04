@@ -19,20 +19,16 @@ Each Job has one Run. What the Job produced (metrics, Artifacts, exit status) st
 
 | Column | Contents |
 | --- | --- |
-| **Job** | The first 8 characters of the Job ID. Press it to open the details below the list |
+| **Job** | The Run name, with the run kind and the first 8 characters of the Job ID under it. Press the Run name to open the details beside the list. Runs resumed from a checkpoint get **Resumed** |
 | **Status** | **Queued**, **Assigned**, **Running**, **Completed**, **Failed**, **Canceled**. A site Job also shows its phase (**Waiting for manual submission**, **Submitting**, **In scheduler queue**, **Preparing / Waiting for GPU**) or why it ended (**Timed out**, **Queue timeout**, **Submission failed**). A Job without a heartbeat for 60 seconds or more gets **No response**, and a Job asked to stop gets **Stop requested** |
-| **Run** | Run name and run kind. Press it to open the Run. Runs resumed from a checkpoint get **Resumed** |
-| **Created by** | The person who created the Job's Run. For Jobs of automation rules and hooks, the rule's or hook's owner |
 | **Task** | The Task the Job was launched from |
-| **Computer** | The computer that runs the Job |
-| **GPU ID** | GPU IDs the Job uses. Site Jobs show a count such as `GPU ×2`; Jobs without GPUs show **CPU only** |
-| **Execution location** | For site Jobs, the runner's host and the scheduler's job ID |
-| **Launch source** | What started the Job when a person did not start it directly (table below) |
-| **Attempt** | "Attempt / maximum attempts". A Job a person retried past its maximum shows, for example, `4 (automatic retries stop at attempt 3)` |
+| **Launch source** | The person who created the Job's Run. When a person did not start the Job directly, what started it (table below) is shown above. For Jobs of automation rules and hooks, the creator is the rule's or hook's owner |
+| **Runs on** | The computer that runs the Job, with its GPUs under it (GPU IDs; site Jobs show a count such as `GPU ×2`, and Jobs without GPUs show **CPU only**). Site Jobs also show the runner's host and the scheduler's job ID |
 | **Created at** | When the Job was created |
-| **Actions** | **Request stop**, **Rerun as a new run**, **Resume from latest checkpoint** ([Stop and retry](#stop-and-retry)) |
 
-**Status** above the list filters by status, such as queued or failed.
+The stop and rerun buttons and the attempt count are in the [details](#job-details) that open when you select a Job.
+
+Above the list, search by part of a Run name, Task name, or Job ID, and filter by status. When the list has more than one launch source or computer, **Launch source** (Launched by a user, Sweep, Automation, Workflow, Hook, Parent job) and **Runs on** filter by them too. The filters stay in the URL, so sharing it opens the same list.
 
 The **Launch source** column shows:
 
@@ -40,6 +36,7 @@ The **Launch source** column shows:
 | --- | --- | --- |
 | `Sweep: lr-search #3` | A Sweep trial (Sweep name and trial number) | Opens the Sweep |
 | `Automation: infer on registration` | An automation rule (rule name) | — |
+| `Workflow execution` | A step of a [workflow](/en/compute/workflows) | Opens that execution |
 | `Hook: evaluate after training` | A [hook](/en/compute/hooks) | Opens the hook |
 | `Parent job: 1a2b3c4d` | A child Job created by the code of a driver Job | Opens the parent Job's details |
 | `array 3 / 10` | One member of a Job array (index / size) | Lists only the Jobs of that array |
@@ -147,15 +144,16 @@ Global administrators also see **Worker (any project)** in a computer's details 
 
 ## Job details {#job-details}
 
-Press a Job ID in the **Job** column to open its details below the list; the page scrolls there. The heading is the Run name. **Hide details** closes them. The URL gets `?job=<Job ID>`, so sharing it opens the same Job's details.
+Press a Run name in the **Job** column to open its details beside the list. While the details are open, the list keeps only the **Job**, **Status**, and **Created at** columns, and the details stay at the top of the screen. On narrow screens the details open below the list and the page scrolls there. The heading is the Run name. **Hide details** closes them. The URL gets `?job=<Job ID>`, so sharing it opens the same Job's details.
 
 From top to bottom, the details show:
 
-1. Why a queued Job has not started ([When a queued Job does not start](#queued-job-does-not-start))
-2. Fields: Job ID, status, GPU ID, Heartbeat, **Exit code**, **Job error**. Site Jobs add the phase, time limit, scheduler job ID, submission time, runner host, job shell version, and automatic retries. Array index, parent Job, hook, and chain depth appear when they apply
-3. The guide for Jobs waiting for manual submission (manual-submission sites)
-4. The log
-5. **Execution snapshot**: the Task revision, code version, command, and so on at launch ([Tasks and code versions](/en/models/tasks))
+1. The stop and rerun buttons ([Stop and retry](#stop-and-retry)) and **Open run**
+2. Why a queued Job has not started ([When a queued Job does not start](#queued-job-does-not-start))
+3. Fields: Job ID, Run, status, Task, launch source, creator, computer, GPU ID, attempt, created at, Heartbeat, **Exit code**, **Job error**. Site Jobs add the phase, time limit, scheduler job ID, submission time, runner host, job shell version, and automatic retries. Chain depth appears when it applies. The attempt is "attempt / maximum attempts"; a Job a person retried past its maximum shows, for example, `4 (automatic retries stop at attempt 3)`
+4. The guide for Jobs waiting for manual submission (manual-submission sites)
+5. The log
+6. **Execution snapshot**: the Task revision, code version, command, and so on at launch ([Tasks and code versions](/en/models/tasks))
 
 To find why a Job failed, look at **Job error** and **Exit code** first, then read the log.
 
@@ -180,7 +178,7 @@ The level and search filters apply to the lines loaded. To search older lines wh
 
 ## Stop and retry {#stop-and-retry}
 
-The buttons in the **Actions** column stop or rerun a Job. Each opens a confirmation that names the Run, the creator, and the computer, and says what will happen.
+The buttons under the heading of a Job's details stop or rerun it. Each opens a confirmation that names the Run, the creator, and the computer, and says what will happen.
 
 | Button | Shown for | What it does |
 | --- | --- | --- |
@@ -195,11 +193,11 @@ Press **Stop** or **Rerun** in the confirmation. After a stop is requested, **Re
 - A retry starts from the beginning. The Run is named like `<original Run name> (retry 2)` and keeps the code version, execution mode, Task revision, parameters, computer, and GPUs.
 - Maximum attempts limits automatic retries only. People can retry a Job that reached its maximum attempts, including hook Jobs (maximum attempts 1 by default) and automation rule Jobs. Past the limit, the **Attempt** column shows `2 (automatic retries stop at attempt 1)`.
 - Retries traced back from the same Job are limited to attempt 100.
-- One Job gets at most one retry (resuming from a checkpoint included). Pressing **Rerun as a new run** again on a Job that was already retried opens the Run created before. To run it once more, retry from the row of the Job that the retry created.
+- One Job gets at most one retry (resuming from a checkpoint included). Pressing **Rerun as a new run** again on a Job that was already retried opens the Run created before. To run it once more, retry from the details of the Job that the retry created.
 
 ### Who can stop and retry
 
-Only the Job's creator (the creator of its Run) and Project admins can stop, retry, or resume a Job from a checkpoint. In other people's rows, the **Actions** column shows `Only the creator or a project administrator can stop or rerun` instead of buttons. For automation rule and hook Jobs, the creator is the rule's or hook's owner; when the owner is a Service Account, a Project admin retries them.
+Only the Job's creator (the creator of its Run) and Project admins can stop, retry, or resume a Job from a checkpoint. The details of other people's Jobs show `Only the creator or a project administrator can stop or rerun` instead of buttons. For automation rule and hook Jobs, the creator is the rule's or hook's owner; when the owner is a Service Account, a Project admin retries them.
 
 ## Permissions
 

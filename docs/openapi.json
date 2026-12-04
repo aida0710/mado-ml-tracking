@@ -53280,13 +53280,65 @@
               "schema": {
                 "type": "object",
                 "properties": {
+                  "channelId": {
+                    "type": "string",
+                    "format": "uuid"
+                  },
+                  "eventTypes": {
+                    "minItems": 1,
+                    "maxItems": 8,
+                    "type": "array",
+                    "items": {
+                      "type": "string",
+                      "enum": [
+                        "run.failed",
+                        "run.canceled",
+                        "run.finished",
+                        "automation.failed",
+                        "job.heartbeat_stale",
+                        "job.heartbeat_recovered",
+                        "worker.offline",
+                        "plugin.delivery_stalled"
+                      ]
+                    }
+                  },
+                  "filter": {
+                    "type": "object",
+                    "properties": {
+                      "runKinds": {
+                        "minItems": 1,
+                        "maxItems": 5,
+                        "type": "array",
+                        "items": {
+                          "type": "string",
+                          "enum": [
+                            "inference",
+                            "evaluation",
+                            "training",
+                            "finetuning",
+                            "processing"
+                          ]
+                        }
+                      },
+                      "experimentIds": {
+                        "minItems": 1,
+                        "maxItems": 100,
+                        "type": "array",
+                        "items": {
+                          "type": "string",
+                          "format": "uuid"
+                        }
+                      },
+                      "automationOnly": {
+                        "type": "boolean"
+                      }
+                    },
+                    "additionalProperties": false
+                  },
                   "enabled": {
                     "type": "boolean"
                   }
                 },
-                "required": [
-                  "enabled"
-                ],
                 "additionalProperties": false
               }
             }

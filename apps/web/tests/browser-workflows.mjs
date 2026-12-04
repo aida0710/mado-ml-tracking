@@ -75,6 +75,11 @@ async function startResumeAndStop() {
     await page.waitForURL(`**?execution=${running.id}`);
     await page.locator('.workflow-execution h2 .status-badge', { hasText: '実行中' }).waitFor();
 
+    // 選んだバージョンのステップは開いた状態で出し、実行のボタンは見出しの横に置く。
+    const steps = page.getByRole('region', { name: 'ステップ', exact: true });
+    await steps.locator('.workflow-step').first().getByText('Task', { exact: true }).waitFor();
+    await page.locator('.page-header').getByRole('button', { name: 'ワークフローを実行', exact: true }).waitFor();
+
     // 古いバージョンは求めたときに読む。
     const versionChoice = page.getByRole('combobox', { name: 'ワークフローのバージョン', exact: true });
     await versionChoice.click();
@@ -205,6 +210,26 @@ async function englishScreen() {
     await shot(page, 'workflow-english');
     assert.deepEqual(session.pageErrors, []);
     console.log('ok: the workflow screen and its confirmations are in English');
+  } finally {
+    await session.context.close();
+  }
+}
+
+async function emptyList() {
+  const session = await openSession();
+  const { page } = session;
+  try {
+    await page.route(
+      (url) => url.pathname === `/api/projects/${session.api.state.project.id}/workflows`,
+      (route) => route.fulfill({ json: { items: [] } }),
+    );
+    await page.goto(`${base}/projects/${session.api.state.project.id}/workflows`);
+    // 空の一覧は表を出さず、何を作ればよいかを示す。
+    await page.getByText('ワークフローはまだありません。', { exact: false }).waitFor();
+    assert.equal(await page.getByRole('table').count(), 0);
+    await shot(page, 'workflows-empty');
+    assert.deepEqual(session.pageErrors, []);
+    console.log('ok: an empty workflow list says what to create');
   } finally {
     await session.context.close();
   }
@@ -396,14 +421,18 @@ async function runDetailsAndJobs() {
       },
     ];
     await page.setViewportSize(DESKTOP);
-    await page.goto(`${base}/projects/${api.state.project.id}/jobs`);
-    const resumeLink = page.getByRole('link', { name: 'ワークフローの画面で再開', exact: true });
+    // 操作は選んだJobの詳細にある。
+    await page.goto(`${base}/projects/${api.state.project.id}/jobs?job=00000000-0000-4000-8000-0000000f0a01`);
+    const detail = page.locator('.job-detail');
+    const resumeLink = detail.getByRole('link', { name: 'ワークフローの画面で再開', exact: true });
     await resumeLink.waitFor();
     assert.equal(await page.getByRole('button', { name: '新しいRunで再実行' }).count(), 0);
     assert.ok((await resumeLink.getAttribute('href')).endsWith(`?execution=${failed.id}`));
     // 終わったステップには再開するものが無い。そのJobは実行を開くだけ。
-    const openLink = page.getByRole('link', { name: 'ワークフローを開く', exact: true });
-    assert.equal(await openLink.count(), 1);
+    await page.goto(`${base}/projects/${api.state.project.id}/jobs?job=00000000-0000-4000-8000-0000000f0a03`);
+    const openLink = detail.getByRole('link', { name: 'ワークフローを開く', exact: true });
+    await openLink.waitFor();
+    assert.equal(await detail.getByRole('link', { name: 'ワークフローの画面で再開' }).count(), 0);
     assert.ok((await openLink.getAttribute('href')).endsWith(`?execution=${finished.id}`));
     await page.goto(`${base}/projects/${api.state.project.id}/jobs?job=00000000-0000-4000-8000-0000000f0a02`);
     await page.getByText('workerを新しいmado-trackingに更新すると受け取ります', { exact: false }).waitFor();
@@ -500,6 +529,7 @@ try {
     startResumeAndStop,
     whatViewersAndOtherEditorsSee,
     englishScreen,
+    emptyList,
     definitionDialog,
     runDetailsAndJobs,
     confirmationsFollowTheExecution,

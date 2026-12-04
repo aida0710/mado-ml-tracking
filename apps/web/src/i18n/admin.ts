@@ -70,8 +70,6 @@ export const adminText = localized({
   accountPassword: 'パスワード',
   passwordChange: 'パスワードの変更',
   accountTokens: '自分のAPI token',
-  accountTokenProject: 'プロジェクト',
-  accountTokenAllProjects: 'すべて',
   accountTokenNoProjects: 'API tokenを発行するには、プロジェクトを作成するか参加してください。',
 } as const, english.adminText);
 

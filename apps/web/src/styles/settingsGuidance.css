@@ -10,6 +10,24 @@
 .admin-audit .audit-label {
   white-space: nowrap;
 }
+/* プロジェクト設定は節が多いので、空の表の案内は大きな枠にせず、見出しの下に1行で出す。 */
+.project-settings-page .page-section-anchor > .settings-section .state-message {
+  min-height: 0;
+  justify-content: flex-start;
+  padding: 4px 0 8px;
+}
+/* SDKの設定例は設定のページでは畳む。開くと、例のコピーのボタンが並ぶ。 */
+.recording-connection-examples > summary {
+  cursor: pointer;
+  font-weight: 500;
+}
+/* プロジェクト設定の通知ルールの状態。送信不可のときはバッジの下に理由を添える。 */
+.notification-state {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+}
 /* スマートフォンでは名前を再び折り返し、行のイベントを開くボタンを見えたままにする。 */
 @media (width < 900px) {
   .settings-stack .audit-label,

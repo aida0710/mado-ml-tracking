@@ -2,8 +2,8 @@ export const workflowsText = {
   workflows: 'Workflows',
   workflowDescription:
     'Pin preprocessing, training and evaluation settings, then run them in order.',
-  workflowCatalogBoundary:
-    'The Data Catalog records data origins and storage. Workflows record processing conditions, quality and the versions used for training.',
+  workflowsEmpty:
+    'No workflows yet. Chain tasks from Tasks with Create workflow to run them again and again under the same settings.',
   workflowNew: 'Create workflow',
   workflowNewVersion: 'Create new version',
   workflowVersion: 'Workflow version',
@@ -114,6 +114,9 @@ export const workflowsText = {
 // 値を埋め込む文言。
 export const workflowsTextTemplates = {
   workflowVersionLabel: (revision: number) => `v${revision}`,
+  workflowModelFromStep: (stepName: string) => `Output of step “${stepName}”`,
+  workflowStepOutput: (stepName: string, datasetName: string | null) =>
+    datasetName ? `${datasetName} from step “${stepName}”` : `All outputs of step “${stepName}”`,
   workflowStartTarget: (workflowName: string, revision: number) =>
     `Starts version v${revision} of the workflow “${workflowName}”.`,
   workflowResumeTarget: (executionId: string, revision: number) =>

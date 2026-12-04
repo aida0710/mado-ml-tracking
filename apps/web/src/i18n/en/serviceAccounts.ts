@@ -17,7 +17,13 @@ export const serviceAccountsText = {
   disableServiceAccount: 'Disable',
   enableServiceAccount: 'Enable',
   issueToken: 'Issue API token',
+  issueProjectToken: 'Issue API token for this project',
   personalTokens: 'My API tokens',
+  personalTokensScope: 'A token issued on screen works only in the project chosen when it was issued.',
+  personalTokensElsewhere: 'Tokens for other projects are listed and issued in',
+  personalTokensEmptyHere: 'You have no tokens for this project yet.',
+  tokenUsableProject: 'Usable in',
+  tokenAllProjects: 'All projects',
   projectTokens: 'Project tokens',
   projectTokensDescription:
     'All user and service account tokens limited to this project. Token values are not displayed.',
@@ -89,6 +95,11 @@ export const serviceAccountsTextTemplates = {
   tokenExpiryDays: (days: number) => `${days} days`,
   tokenExpiryTimezone: (timezone: string) => `Times use ${timezone}.`,
   serviceAccountTokenTitle: (name: string) => `Issue token for ${name}`,
+  issueTokenFor: (name: string) => `Issue API token for “${name}”`,
+  editServiceAccountFor: (name: string) => `Change “${name}”`,
+  disableServiceAccountFor: (name: string) => `Disable “${name}”`,
+  enableServiceAccountFor: (name: string) => `Enable “${name}”`,
+  revokeTokenFor: (name: string) => `Revoke “${name}”`,
   disableServiceAccountConfirm: (name: string) =>
     `Disable “${name}”? All tokens of this service account will stop working from the next request.`,
 };

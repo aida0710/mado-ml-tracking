@@ -1,4 +1,52 @@
-/* Job。選んだJobの見出し、Jobが待っている理由、ログの帯（Jobsの画面、RunのLogsのタブ）。 */
+/* Job。Jobsの一覧のセル、選んだJobの詳細、Jobが待っている理由、ログの帯（Jobsの画面、RunのLogsの
+   タブ）。 */
+.job-run-cell {
+  min-width: 180px;
+}
+/* Jobsの1つのセルに並べる短い情報。Run名と種別、起動元と作成者、コンピュータとGPUと動く場所。 */
+.job-cell-lines {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+}
+/* 選んだJobの詳細は一覧の横に置き、上部バーの下に留める。一覧を下までスクロールしてから選んでも
+   詳細が見え、ログが長くても動くのは詳細の中だけになる（Projectの帯はスクロールで隠れる）。
+   900px未満では詳細は一覧の下にあるので留めない。 */
+.jobs-page .registry-detail {
+  position: sticky;
+  top: calc(var(--topbar-height) + 16px);
+  max-height: calc(100vh - var(--topbar-height) - 32px);
+  overflow-y: auto;
+}
+@media (width < 900px) {
+  .jobs-page .registry-detail {
+    position: static;
+    max-height: none;
+    overflow-y: visible;
+  }
+}
+/* 詳細を横に出した一覧は、この幅では作成日時の列まで入らない（入れると表が横に動く）。900px未満
+   の一覧では作成日時は行を開いた中（dd）にあるので、表の列（th・td）だけを隠す。 */
+@media (width < 1200px) {
+  .jobs-page .registry-list :is(th, td).job-created-cell {
+    display: none;
+  }
+}
+.job-detail > .details-list {
+  max-width: 640px;
+}
+/* 停止・再実行と、Runを開くリンク。詳細の見出しのすぐ下に置く。 */
+.job-detail-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin: 12px 0 16px;
+}
+.job-control-reason {
+  margin: 0;
+}
 .job-detail-heading {
   display: flex;
   flex-wrap: wrap;

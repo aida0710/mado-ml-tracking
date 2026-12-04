@@ -2,6 +2,7 @@ import type {
   NotificationChannelCreate,
   NotificationChannelPatch,
   NotificationRuleCreate,
+  NotificationRulePatch,
 } from '@mmt/contracts';
 import { notificationsApi } from '../api/notifications';
 import { trackingApi } from '../api/tracking';
@@ -34,8 +35,8 @@ export function useNotificationSettings(projectId: string | null) {
       notificationsApi.updateChannel(channelId, body),
     testChannel: (channelId: string) => notificationsApi.testChannel(channelId),
     createRule: (body: NotificationRuleCreate) => notificationsApi.createRule(projectId!, body),
-    setRuleEnabled: (ruleId: string, enabled: boolean) =>
-      notificationsApi.setRuleEnabled(projectId!, ruleId, enabled),
+    updateRule: (ruleId: string, body: NotificationRulePatch) =>
+      notificationsApi.updateRule(projectId!, ruleId, body),
   };
 }
 

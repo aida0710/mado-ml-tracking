@@ -283,13 +283,17 @@ try {
     api.state.project.role = 'editor';
     const { context, page, screenshot } = await openPage({ guard });
     await page.goto(`${base}/projects/${api.state.project.id}/jobs`);
-    const table = page.locator('table').filter({ hasText: '作成者' });
-    await table.waitFor();
-    const colleagueRow = table.getByRole('row', { name: /colleague-training/ });
-    await colleagueRow.getByText(COLLEAGUE.displayName).waitFor();
-    assert.equal(await colleagueRow.getByRole('button', { name: '停止を要求' }).count(), 0);
+    // 一覧は作成者を起動元の列に出し、停止・再実行は行を選んで開く詳細に置く。
+    const jobRow = (name) => page.getByRole('row', { name });
+    const detail = page.locator('.job-detail');
+    await jobRow(/colleague-training/).getByText(COLLEAGUE.displayName).waitFor();
+    await jobRow(/colleague-training/).getByRole('button', { name: /colleague-training/ }).click();
+    await detail.getByText('停止・再実行は作成者かProject adminだけができます').waitFor();
+    assert.equal(await detail.getByRole('button', { name: '停止を要求' }).count(), 0);
     await screenshot('07-jobs-started-by');
-    await table.getByRole('row', { name: /finetuning-test-03/ }).getByRole('button', { name: '停止を要求' }).click();
+    await jobRow(/finetuning-test-03/).getByRole('button', { name: /finetuning-test-03/ }).click();
+    await detail.getByRole('heading', { name: /finetuning-test-03/ }).waitFor();
+    await detail.getByRole('button', { name: '停止を要求' }).click();
     const stop = page.getByRole('dialog', { name: 'Jobの停止' });
     await stop.getByText(/Run「finetuning-test-03」\s+作成者: UI検証担当\s+実行先: UI検証Compute/).waitFor();
     await stop.getByText(/実行中のプロセスへ停止を頼みます/).waitFor();
@@ -302,10 +306,9 @@ try {
       api.state.calls.some((call) => call.method === 'POST' && call.path.endsWith(cancelPath)),
     );
 
-    await table
-      .getByRole('row', { name: /training-test-01/ })
-      .getByRole('button', { name: '新しいRunで再実行' })
-      .click();
+    await jobRow(/training-test-01/).getByRole('button', { name: /training-test-01/ }).click();
+    await detail.getByRole('heading', { name: /training-test-01/ }).waitFor();
+    await detail.getByRole('button', { name: '新しいRunで再実行' }).click();
     const retry = page.getByRole('dialog', { name: '新しいRunで再実行' });
     await retry.getByText(/元のRunとJobはそのまま残ります/).waitFor();
     await screenshot('09-job-retry-confirm');

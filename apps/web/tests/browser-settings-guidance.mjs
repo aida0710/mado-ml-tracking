@@ -88,11 +88,11 @@ try {
       'プロジェクト',
       'Artifactの使用量',
       'S3のストレージ接続',
-      'SDKから接続',
       'Members',
       'Authentik group',
-      'データセットの共有',
       'Service Accounts',
+      'データセットの共有',
+      'SDKから接続',
       '自分のAPI token',
       '通知',
       '監査ログ',
@@ -120,6 +120,90 @@ try {
       .waitFor();
     await screenshot('02-channel-variable-missing');
     await channelDialog.getByRole('button', { name: 'キャンセル', exact: true }).click();
+    await context.close();
+  }
+
+  {
+    console.log('Notification rules: a rule is changed in the same form it was created with');
+    const guidance = createGuidanceApi();
+    const { api } = guidance;
+    const projectId = api.state.project.id;
+    const now = '2026-10-11T05:00:00Z';
+    const channel = (id, name, settings) => ({
+      id,
+      projectId: null,
+      kind: 'slack_webhook',
+      name,
+      urlEnv: 'MMT_NOTIFICATION_SLACK_URL',
+      secretEnv: null,
+      recipients: [],
+      enabled: true,
+      configured: true,
+      createdBy: api.state.user.id,
+      createdAt: now,
+      updatedAt: now,
+      ...settings,
+    });
+    const channels = [
+      channel('00000000-0000-4000-8000-00000000c001', 'ml-alerts'),
+      // API serverに送信設定が無い。有効でも届かない。
+      channel('00000000-0000-4000-8000-00000000c002', 'ops-alerts', { configured: false }),
+    ];
+    const rule = {
+      id: '00000000-0000-4000-8000-00000000c101',
+      projectId,
+      channelId: channels[0].id,
+      eventTypes: ['run.failed'],
+      filter: { runKinds: ['training'] },
+      enabled: true,
+      createdBy: api.state.user.id,
+      createdAt: now,
+    };
+    const patches = [];
+    const route = async (intercepted) => {
+      const request = intercepted.request();
+      const path = new URL(request.url()).pathname.replace(/^\/api/, '');
+      const reply = (payload) =>
+        intercepted.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(payload) });
+      if (path === `/projects/${projectId}/notification-channels`) return reply({ items: channels });
+      if (path === `/projects/${projectId}/notification-rules`) return reply({ items: [rule] });
+      if (path === `/projects/${projectId}/notification-rules/${rule.id}` && request.method() === 'PATCH') {
+        const patch = request.postDataJSON();
+        patches.push(patch);
+        Object.assign(rule, patch);
+        return reply(rule);
+      }
+      return guidance.route(intercepted);
+    };
+    const { context, page, screenshot } = await openPage({ guidance: { api, route } });
+    await page.goto(`${base}/projects/${projectId}/settings#settings-notifications`);
+    await page.getByRole('button', { name: '「ml-alerts」への通知ルールを変更', exact: true }).click();
+    const dialog = page.getByRole('dialog', { name: '通知ルールを変更' });
+    // 今の設定が入った状態で開く。
+    assert.equal(await dialog.getByRole('checkbox', { name: 'Runの失敗' }).isChecked(), true);
+    assert.equal(await dialog.getByRole('checkbox', { name: '学習', exact: true }).isChecked(), true);
+    await dialog.getByRole('combobox', { name: /通知先/ }).selectOption(channels[1].id);
+    await dialog.getByRole('checkbox', { name: 'Runの完了' }).check();
+    await dialog.getByRole('checkbox', { name: '学習', exact: true }).uncheck();
+    await screenshot('03-notification-rule-edit');
+    await dialog.getByRole('button', { name: '保存', exact: true }).click();
+    await dialog.waitFor({ state: 'detached' });
+    // 条件を外すと、filterは{}で送り、前の条件を残さない。
+    assert.deepEqual(patches, [
+      { channelId: channels[1].id, eventTypes: ['run.failed', 'run.finished'], filter: {} },
+    ]);
+    await page.getByRole('button', { name: '「ops-alerts」への通知ルールを無効にする', exact: true }).waitFor();
+    // 有効でも送れない通知先と、それを使うルールは「有効」と出さない。
+    const notifications = page.locator('#settings-notifications');
+    const channelRow = notifications.getByRole('row').filter({ hasText: 'ops-alerts' }).first();
+    await channelRow.getByText('送信不可', { exact: true }).waitFor();
+    assert.equal(await channelRow.getByText('有効', { exact: true }).count(), 0);
+    // 通知先の行のボタンは、読み上げではどの通知先のものかを名前で示す。
+    await channelRow.getByRole('button', { name: '通知先「ops-alerts」を変更', exact: true }).waitFor();
+    await channelRow.getByRole('button', { name: '通知先「ops-alerts」へテスト送信', exact: true }).waitFor();
+    const ruleTable = notifications.locator('table').filter({ hasText: '通知するイベント' });
+    await ruleTable.getByText('通知先に送信設定がありません', { exact: true }).waitFor();
+    await screenshot('03b-notification-unsendable');
     await context.close();
   }
 

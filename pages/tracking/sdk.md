@@ -48,7 +48,7 @@ py -3 -m venv .venv
 
 ## 接続先とtokenを設定する
 
-SDKは環境変数から接続先とAPI tokenを読みます。［Experiments］で実験を選び、見出しの右の［SDKで記録］を押すと、このProjectと実験のIDを入れた下の環境変数の例が開き、［コピー］で写せます（［プロジェクト設定］の同じ「SDKから接続」には、実験のIDを除いた例があります）。tokenはそこにある［このProject用のAPI tokenを発行］から作れます。記録には`read`と`runs:write`、Artifactを送るなら`artifacts:write`のscopeが必要です。このボタンはこれらを選んだ状態で発行画面を開きます（[API token](/admin/tokens)）。
+SDKは環境変数から接続先とAPI tokenを読みます。［Experiments］で実験を選び、見出しの右の［SDKで記録］を押すと、このProjectと実験のIDを入れた下の環境変数の例が開き、［コピー］で写せます（［プロジェクト設定］の同じ「SDKから接続」には、実験のIDを除いた例が畳んであります）。tokenは開いた案内の［このProject用のAPI tokenを発行］から作れます（［プロジェクト設定］では「自分のAPI token」の同じボタンから）。記録には`read`と`runs:write`、Artifactを送るなら`artifacts:write`のscopeが必要です。このボタンはこれらを選んだ状態で発行画面を開きます（[API token](/admin/tokens)）。
 
 | 環境変数 | 入力する値 | 例 |
 | --- | --- | --- |

@@ -1,4 +1,3 @@
-import { useState } from "react";
 import { Link } from "react-router-dom";
 import { useProject } from "../hooks/useProject";
 import { useAuditEvents } from "../hooks/useAuditEvents";
@@ -43,15 +42,8 @@ export function SettingsPage() {
   const projectMembers = useProjectMembers(project.id);
   // Service Accountに発行したtokenがProjectのtokenの一覧に出るよう、共有する。
   const serviceAccounts = useServiceAccounts(project.id, isProjectAdmin);
-  // ProjectTokensは個人のtokenを自分で読むので、マウントし直して、SDKのガイドから発行した
-  // tokenを出す。
-  const [tokenListRevision, setTokenListRevision] = useState(0);
-  const reloadTokenLists = () => {
-    setTokenListRevision((revision) => revision + 1);
-    if (isProjectAdmin) serviceAccounts.projectTokens.reload();
-  };
   return (
-    <section className="page management-page">
+    <section className="page management-page project-settings-page">
       <PageHeader title={text.settings} eyebrow={project.name} />
       {!showsExecutionScreens && (
         <p className="muted">
@@ -79,6 +71,8 @@ export function SettingsPage() {
             <ArtifactUsageSummary projectId={project.id} />
           </div>
         </div>
+        {/* 並びは目次（lib/projectSettingsSections.ts）と同じ。Projectそのもの、だれが使えるか、
+            SDKからの接続とtoken、運用（通知・監査ログ・アーカイブ）の順。 */}
         <div className="settings-stack">
           <div
             id={sectionIds.storageConnections}
@@ -89,17 +83,11 @@ export function SettingsPage() {
               canEdit={canEdit}
             />
           </div>
-          <div id={sectionIds.connection} className="page-section-anchor">
-            <RecordingConnectionGuide onTokenCreated={reloadTokenLists} />
-          </div>
           <div id={sectionIds.members} className="page-section-anchor">
             <ProjectMembers projectMembers={projectMembers} />
           </div>
           <div id={sectionIds.groups} className="page-section-anchor">
             <ProjectGroupBindings projectMembers={projectMembers} />
-          </div>
-          <div id={sectionIds.datasetShares} className="page-section-anchor">
-            <ProjectDatasetShares />
           </div>
           {isProjectAdmin && (
             <div
@@ -109,11 +97,14 @@ export function SettingsPage() {
               <ProjectServiceAccounts access={serviceAccounts} />
             </div>
           )}
+          <div id={sectionIds.datasetShares} className="page-section-anchor">
+            <ProjectDatasetShares />
+          </div>
+          <div id={sectionIds.connection} className="page-section-anchor">
+            <RecordingConnectionGuide isInProjectSettings />
+          </div>
           <div id={sectionIds.tokens} className="page-section-anchor">
-            <ProjectTokens
-              key={tokenListRevision}
-              projectTokens={serviceAccounts.projectTokens}
-            />
+            <ProjectTokens projectTokens={serviceAccounts.projectTokens} />
           </div>
           {isProjectAdmin && (
             <div id={sectionIds.notifications} className="page-section-anchor">

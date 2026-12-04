@@ -3,6 +3,8 @@ import type { NotificationChannel } from '@mmt/contracts';
 import {
   defaultRuleChannelId,
   missingEnvironmentNames,
+  notificationChannelState,
+  notificationRuleState,
   referencedEnvironmentNames,
 } from './notificationChannelReadiness';
 
@@ -54,5 +56,29 @@ describe('通知先の送信設定の確かめ', () => {
     expect(defaultRuleChannelId([channel('a', false), channel('b', true)])).toBe('b');
     expect(defaultRuleChannelId([channel('a', false), channel('c', false)])).toBe('a');
     expect(defaultRuleChannelId([])).toBe('');
+  });
+});
+
+describe('通知先とルールが送れるか', () => {
+  it('有効でも送信設定の無い通知先は送信不可になり、無効は無効のままになる', () => {
+    expect(notificationChannelState({ enabled: true, configured: true })).toBe('sendable');
+    expect(notificationChannelState({ enabled: true, configured: false })).toBe('unsendable');
+    expect(notificationChannelState({ enabled: false, configured: false })).toBe('disabled');
+  });
+
+  it('有効なルールでも通知先が無効か送信不可なら、その理由の状態になる', () => {
+    const enabled = { enabled: true };
+    expect(notificationRuleState(enabled, { enabled: true, configured: true })).toBe('sendable');
+    expect(notificationRuleState(enabled, { enabled: true, configured: false })).toBe(
+      'channelUnsendable',
+    );
+    expect(notificationRuleState(enabled, { enabled: false, configured: true })).toBe(
+      'channelDisabled',
+    );
+    // ルールを止めていれば、通知先の様子にかかわらず無効と出す。
+    expect(notificationRuleState({ enabled: false }, { enabled: true, configured: false })).toBe(
+      'disabled',
+    );
+    expect(notificationRuleState(enabled, undefined)).toBe('sendable');
   });
 });

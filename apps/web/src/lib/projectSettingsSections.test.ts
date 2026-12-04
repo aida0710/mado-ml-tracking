@@ -14,11 +14,16 @@ describe('プロジェクト設定の目次', () => {
       'settings-project',
       'settings-usage',
       'settings-storage-connections',
-      'settings-connection',
       'settings-members',
       'settings-groups',
       'settings-dataset-shares',
+      'settings-connection',
       'settings-tokens',
     ]);
+  });
+
+  it('SDKからの接続のすぐ後に、そのtokenを発行する「自分のAPI token」を置く', () => {
+    const ids = projectSettingsSections(true).map((section) => section.id);
+    expect(ids.indexOf('settings-tokens')).toBe(ids.indexOf('settings-connection') + 1);
   });
 });

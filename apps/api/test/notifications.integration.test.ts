@@ -527,7 +527,7 @@ describe.skipIf(!testDatabaseUrl)('通知チャネル・ルール・送信outbox
     expect(duplicate.status).toBe(409);
   });
 
-  it('ruleはProject adminが作り、editorは403、別Projectのchannelは404、有効切替だけできる', async () => {
+  it('ruleはProject adminが作り、editorは403、別Projectのchannelは404になる', async () => {
     const fixture = await setup();
     const globalChannel = await createChannel(fixture);
     const otherProject = await entity<{ id: string }>(
@@ -587,7 +587,7 @@ describe.skipIf(!testDatabaseUrl)('通知チャネル・ルール・送信outbox
         await request(harness.app, `${fixture.basePath}/notification-rules/${rule.id}`, {
           method: 'PATCH',
           cookie: fixture.projectAdmin.cookie,
-          body: { enabled: true, eventTypes: ['run.finished'] },
+          body: {},
         })
       ).status,
     ).toBe(422);
@@ -598,6 +598,83 @@ describe.skipIf(!testDatabaseUrl)('通知チャネル・ルール・送信outbox
         })
       ).status,
     ).toBe(403);
+  });
+
+  it('ruleは作成後に通知先・イベント・条件を変えられ、filterは丸ごと置き換わり、変えた項目が監査に残る', async () => {
+    const fixture = await setup();
+    const first = await createChannel(fixture);
+    const second = await createChannel(fixture, {
+      kind: 'slack_webhook',
+      name: 'ml-alerts-2',
+      urlEnv: 'MMT_NOTIFICATION_SLACK_URL',
+    });
+    const rule = await createRule(fixture, {
+      channelId: first.id,
+      eventTypes: ['run.failed'],
+      filter: { runKinds: ['training'], experimentIds: [fixture.experiment.id] },
+    });
+    const patchRule = (body: Record<string, unknown>, cookie = fixture.projectAdmin.cookie) =>
+      request(harness.app, `${fixture.basePath}/notification-rules/${rule.id}`, {
+        method: 'PATCH',
+        cookie,
+        body,
+      });
+
+    const edited = await entity<NotificationRule>(
+      await patchRule({
+        channelId: second.id,
+        eventTypes: ['run.failed', 'run.finished'],
+        filter: { automationOnly: true },
+      }),
+      200,
+    );
+    expect(edited).toMatchObject({
+      id: rule.id,
+      channelId: second.id,
+      eventTypes: ['run.failed', 'run.finished'],
+      filter: { automationOnly: true },
+      enabled: true,
+    });
+    // 送らなかった項目は変わらない。{}は条件を外す。
+    const cleared = await entity<NotificationRule>(await patchRule({ filter: {} }), 200);
+    expect(cleared).toMatchObject({
+      channelId: second.id,
+      eventTypes: ['run.failed', 'run.finished'],
+      filter: {},
+    });
+
+    const otherProject = await entity<{ id: string }>(
+      await request(harness.app, '/api/projects', {
+        method: 'POST',
+        cookie: fixture.administrator.cookie,
+        body: { name: 'Other Project' },
+      }),
+    );
+    const foreignChannel = await createChannel(fixture, {
+      kind: 'slack_webhook',
+      name: 'other-only',
+      urlEnv: 'MMT_NOTIFICATION_SLACK_URL',
+      projectId: otherProject.id,
+    });
+    expect((await patchRule({ channelId: foreignChannel.id })).status).toBe(404);
+    expect(
+      (await patchRule({ filter: { experimentIds: ['00000000-0000-4000-8000-000000000999'] } }))
+        .status,
+    ).toBe(404);
+    expect((await patchRule({ eventTypes: [] })).status).toBe(422);
+    expect((await patchRule({ eventTypes: ['run.failed'] }, fixture.editor.cookie)).status).toBe(
+      403,
+    );
+
+    const audit = await harness.database.query<{ details: Record<string, unknown> }>(
+      `SELECT details FROM audit_events WHERE action='notification.rule.update' AND outcome='success'
+      ORDER BY occurred_at,id`,
+    );
+    expect(audit.rows.map((row) => row.details.changed)).toEqual([
+      ['channelId', 'eventTypes', 'filter'],
+      ['filter'],
+    ]);
+    expect(audit.rows[1]!.details).toMatchObject({ channelId: second.id, filter: {} });
   });
 
   it('テスト送信は設定済みの送信部品で即時に送り、失敗はcodeだけを返す', async () => {

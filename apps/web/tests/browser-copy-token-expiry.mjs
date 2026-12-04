@@ -57,8 +57,9 @@ async function selectOption(scope, label, option) {
   await scope.getByRole('option', { name: option, exact: true }).click();
 }
 
+// 設定のページでは、自分のtokenを発行するボタンは「自分のAPI token」の欄だけにある。
 async function openTokenForm(name) {
-  await guide.getByRole('button', { name: 'このProject用のAPI tokenを発行', exact: true }).click();
+  await page.locator('#settings-tokens').getByRole('button', { name: 'このProject用のAPI tokenを発行', exact: true }).click();
   const dialog = page.getByRole('dialog');
   await dialog.getByLabel('名前').fill(name);
   return dialog;
@@ -115,7 +116,9 @@ try {
   }
   await page.setViewportSize({ width: 1440, height: 960 });
 
-  // コピーの失敗は、ボタンの名前の代わりに結果を出す（成功と同じく1.5秒で戻る）。
+  // コピーの失敗は、ボタンの名前の代わりに結果を出す（成功と同じく1.5秒で戻る）。設定のページでは
+  // 設定例が畳まれているので、開いてから試す。
+  await guide.getByText('設定例（インストール・環境変数・Python）', { exact: true }).click();
   const snippet = guide.locator('.code-snippet', { hasText: '環境変数' }).first();
   const snippetButton = snippet.getByRole('button');
   await snippetButton.scrollIntoViewIfNeeded();

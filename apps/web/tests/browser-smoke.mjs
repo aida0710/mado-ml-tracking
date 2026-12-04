@@ -174,7 +174,7 @@ try {
   await page.keyboard.press('Escape');
   await switcher.waitFor({ state: 'detached' });
   await page.getByRole('heading', { name: '監査ログ', exact: true }).waitFor();
-  await page.getByRole('button', { name: 'API tokenを発行', exact: true }).click();
+  await page.getByRole('button', { name: 'このProject用のAPI tokenを発行', exact: true }).click();
   await page.getByRole('dialog').getByLabel('名前').fill('browser-test-token');
   await page.getByRole('dialog').getByRole('button', { name: '保存', exact: true }).click();
   await page.getByText(/API tokenは一度だけ表示/).waitFor();
@@ -193,7 +193,8 @@ try {
   const projectTokens = tokenSection('Projectのtoken一覧');
   const issuedToken = (section) => section.getByText('browser-test-token', { exact: true });
   await issuedToken(projectTokens).waitFor();
-  await personalTokens.getByRole('button', { name: '失効', exact: true }).click();
+  // 同じ「失効」のボタンが行ごとに並ぶので、読み上げの名前にtokenの名前を入れている。
+  await personalTokens.getByRole('button', { name: '「browser-test-token」を失効', exact: true }).click();
   await page.getByRole('dialog').getByText(/browser-test-token.*失効/).waitFor();
   await page.getByRole('dialog').getByRole('button', { name: '失効', exact: true }).click();
   await issuedToken(personalTokens).waitFor({ state: 'hidden' });

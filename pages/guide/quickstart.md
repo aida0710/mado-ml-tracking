@@ -38,12 +38,12 @@ description: 最初のProjectを作り、Python SDKでRunを記録して画面�
 
 SDKからの記録には、ログインのパスワードではなくAPI tokenを使います。
 
-1. 実験の画面の［SDKで記録］（またはサイドバーの［プロジェクト設定］）の「SDKから接続」で、［このProject用のAPI tokenを発行］を押します。
+1. 実験の画面の［SDKで記録］で開く「SDKから接続」で、［このProject用のAPI tokenを発行］を押します。
 2. 名前に`laptop-sdk`のように用途が分かる名前を入力します。
 3. 用途は「SDKから記録する」が選ばれ、Scopeの`read`、`runs:write`、`registry:write`、`artifacts:write`にチェックが入っています。そのままにします。
 4. 有効期限を選んで［保存］を押します。
 
-［プロジェクト設定］の「自分のAPI token」や、［アカウント］の［API tokenを発行］から開いても同じ画面で、用途は同じく「SDKから記録する」から始まります。
+［プロジェクト設定］の「自分のAPI token」の［このProject用のAPI tokenを発行］や、［アカウント］の［API tokenを発行］から開いても同じ画面で、用途は同じく「SDKから記録する」から始まります。
 
 ![名前、用途、Scope、有効期限を入力するAPI tokenの発行画面](/images/guide-token-dialog.png)
 

@@ -34,17 +34,27 @@ export const notificationRuleFilterSchema = z.strictObject({
   experimentIds: z.array(uuidSchema).min(1).max(MAX_FILTER_EXPERIMENTS).optional(),
   automationOnly: z.boolean().optional(),
 });
-export const notificationRuleCreateSchema = z.strictObject({
+const ruleSettingsSchema = z.strictObject({
   channelId: uuidSchema,
   eventTypes: z
     .array(eventTypeSchema)
     .min(1)
     .max(NOTIFICATION_EVENT_TYPES.length)
     .refine((types) => new Set(types).size === types.length),
-  filter: notificationRuleFilterSchema.optional(),
-  enabled: z.boolean().optional(),
+  filter: notificationRuleFilterSchema,
+  enabled: z.boolean(),
 });
-export const notificationRulePatchSchema = z.strictObject({ enabled: z.boolean() });
+export const notificationRuleCreateSchema = ruleSettingsSchema.partial({
+  filter: true,
+  enabled: true,
+});
+// 送った項目だけを変える。filterは丸ごと置き換え、{}で条件を外せる。
+export const notificationRulePatchSchema = ruleSettingsSchema
+  .partial()
+  .refine(
+    (patch) => Object.values(patch).some((value) => value !== undefined),
+    'specify at least one setting to change',
+  );
 export const notificationDeliveryQuerySchema = z.strictObject({
   limit: z.coerce
     .number()
@@ -57,3 +67,4 @@ export const notificationDeliveryQuerySchema = z.strictObject({
 export type NotificationChannelCreateInput = z.infer<typeof notificationChannelCreateSchema>;
 export type NotificationChannelPatchInput = z.infer<typeof notificationChannelPatchSchema>;
 export type NotificationRuleCreateInput = z.infer<typeof notificationRuleCreateSchema>;
+export type NotificationRulePatchInput = z.infer<typeof notificationRulePatchSchema>;
