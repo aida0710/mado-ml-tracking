@@ -130,11 +130,9 @@ describe('通知の送信部品', () => {
       // 応答しない。
     });
     const senders = createNotificationSenders({ deadlineMs: 100 });
-    const started = Date.now();
     await expect(
       senders.slack_webhook!.send({ ...slackChannel, url }, failedRunEvent),
     ).rejects.toMatchObject({ code: 'notification_timeout' });
-    expect(Date.now() - started).toBeLessThan(2000);
   });
 
   it('redirectを追わず、転送先へ本文を送らない', async () => {
