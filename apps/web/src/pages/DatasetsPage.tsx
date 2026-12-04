@@ -271,7 +271,7 @@ export function DatasetsPage() {
                             ]}
                           />
                           <DatasetVersionParentsPanel
-                            key={registry.selectedVersion.id}
+                            key={`parents-${registry.selectedVersion.id}`}
                             version={registry.selectedVersion}
                             canEdit={canEdit}
                             onSaved={registry.reload}
@@ -286,12 +286,12 @@ export function DatasetsPage() {
                           <h3>{text.datasetFiles}</h3>
                           {registry.selectedVersion.contentKind === 'artifacts' ? (
                             <DatasetFiles
-                              key={registry.selectedVersion.id}
+                              key={`files-${registry.selectedVersion.id}`}
                               version={registry.selectedVersion}
                             />
                           ) : registry.selectedVersion.fileCount !== null ? (
                             <DatasetReferenceFiles
-                              key={registry.selectedVersion.id}
+                              key={`files-${registry.selectedVersion.id}`}
                               version={registry.selectedVersion}
                             />
                           ) : (
