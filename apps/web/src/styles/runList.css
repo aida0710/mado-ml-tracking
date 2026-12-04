@@ -1,4 +1,22 @@
-/* Experimentsの画面のRunの一覧。行の選択、狭い画面での一覧と帯のメニュー。 */
+/* Experimentsの画面のRunの一覧。一覧の上の操作の並び、行の選択、狭い画面での一覧と帯のメニュー。 */
+
+/* 1行目に保存ビュー（左）と見せ方の操作（右）、2行目に絞り込みの帯（RunToolbar）を置く。 */
+.run-list-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 12px;
+}
+.run-list-bar > .saved-views-bar {
+  margin-bottom: 0;
+}
+.run-list-view-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-left: auto;
+}
 
 /* Runの行の選択のチェックボックス。狭い（タッチの）画面ではラベルをタップの対象にする。 */
 .run-select-target {
@@ -29,22 +47,44 @@
     min-height: var(--tap-target);
     margin: -10px -8px;
   }
-  /* 帯は折り返すので、列のメニューは行のどこからでも始まりうる。一覧はメニューの右端からでなく帯の幅
-     いっぱいに開き、画面の外にはみ出さない。 */
-  .toolbar {
+  /* 操作の行は折り返すので、列のメニューは行のどこからでも始まりうる。一覧はメニューの右端からでなく
+     行の幅いっぱいに開き、画面の外にはみ出さない。 */
+  .run-list-bar {
     position: relative;
   }
-  .toolbar .column-menu {
+  .run-list-bar .column-menu {
     position: static;
   }
-  .toolbar .column-menu > .popover {
+  .run-list-bar .column-menu > .popover {
     left: 0;
     right: 0;
     min-width: 0;
   }
-  .toolbar .popover > label,
-  .toolbar .column-menu > summary,
-  .toolbar .toolbar-item {
+  .run-list-bar .popover > label,
+  .run-list-bar .column-menu > summary,
+  .run-filter-bar .toolbar-item {
     min-height: var(--tap-target);
+  }
+}
+/* スマートフォンでは、検索欄の下に状態と実行種別を半分ずつの幅で1行に並べ、並び順を次の行に置く。
+   最初の画面にRunの行が入るよう帯の行を減らし、選択欄の文字が切れないよう項目の名前は上に置く。 */
+@media (width < 640px) {
+  .run-filter-bar .toolbar-item {
+    flex: 1 1 40%;
+    flex-direction: column;
+    /* 折り返しを許すと縦の並びの幅が中身の最大幅になり、選択欄が項目からはみ出す。 */
+    flex-wrap: nowrap;
+    align-items: stretch;
+    gap: 0;
+    min-width: 0;
+  }
+  .run-filter-bar .toolbar-item > span {
+    font-size: var(--font-size-2xs);
+    color: var(--muted);
+  }
+  /* 並び順の選択欄はメトリクスの長い名前の選択肢を持つので、その幅に広がらず項目の幅に収める。 */
+  .run-filter-bar .toolbar-item > select {
+    min-width: 0;
+    max-width: none;
   }
 }

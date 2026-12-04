@@ -92,17 +92,9 @@
 }
 .column-menu {
   position: relative;
-  flex: 0 0 auto;
-  border-left: 1px solid var(--background);
 }
 .column-menu > summary {
   list-style: none;
-  display: flex;
-  gap: 6px;
-  align-items: center;
-  height: 100%;
-  padding: 10px 14px;
-  font-size: var(--font-size-sm);
   white-space: nowrap;
 }
 .popover > label {
@@ -203,18 +195,6 @@
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-}
-/* 帯が折り返すスマホの幅では、列のメニューもほかの項目（デザインシステムの.toolbar-item）と同じく、
-   上の行との間に線を引き、同じ行の項目の間にだけ左の線を引く。 */
-@media (width < 640px) {
-  .column-menu {
-    border-left: 0;
-    border-top: 1px solid var(--background);
-  }
-  .toolbar-item + .column-menu,
-  .column-menu + .toolbar-item {
-    border-left: 1px solid var(--background);
-  }
 }
 @media (width < 900px) {
   .experiments-layout {

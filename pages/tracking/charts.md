@@ -11,7 +11,7 @@ description: メトリクスの図の平滑化、対数軸、x軸の切り替え
 
 | 画面 | 表示されるもの |
 | --- | --- |
-| ［Experiments］のRun一覧で［図を表示］ | 検索結果のRunを重ねた図と、[探索結果の分析](/tracking/compare#analysis) |
+| ［Experiments］のRun一覧で［図を表示］ | 検索結果のRunを重ねた図と、[探索結果の分析](/tracking/compare#analysis)。Runの表が画面から外れないよう、最初は図1段ほどの高さで表示して中をスクロールします。［すべての図を表示］で全体を広げます |
 | Runの［Metrics］タブ | そのRunのmetricsの図 |
 | Runの［System metrics］タブ | CPU・メモリ・ディスク・ネットワーク・GPUの図（[システムメトリクス](/tracking/sdk#system-metrics)） |
 | ［比較］の［詳細］タブ | 選んだRunを重ねた図 |

@@ -167,9 +167,19 @@ try {
   assert.deepEqual(narrowest.pageErrors, []);
   await narrowest.context.close();
 
-  console.log('Browser check: a compared long line of JSON scrolls inside its own view');
+  console.log('Browser check: a 390px phone shows a Run row on the first screen of Experiments');
   const phone = await openPhone(PHONE);
   page = phone.page;
+  await page.goto(`${projectBase}/experiments`);
+  const firstPhoneRow = page.locator('.runs-page table tbody tr').first();
+  await firstPhoneRow.waitFor();
+  const firstPhoneRowBox = await firstPhoneRow.boundingBox();
+  assert.ok(
+    firstPhoneRowBox.y + firstPhoneRowBox.height <= PHONE.height,
+    `the first Run row ends at ${firstPhoneRowBox.y + firstPhoneRowBox.height}`,
+  );
+
+  console.log('Browser check: a compared long line of JSON scrolls inside its own view');
   await page.goto(`${projectBase}/compare?runs=${firstRun.id},${secondRun.id}&tab=artifacts`);
   const code = page.locator('.artifact-compare-item pre.code-view').first();
   await code.waitFor();

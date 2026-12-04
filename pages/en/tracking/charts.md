@@ -11,7 +11,7 @@ Recorded metrics are drawn as line charts by step on these pages:
 
 | Page | What it shows |
 | --- | --- |
-| The Run list under **Experiments**, with **Show charts** | Search-result Runs overlaid, plus [result analysis](/en/tracking/compare#analysis) |
+| The Run list under **Experiments**, with **Show charts** | Search-result Runs overlaid, plus [result analysis](/en/tracking/compare#analysis). So that the Run table stays on screen, the charts first take about one row and scroll inside; **Show all charts** expands them |
 | A Run's **Metrics** tab | That Run's metrics |
 | A Run's **System metrics** tab | CPU, memory, disk, network, and GPU ([System metrics](/en/tracking/sdk#system-metrics)) |
 | The **Details** tab of the comparison page | The selected Runs overlaid |

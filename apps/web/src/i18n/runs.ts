@@ -13,6 +13,11 @@ export const runsText = localized({
   charts: '図',
   showCharts: '図を表示',
   hideCharts: '図を隠す',
+  chartAreaExpand: 'すべての図を表示',
+  chartAreaCollapse: '図の領域を縮める',
+  runFilters: 'Runの絞り込み',
+  // 狭い画面の［検索結果をCSV出力］（exportRunsCsv）。操作の行を1行減らす。
+  exportRunsCsvShort: 'CSV出力',
   addChart: '図を追加',
   resetChartLayout: '既定の配置に戻す',
   noChartPanels: '図がありません。「図を追加」から作成します。',

@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
-import { ChartLine, Plus, RefreshCw, Terminal } from 'lucide-react';
+import { Plus, RefreshCw, Terminal } from 'lucide-react';
 import type { Experiment, RunSearchRequest, RunStatus } from '@mmt/contracts';
 import { trackingApi } from '../api/tracking';
 import { useProject } from '../hooks/useProject';
@@ -17,6 +17,7 @@ import { ErrorNotice, Resource } from '../components/Feedback';
 import { FormDialog } from '../components/FormDialog';
 import { ExperimentSidebar } from '../components/runs/ExperimentSidebar';
 import { RunToolbar } from '../components/runs/RunToolbar';
+import { RunListViewActions } from '../components/runs/RunListViewActions';
 import { RunTable } from '../components/runs/RunTable';
 import { RunSelectionBar } from '../components/runs/RunSelectionBar';
 import { RunPagination } from '../components/runs/RunPagination';
@@ -112,10 +113,14 @@ export function ExperimentsPage() {
     setIsExportTruncated(exported.truncated);
   }
   const experiment = experiments.value?.find((item) => item.id === experimentId);
-  // まだ何も記録していなければ、次にやることはSDKからの記録なので、ガイドを開いた状態で始める。
-  const isRecordingGuideOpen =
-    recordingGuideChoice ??
+  const isNarrowed = Boolean(searchText || status || kinds.length || cursorHistory.length);
+  const isNothingRecorded =
     recordedRunCount(withCreatedExperiment(experiments.value, createdExperiment), experimentId) === 0;
+  // まだ何も記録していなければ、次にやることはSDKからの記録なので、ガイドを開いた状態で始める。
+  const isRecordingGuideOpen = recordingGuideChoice ?? isNothingRecorded;
+  // 空の一覧には、絞り込み・並び順・列・CSV・図の操作を出さず、空であることと次にやることだけを出す。
+  // 絞り込んで空になったときは、条件を戻せるよう操作を残す。
+  const isListControlShown = !isNothingRecorded || isNarrowed;
   const hasNoExperiments = experiments.value?.length === 0;
   const shownRuns = runs.value?.items ?? [];
   const { metricNames, parameterNames } = getRunColumnNames(shownRuns);
@@ -208,53 +213,54 @@ export function ExperimentsPage() {
           }
         />
         {isRecordingGuideOpen && <RecordingConnectionGuide experiment={experiment} />}
-        <SavedViewsMenu
-          projectId={project.id}
-          actor={{ userId: user.id, role: project.role }}
-          views={savedView.views}
-          activeView={savedView.activeView}
-          hasUnsavedChanges={savedView.isChanged}
-          readCurrentState={savedView.readCurrentState}
-          viewUrl={(viewId) => savedViewUrl(window.location.origin, project.id, viewId)}
-          onOpen={savedView.openView}
-          onSaved={savedView.finishSave}
-          onDeleted={() => savedView.openView(null)}
-        />
         {savedView.notice && (
           <p className="notice" role="status">
             {savedView.notice}
           </p>
         )}
         <ErrorNotice message={savedView.openError} />
-        <RunToolbar
-          searchText={searchText}
-          status={status}
-          kinds={kinds}
-          sort={sort}
-          metricNames={metricNames}
-          columnNames={columnNames}
-          isColumnVisible={isColumnVisible}
-          filterRejection={filterRejection}
-          onSearch={(value) => updateParams({ q: value })}
-          onStatusChange={(value) => updateParams({ status: value })}
-          onKindsChange={(value) => updateParams({ [RUN_LIST_PARAMS.kinds]: formatRunKinds(value) })}
-          onSortChange={(value) => updateParams({ sort: value })}
-          onColumnToggle={(name) => savedView.setColumns(toggleColumn(columns, name))}
-          exportingCsv={csvExport.pending}
-          onExportCsv={() => void exportSearchCsv()}
-        />
-        <div className="section-actions run-chart-toggle">
-          <button
-            type="button"
-            className="button small"
-            aria-expanded={isChartsOpen}
-            onClick={() => updateParams({ [RUN_LIST_PARAMS.charts]: isChartsOpen ? '' : CHARTS_OPEN })}
-          >
-            <ChartLine size={14} />
-            {isChartsOpen ? text.hideCharts : text.showCharts}
-          </button>
-        </div>
-        {isChartsOpen && (
+        {isListControlShown && (
+          <>
+            <div className="run-list-bar">
+              <SavedViewsMenu
+                projectId={project.id}
+                actor={{ userId: user.id, role: project.role }}
+                views={savedView.views}
+                activeView={savedView.activeView}
+                hasUnsavedChanges={savedView.isChanged}
+                readCurrentState={savedView.readCurrentState}
+                viewUrl={(viewId) => savedViewUrl(window.location.origin, project.id, viewId)}
+                onOpen={savedView.openView}
+                onSaved={savedView.finishSave}
+                onDeleted={() => savedView.openView(null)}
+              />
+              <RunListViewActions
+                columnNames={columnNames}
+                isColumnVisible={isColumnVisible}
+                onColumnToggle={(name) => savedView.setColumns(toggleColumn(columns, name))}
+                isExportingCsv={csvExport.pending}
+                onExportCsv={() => void exportSearchCsv()}
+                isChartsOpen={isChartsOpen}
+                onChartsToggle={() =>
+                  updateParams({ [RUN_LIST_PARAMS.charts]: isChartsOpen ? '' : CHARTS_OPEN })
+                }
+              />
+            </div>
+            <RunToolbar
+              searchText={searchText}
+              status={status}
+              kinds={kinds}
+              sort={sort}
+              metricNames={metricNames}
+              filterRejection={filterRejection}
+              onSearch={(value) => updateParams({ q: value })}
+              onStatusChange={(value) => updateParams({ status: value })}
+              onKindsChange={(value) => updateParams({ [RUN_LIST_PARAMS.kinds]: formatRunKinds(value) })}
+              onSortChange={(value) => updateParams({ sort: value })}
+            />
+          </>
+        )}
+        {isChartsOpen && isListControlShown && (
           <ChartPanelLayoutSourceContext.Provider value={savedView.chartLayoutSource}>
             <RunListCharts
               projectId={project.id}
@@ -289,23 +295,25 @@ export function ExperimentsPage() {
                 selectedIds={selectedIds}
                 onSelectedIdsChange={setSelectedIds}
                 empty={runListEmptyMessage({
-                  isNarrowed: Boolean(searchText || status || kinds.length || cursorHistory.length),
+                  isNarrowed,
                   experimentCount: experiments.value?.length,
                   isExperimentChosen: Boolean(experiment),
                   canEdit,
                 })}
               />
-              <RunPagination
-                pageNumber={cursorHistory.length + 1}
-                shownCount={page.items.length}
-                pageSize={RUNS_PER_PAGE}
-                hasNextPage={page.nextCursor !== null}
-                onFirst={() => showCursorHistory([])}
-                onPrevious={() => showCursorHistory(cursorHistory.slice(0, -1))}
-                onNext={() =>
-                  page.nextCursor && showCursorHistory([...cursorHistory, page.nextCursor])
-                }
-              />
+              {(page.items.length > 0 || isNarrowed) && (
+                <RunPagination
+                  pageNumber={cursorHistory.length + 1}
+                  shownCount={page.items.length}
+                  pageSize={RUNS_PER_PAGE}
+                  hasNextPage={page.nextCursor !== null}
+                  onFirst={() => showCursorHistory([])}
+                  onPrevious={() => showCursorHistory(cursorHistory.slice(0, -1))}
+                  onNext={() =>
+                    page.nextCursor && showCursorHistory([...cursorHistory, page.nextCursor])
+                  }
+                />
+              )}
             </>
           )}
         </Resource>

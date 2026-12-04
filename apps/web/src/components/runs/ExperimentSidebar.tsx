@@ -52,13 +52,16 @@ export function ExperimentSidebar({
       </div>
       {/* 閉じても外さずに隠し、入力した検索を残す。 */}
       <div id={listId} className="experiment-list" hidden={!list.isOpen}>
-        <input
-          className="sidebar-search"
-          aria-label={text.filterExperiments}
-          placeholder={text.filterExperiments}
-          value={experimentSearch}
-          onChange={(event) => setExperimentSearch(event.target.value)}
-        />
+        {/* 実験が無いうちは探すものが無いので、検索欄を出さない。 */}
+        {experiments.value?.length !== 0 && (
+          <input
+            className="sidebar-search"
+            aria-label={text.filterExperiments}
+            placeholder={text.filterExperiments}
+            value={experimentSearch}
+            onChange={(event) => setExperimentSearch(event.target.value)}
+          />
+        )}
         <button
           className={`experiment-item ${!selectedExperimentId ? 'active' : ''}`}
           onClick={() => select('')}

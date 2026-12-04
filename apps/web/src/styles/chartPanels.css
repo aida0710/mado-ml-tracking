@@ -149,8 +149,18 @@
 }
 
 /* Runの一覧。図の横に分析を置く。分析の列は空なら閉じる。 */
-.run-chart-toggle {
-  margin-bottom: 8px;
+/* 図を開いてもRunの表が最初の画面に残るよう、図の領域は図の帯と1段のパネル（高さ2行で300px）と
+   次の段の見出しまでにし、中でスクロールする。［すべての図を表示］で高さの上限を外す。 */
+.run-list-visuals.limited {
+  /* 読み上げ用の要約（.sr-only）などの絶対位置の要素も、ページでなくこの領域を基準にして中に収める。
+     基準が無いと、スクロールで隠れた位置のままページの高さを伸ばす。 */
+  position: relative;
+  max-height: 420px;
+  overflow-y: auto;
+}
+.run-list-visuals-toggle {
+  display: flex;
+  margin: 8px auto 16px;
 }
 .run-list-visuals {
   display: flex;
