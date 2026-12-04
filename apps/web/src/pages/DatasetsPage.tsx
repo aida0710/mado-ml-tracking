@@ -75,6 +75,7 @@ export function DatasetsPage() {
         {(items) => (
           <RegistryLayout
             selectedKey={registry.selected?.id}
+            isListEmpty={items.length === 0}
             list={
               <>
                 <label className="checkbox-field dataset-archived-filter">

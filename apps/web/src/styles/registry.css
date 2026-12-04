@@ -11,6 +11,10 @@
   border-left: 1px solid var(--border);
   padding-left: 28px;
 }
+/* 一覧が空のときは詳細の欄を置かず、空であることと次にすることを全幅で読ませる。 */
+.registry-layout.registry-layout-empty {
+  grid-template-columns: minmax(0, 1fr);
+}
 .version-detail {
   padding-top: 20px;
 }

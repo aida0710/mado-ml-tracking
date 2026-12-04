@@ -7,6 +7,8 @@ export const modelsText = localized({
   aliasReason: '理由',
   aliasReasonPlaceholder: '例: 評価でWERが改善したため',
   removeAlias: 'Aliasを解除',
+  modelsEmpty: 'モデルはまだありません。',
+  modelsEmptyCanRegister: 'モデルはまだありません。［モデルを登録］から登録します。',
   aliasesHeading: 'Alias',
   aliasesEmpty: 'Aliasはまだ設定されていません',
   versionsHeading: 'バージョン',

@@ -52,11 +52,13 @@ export function CodesPage() {
         {(items) => (
           <RegistryLayout
             selectedKey={registry.selected?.id}
+            isListEmpty={items.length === 0}
             list={
               <ResponsiveTable
                 rows={items}
                 rowKey={(item) => item.id}
                 selectedKey={registry.selected?.id}
+                empty={canEdit ? codeSourceText.codesEmptyCanRegister : codeSourceText.codesEmpty}
                 columns={[
                   {
                     key: 'name',

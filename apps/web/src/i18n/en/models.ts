@@ -8,6 +8,8 @@ export const modelsText = {
   aliasReason: 'Reason',
   aliasReasonPlaceholder: 'e.g. WER improved in evaluation',
   removeAlias: 'Remove alias',
+  modelsEmpty: 'No models yet.',
+  modelsEmptyCanRegister: 'No models yet. Use Register model to add one.',
   aliasesHeading: 'Aliases',
   aliasesEmpty: 'No aliases assigned yet',
   versionsHeading: 'Versions',

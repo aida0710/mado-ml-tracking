@@ -72,11 +72,13 @@ export function ModelRegistryPanel({
         {(items) => (
           <RegistryLayout
             selectedKey={registry.selected?.id}
+            isListEmpty={items.length === 0}
             list={
               <ResponsiveTable
                 rows={items}
                 rowKey={(item) => item.id}
                 selectedKey={registry.selected?.id}
+                empty={canEdit ? modelsText.modelsEmptyCanRegister : modelsText.modelsEmpty}
                 columns={[
                   {
                     key: 'name',
