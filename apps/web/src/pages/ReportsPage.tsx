@@ -4,10 +4,12 @@ import { Plus, RefreshCw } from 'lucide-react';
 import { REPORT_TITLE_MAX_LENGTH, type Report } from '@mmt/contracts';
 import { reportsApi } from '../api/reports';
 import { useProject } from '../hooks/useProject';
+import { useSettledValue } from '../hooks/useSettledValue';
 import { useReportList } from '../hooks/useReports';
 import { PageHeader } from '../components/PageHeader';
 import { ResponsiveTable } from '../components/ResponsiveTable';
 import { ErrorNotice, Loading } from '../components/Feedback';
+import { ListFilterBar, ListFilterCheckbox, ListFilterSearch } from '../components/ListFilters';
 import { FormDialog } from '../components/FormDialog';
 import { formatDate } from '../lib/format';
 import type { ReportPageLocationState } from './ReportPage';
@@ -15,6 +17,8 @@ import { useLocale } from '../i18n/useLocale';
 import { text, textTemplates } from '../i18n/catalog';
 
 const SHOW_ARCHIVED_PARAM = 'archived';
+// キーを押すたびにAPIへ問い合わせない。入力が止まってから探す。
+const SEARCH_SETTLE_MS = 300;
 
 /** Projectの共有レポート。編集できる人はここで作り、そのままエディタで続ける。 */
 export function ReportsPage() {
@@ -24,7 +28,9 @@ export function ReportsPage() {
   const [params, setParams] = useSearchParams();
   const includeArchived = params.get(SHOW_ARCHIVED_PARAM) === '1';
   const [isCreating, setCreating] = useState(false);
-  const reports = useReportList(project.id, includeArchived);
+  const [searchText, setSearchText] = useState('');
+  const { settled: search } = useSettledValue(searchText.trim(), SEARCH_SETTLE_MS);
+  const reports = useReportList(project.id, { includeArchived, search });
   const reportPath = (report: Report) => `/projects/${project.id}/reports/${report.id}`;
 
   return (
@@ -46,14 +52,14 @@ export function ReportsPage() {
           </>
         }
       />
-      <label className="checkbox-field">
-        <input
-          type="checkbox"
+      <ListFilterBar label={text.reportFilters}>
+        <ListFilterSearch label={text.reportSearch} value={searchText} onChange={setSearchText} />
+        <ListFilterCheckbox
+          label={text.reportShowArchived}
           checked={includeArchived}
-          onChange={(event) => setParams(event.target.checked ? { [SHOW_ARCHIVED_PARAM]: '1' } : {})}
+          onChange={(checked) => setParams(checked ? { [SHOW_ARCHIVED_PARAM]: '1' } : {})}
         />
-        {text.reportShowArchived}
-      </label>
+      </ListFilterBar>
       <ErrorNotice message={reports.error} retry={reports.reload} />
       {reports.loading && !reports.items.length ? (
         <Loading />
@@ -61,7 +67,7 @@ export function ReportsPage() {
         <ResponsiveTable
           rows={reports.items}
           rowKey={(report) => report.id}
-          empty={text.reportNone}
+          empty={search ? text.noResults : text.reportNone}
           columns={[
             {
               key: 'title',

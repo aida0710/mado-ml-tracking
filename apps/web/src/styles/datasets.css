@@ -95,9 +95,6 @@
   white-space: pre-wrap;
   overflow-wrap: anywhere;
 }
-.dataset-archived-filter {
-  margin-bottom: 8px;
-}
 .dataset-name-cell {
   display: inline-flex;
   flex-wrap: wrap;

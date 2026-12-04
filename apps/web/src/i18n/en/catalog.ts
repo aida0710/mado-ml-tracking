@@ -82,6 +82,8 @@ export const textTemplates = {
   ...computerSetupTextTemplates,
   runCount: (count: number) => formatEnglishCount(count, 'run'),
   backToList: (listName: string) => `Back to ${listName}`,
+  listShownCount: (shown: number, matched: number) =>
+    `${shown.toLocaleString('en-US')} of ${matched.toLocaleString('en-US')}`,
   revokeTokenConfirm: (tokenName: string) =>
     `Revoke “${tokenName}”? Clients using this API token will no longer be able to connect.`,
 };

@@ -84,6 +84,8 @@ export const textTemplates = mergeTranslations([
   localized({
     runCount: (count: number) => `${count.toLocaleString('ja-JP')}件のRun`,
     backToList: (listName: string) => `${listName}の一覧へ戻る`,
+    listShownCount: (shown: number, matched: number) =>
+      `${shown.toLocaleString('ja-JP')} / ${matched.toLocaleString('ja-JP')}件`,
     revokeTokenConfirm: (tokenName: string) =>
       `「${tokenName}」を失効させます。このAPI tokenを使うクライアントは、以後APIへ接続できなくなります。`
   } as const, english.textTemplates),

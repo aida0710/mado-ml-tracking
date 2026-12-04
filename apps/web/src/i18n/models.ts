@@ -8,6 +8,8 @@ export const modelsText = localized({
   aliasReasonPlaceholder: '例: 評価でWERが改善したため',
   removeAlias: 'Aliasを解除',
   modelsEmpty: 'モデルはまだありません。',
+  modelFilters: 'モデルの絞り込み',
+  modelSearch: '名前・Familyで検索',
   modelsEmptyCanRegister: 'モデルはまだありません。［モデルを登録］から登録します。',
   aliasesHeading: 'Alias',
   aliasesEmpty: 'Aliasはまだ設定されていません',

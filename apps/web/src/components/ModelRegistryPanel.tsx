@@ -9,6 +9,7 @@ import { Empty, ErrorNotice, Resource } from './Feedback';
 import { DetailsList, JsonDetails } from './JsonDetails';
 import { CodeVersionNameLink } from './CodeVersionNameLink';
 import { ModelAliasHistory } from './ModelAliasHistory';
+import { ModelList } from './ModelList';
 import { FamilyCodeVersions } from './FamilyCodeVersions';
 import { ModelVersionArtifactLink } from './ModelVersionArtifactLink';
 import { ModelVersionNameLink } from './ModelVersionNameLink';
@@ -26,7 +27,6 @@ import { text } from '../i18n/catalog';
 import { promotionTextTemplates } from '../i18n/promotion';
 import { evaluationTextTemplates } from '../i18n/evaluation';
 import { modelsText } from '../i18n/models';
-import { formatList } from '../i18n/textJoining';
 import { lineageText } from '../i18n/lineage';
 import { StorageUri } from './StorageUri';
 import { StorageConnectionDialog } from '../dialogs/StorageConnectionDialog';
@@ -74,42 +74,11 @@ export function ModelRegistryPanel({
             selectedKey={registry.selected?.id}
             isListEmpty={items.length === 0}
             list={
-              <ResponsiveTable
-                rows={items}
-                rowKey={(item) => item.id}
-                selectedKey={registry.selected?.id}
-                empty={canEdit ? modelsText.modelsEmptyCanRegister : modelsText.modelsEmpty}
-                columns={[
-                  {
-                    key: 'name',
-                    priority: 'primary',
-                    header: text.name,
-                    render: (item) => (
-                      <button className="link-button" onClick={() => registry.selectItem(item.id)}>
-                        {item.name}
-                      </button>
-                    ),
-                  },
-                  {
-                    key: 'family',
-                    priority: 'secondary',
-                    header: text.family,
-                    render: (item) => <span className="mono">{item.family}</span>,
-                  },
-                  {
-                    key: 'version',
-                    priority: 'primary',
-                    header: text.latestVersion,
-                    render: (item) => item.latestVersion ?? '—',
-                    className: 'mono',
-                  },
-                  {
-                    key: 'aliases',
-                    priority: 'secondary',
-                    header: text.alias,
-                    render: (item) => formatList(Object.keys(item.aliases)) || '—',
-                  },
-                ]}
+              <ModelList
+                models={items}
+                selectedId={registry.selected?.id}
+                canEdit={canEdit}
+                onSelect={registry.selectItem}
               />
             }
           >

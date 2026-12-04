@@ -13,6 +13,8 @@ export const reportsText = {
   reportArchived: 'Archived',
   reportActive: 'Published',
   reportShowArchived: 'Include archived reports',
+  reportFilters: 'Report filters',
+  reportSearch: 'Search by title',
   reportEdit: 'Edit',
   reportArchive: 'Archive',
   reportUnarchive: 'Unarchive',

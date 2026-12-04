@@ -55,6 +55,8 @@ export const datasetsText = localized({
   datasetUnarchive: 'アーカイブを解除',
   datasetArchived: 'アーカイブ済み',
   datasetIncludeArchived: 'アーカイブ済みも表示',
+  datasetFilters: 'データセットの絞り込み',
+  datasetSearch: '名前・namespaceで検索',
   datasetsEmpty: 'データセットはまだありません。',
   datasetsEmptyCanRegister:
     'データセットはまだありません。［データセットを登録］で名前を付け、［バージョンを作成］でフォルダのファイルかS3などにあるデータのURIを登録します。',

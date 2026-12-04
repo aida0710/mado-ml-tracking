@@ -52,6 +52,8 @@ export const datasetsText = {
   datasetUnarchive: 'Unarchive',
   datasetArchived: 'Archived',
   datasetIncludeArchived: 'Include archived datasets',
+  datasetFilters: 'Dataset filters',
+  datasetSearch: 'Search by name or namespace',
   datasetsEmpty: 'No datasets yet.',
   datasetsEmptyCanRegister:
     'No datasets yet. Use Register dataset to name one, then Create version to upload the files in a folder or register the URI of data in S3 or elsewhere.',

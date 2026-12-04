@@ -9,6 +9,8 @@ export const modelsText = {
   aliasReasonPlaceholder: 'e.g. WER improved in evaluation',
   removeAlias: 'Remove alias',
   modelsEmpty: 'No models yet.',
+  modelFilters: 'Model filters',
+  modelSearch: 'Search by name or family',
   modelsEmptyCanRegister: 'No models yet. Use Register model to add one.',
   aliasesHeading: 'Aliases',
   aliasesEmpty: 'No aliases assigned yet',
