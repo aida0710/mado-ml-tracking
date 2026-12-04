@@ -10,6 +10,7 @@ import { ProjectCreateDialog } from '../../dialogs/ProjectCreateDialog';
 import { ProjectArchiveDialog } from '../../dialogs/ProjectArchiveDialog';
 import { ConfirmDialog } from '../ConfirmDialog';
 import { Resource } from '../Feedback';
+import { ListFilterBar, ListFilterCheckbox, ListFilterSearch } from '../ListFilters';
 import { SettingsPageHeader } from '../SettingsPageHeader';
 import { AdminProjectsTable, type AdminProjectAction } from './AdminProjectsTable';
 import { ProjectPurgeDialog } from './ProjectPurgeDialog';
@@ -53,22 +54,14 @@ export function ProjectsPanel() {
         }
       />
       <p className="muted">{text.adminProjectsDescription}</p>
-      <label className="checkbox-field admin-projects-filter">
-        <input
-          type="checkbox"
+      <ListFilterBar label={text.projectSwitcherFilter}>
+        <ListFilterSearch label={text.projectSwitcherFilter} value={query} onChange={setQuery} />
+        <ListFilterCheckbox
+          label={text.projectIncludeArchived}
           checked={includeArchived}
-          onChange={(event) => setIncludeArchived(event.target.checked)}
+          onChange={setIncludeArchived}
         />
-        {text.projectIncludeArchived}
-      </label>
-      <input
-        type="search"
-        className="admin-projects-search"
-        value={query}
-        aria-label={text.projectSwitcherFilter}
-        placeholder={text.projectSwitcherFilter}
-        onChange={(event) => setQuery(event.target.value)}
-      />
+      </ListFilterBar>
       <Resource query={projects}>
         {(items) => (
           <AdminProjectsTable

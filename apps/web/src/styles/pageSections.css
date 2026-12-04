@@ -1,0 +1,79 @@
+/* 節の多い長いページ（プロジェクト設定、モデルのバージョン）の目次と本文（PageWithSections）。
+   広い画面では目次を左の列に置いて上端に留め、狭い画面では本文の上で横に並べて上端に留める。 */
+.page-with-sections {
+  display: grid;
+  grid-template-columns: 200px minmax(0, 1fr);
+  gap: 24px;
+  align-items: start;
+}
+/* 上部バーの下に留める（Projectの帯はスクロールで隠れる）。 */
+.page-sections {
+  position: sticky;
+  top: calc(var(--topbar-height) + 16px);
+  z-index: 2;
+}
+.page-sections ul {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.page-sections a {
+  display: block;
+  padding: 6px 10px;
+  border-radius: var(--radius-sm);
+  color: var(--muted);
+  font-size: var(--font-size-sm);
+  text-decoration: none;
+}
+.page-sections a:hover {
+  background: var(--surface);
+  color: var(--text);
+}
+.page-sections a[aria-current='location'] {
+  background: var(--surface);
+  color: var(--text);
+  font-weight: 600;
+  box-shadow: inset 2px 0 0 var(--accent);
+}
+.page-sections-body {
+  min-width: 0;
+}
+/* 目次から移った節は、上部バーに隠れずに始まる。 */
+.page-section-anchor {
+  min-width: 0;
+  scroll-margin-top: calc(var(--topbar-height) + 16px);
+}
+@media (width < 1200px) {
+  .page-with-sections {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 12px;
+  }
+  .page-sections {
+    top: var(--topbar-height);
+    margin: 0 -4px;
+    padding: 6px 4px;
+    background: var(--background);
+  }
+  .page-sections ul {
+    flex-direction: row;
+    overflow-x: auto;
+    scrollbar-width: thin;
+  }
+  .page-sections a {
+    white-space: nowrap;
+  }
+  /* 横に並べた目次（約50px）の下から始める。 */
+  .page-section-anchor {
+    scroll-margin-top: calc(var(--topbar-height) + 56px);
+  }
+}
+@media (width < 900px) {
+  .page-sections a {
+    display: flex;
+    align-items: center;
+    min-height: var(--tap-target);
+  }
+}

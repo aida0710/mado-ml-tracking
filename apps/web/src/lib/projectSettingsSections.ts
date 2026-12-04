@@ -18,7 +18,7 @@ export const PROJECT_SETTINGS_SECTION_IDS = {
   archive: 'settings-archive',
 } as const;
 
-/** Projectの設定ページで、上部の目次からリンクする部分。 */
+/** Projectの設定ページで、目次からリンクする部分。 */
 export interface ProjectSettingsSection {
   id: string;
   label: string;

@@ -189,9 +189,6 @@
   cursor: pointer;
   margin-bottom: 8px;
 }
-.admin-projects-filter {
-  margin-bottom: 8px;
-}
 .storage-picker-name {
   font-family: var(--mono);
   font-size: var(--font-size-sm);
@@ -199,18 +196,6 @@
 }
 
 /* 全体管理のユーザーのタブ、上部バーのユーザーメニュー、/accountの画面。 */
-.admin-users-filter {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-  align-items: center;
-  margin-bottom: 16px;
-}
-.admin-users-filter input[type='search'] {
-  flex: 1;
-  min-width: 220px;
-  max-width: 420px;
-}
 .user-name,
 .user-admin {
   display: flex;

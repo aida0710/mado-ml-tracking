@@ -62,15 +62,6 @@
   gap: 4px;
   white-space: nowrap;
 }
-.automation-history-filters {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0 16px;
-}
-.automation-history-filters .field {
-  flex: 1 1 220px;
-  max-width: 360px;
-}
 /* 履歴の行の理由。読める幅で3行まで出す。全文はツールチップに出し、自動の昇格の基準は
    policyの判定の履歴にすべて並ぶ。 */
 td.alias-reason {

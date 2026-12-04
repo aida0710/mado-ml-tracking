@@ -21,6 +21,7 @@ export const accessText = localized({
   auditActor: '操作者',
   auditAction: '操作',
   auditOutcome: '結果',
+  auditFilters: '監査ログの絞り込み',
   auditResource: '対象',
   auditDetails: '詳細',
   auditEmpty: '監査ログはまだありません',

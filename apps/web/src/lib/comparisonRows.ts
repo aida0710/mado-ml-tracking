@@ -7,7 +7,8 @@ import {
   type RunComparisonNamespace,
   type RunComparisonValue,
 } from '@mmt/contracts';
-import { formatNumber, formatValue } from './format';
+import { formatValue } from './format';
+import { formatMetricNumber } from './metricNumberFormat';
 import { formatList } from '../i18n/textJoining';
 
 // APIのCSVと同じラベル。画面とダウンロードしたファイルで、バージョンの呼び方をそろえる。
@@ -63,8 +64,13 @@ function referenceRow(
  * 比較表のセル。メトリクスの数値は、差が見える有効数字6桁に丸め、1つの行が同じように読める
  * ようにする。パラメータとタグは記録されたとおりに出す。
  */
-export function formatComparisonValue(group: ComparisonRowGroup, value: RunComparisonValue): string {
-  return group === 'metrics' && typeof value === 'number' ? formatNumber(value) : formatValue(value);
+export function formatComparisonValue(
+  row: Pick<ComparisonTableRow, 'group' | 'key'>,
+  value: RunComparisonValue,
+): string {
+  return row.group === 'metrics' && typeof value === 'number'
+    ? formatMetricNumber(row.key, value)
+    : formatValue(value);
 }
 
 /**

@@ -69,6 +69,8 @@ export const jobsText = localized({
   jobRetryEffect:
     '元のRunとJobはそのまま残ります。同じ設定で新しいRunとJobを作って実行し、作ったRunの画面へ移ります。',
   logsSearch: 'ログを検索',
+  logsFilters: 'ログの絞り込み',
+  jobFilters: 'Jobの絞り込み',
   logsSearchPlaceholder: '探す語（例: Error）',
   logsOrder: '並び順',
   logsOldestFirst: '古い順',

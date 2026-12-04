@@ -1,5 +1,6 @@
 import type { AuditEvent } from '@mmt/contracts';
 import type { AuditEventFilter } from '../api/audit';
+import { ListFilterBar, ListFilterCheckbox, ListFilterSelect } from './ListFilters';
 import { useLocale } from '../i18n/useLocale';
 import { accessText } from '../i18n/access';
 
@@ -26,34 +27,23 @@ export function AuditEventFilters({
 }) {
   useLocale();
   return (
-    <div className="audit-filters">
-      <select
-        aria-label={accessText.auditOutcome}
+    <ListFilterBar label={accessText.auditFilters}>
+      <ListFilterSelect<AuditEvent['outcome']>
+        label={accessText.auditOutcome}
         value={filter.outcome ?? ''}
-        onChange={(event) =>
-          onChange({
-            ...filter,
-            outcome: (event.target.value || undefined) as AuditEvent['outcome'] | undefined,
-          })
-        }
-      >
-        <option value="">{accessText.auditOutcomeAll}</option>
-        {OUTCOMES.map((outcome) => (
-          <option key={outcome} value={outcome}>
-            {outcomeLabels[outcome]}
-          </option>
-        ))}
-      </select>
+        options={[
+          { value: '', label: accessText.auditOutcomeAll },
+          ...OUTCOMES.map((outcome) => ({ value: outcome, label: outcomeLabels[outcome] })),
+        ]}
+        onChange={(outcome) => onChange({ ...filter, outcome: outcome || undefined })}
+      />
       {offersSignIns && (
-        <label className="checkbox-field">
-          <input
-            type="checkbox"
-            checked={filter.hideSignIns ?? false}
-            onChange={(event) => onChange({ ...filter, hideSignIns: event.target.checked })}
-          />
-          {accessText.auditHideSignIns}
-        </label>
+        <ListFilterCheckbox
+          label={accessText.auditHideSignIns}
+          checked={filter.hideSignIns ?? false}
+          onChange={(hideSignIns) => onChange({ ...filter, hideSignIns })}
+        />
       )}
-    </div>
+    </ListFilterBar>
   );
 }

@@ -12,6 +12,7 @@ import { useProjectWorkers } from '../hooks/useProjectWorkers';
 import { useRunLogs } from '../hooks/useRunLogs';
 import { EXECUTION_POLL_MS, useQuery } from '../hooks/useQuery';
 import { PageHeader } from '../components/PageHeader';
+import { ListFilterBar, ListFilterSelect } from '../components/ListFilters';
 import { Resource } from '../components/Feedback';
 import { RunLogs } from '../components/RunLogs';
 import { RunExecutionSnapshot } from '../components/RunExecutionSnapshot';
@@ -142,21 +143,17 @@ export function JobsPage() {
           })}
         />
       )}
-      <label className="chart-selector">
-        <span>{text.status}</span>
-        <select
-          aria-label={text.status}
+      <ListFilterBar label={text.jobFilters}>
+        <ListFilterSelect
+          label={text.status}
           value={statusFilter}
-          onChange={(event) => setParam('status', event.target.value)}
-        >
-          <option value="">{text.allStatus}</option>
-          {STATUS_FILTERS.map((status) => (
-            <option key={status} value={status}>
-              {text[status]}
-            </option>
-          ))}
-        </select>
-      </label>
+          options={[
+            { value: '', label: text.allStatus },
+            ...STATUS_FILTERS.map((status) => ({ value: status, label: text[status] })),
+          ]}
+          onChange={(value) => setParam('status', value)}
+        />
+      </ListFilterBar>
       <Resource query={jobs}>
         {(items) => {
           const arrays = summarizeJobArrays(items);

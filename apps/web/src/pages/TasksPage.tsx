@@ -9,6 +9,7 @@ import { useExecutionCatalog } from '../hooks/useExecutionCatalog';
 import { useQuery } from '../hooks/useQuery';
 import { useTaskRunHistory } from '../hooks/useTaskRunHistory';
 import { PageHeader } from '../components/PageHeader';
+import { ListFilterBar, ListFilterSelect } from '../components/ListFilters';
 import { Resource } from '../components/Feedback';
 import { ResponsiveTable } from '../components/ResponsiveTable';
 import { RegistryLayout } from '../components/RegistryLayout';
@@ -48,12 +49,17 @@ export function TasksPage() {
       const hasTestCommand = (task: ExperimentTask) =>
         Boolean(entries.codeVersions.find((version) => version.id === task.codeVersionId)?.testEntrypoint?.length);
       return <>
-      <label className="chart-selector"><span>{text.experiments}</span>
-        <select aria-label={text.experiments} value={experimentId} onChange={(event) => setParams(event.target.value ? { experiment: event.target.value } : {})}>
-          <option value="">{text.allExperiments}</option>
-          {entries.experiments.map((experiment) => <option key={experiment.id} value={experiment.id}>{experiment.name}</option>)}
-        </select>
-      </label>
+      <ListFilterBar label={text.experiments}>
+        <ListFilterSelect
+          label={text.experiments}
+          value={experimentId}
+          options={[
+            { value: '', label: text.allExperiments },
+            ...entries.experiments.map((experiment) => ({ value: experiment.id, label: experiment.name })),
+          ]}
+          onChange={(value) => setParams(value ? { experiment: value } : {})}
+        />
+      </ListFilterBar>
       <Resource query={tasks}>{(items) => <RegistryLayout selectedKey={selected?.id} list={<ResponsiveTable rows={items} rowKey={(task) => task.id}
         selectedKey={selected?.id} empty={text.noTasks} columns={[
           { key: 'name', priority: 'primary', header: text.name, render: (task) => <button className="link-button" onClick={() => selectTask(task)}>{task.name}</button> },

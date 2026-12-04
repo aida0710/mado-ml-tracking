@@ -114,11 +114,11 @@ describe('比較表の行', () => {
 
 describe('比較表のセルの表記', () => {
   it('metricの数値は差の列と同じ6桁に丸め、paramとtagは記録どおりに出す', () => {
-    expect(formatComparisonValue('metrics', 0.9209516501760575)).toBe('0.920952');
-    expect(formatComparisonValue('metrics', 24503275520)).toBe('24,503,300,000');
-    expect(formatComparisonValue('params', 0.9209516501760575)).toBe('0.9209516501760575');
-    expect(formatComparisonValue('metrics', null)).toBe('—');
-    expect(formatComparisonValue('metrics', 'NaN')).toBe('NaN');
+    expect(formatComparisonValue({ group: 'metrics', key: 'val_loss' }, 0.9209516501760575)).toBe('0.920952');
+    expect(formatComparisonValue({ group: 'metrics', key: 'tokens' }, 24503275520)).toBe('24,503,300,000');
+    expect(formatComparisonValue({ group: 'params', key: 'lr' }, 0.9209516501760575)).toBe('0.9209516501760575');
+    expect(formatComparisonValue({ group: 'metrics', key: 'val_loss' }, null)).toBe('—');
+    expect(formatComparisonValue({ group: 'metrics', key: 'val_loss' }, 'NaN')).toBe('NaN');
   });
 });
 

@@ -43,6 +43,7 @@ import './styles/workbench.css';
 import './styles/narrowModelScreens.css';
 import './styles/admin.css';
 import './styles/settingsGuidance.css';
+import './styles/pageSections.css';
 import './styles/projectAccess.css';
 import './styles/promotion.css';
 import './styles/uploads.css';

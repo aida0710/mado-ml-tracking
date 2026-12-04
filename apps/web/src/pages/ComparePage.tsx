@@ -210,7 +210,7 @@ function ComparisonDetails({
                 </th>
                 {row.values.map((value, index) => (
                   <td key={runs[index]!.id} className="mono" title={formatValue(value)}>
-                    {formatComparisonValue(row.group, value)}
+                    {formatComparisonValue(row, value)}
                     {row.deltas && runs[index]!.id !== baselineRunId && (
                       <small>
                         {formatDelta(row.deltas[index]!.delta)} (

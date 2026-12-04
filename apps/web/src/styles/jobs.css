@@ -26,20 +26,9 @@
   margin: 0;
   padding-left: 18px;
 }
+/* ログの絞り込みの帯（ListFilterBar）は、すぐ下の行の状態の表示と詰めて置く。 */
 .log-toolbar {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 8px 16px;
   margin: 4px 0 8px;
-}
-.log-toolbar .chart-selector {
-  margin: 0;
-}
-.log-search {
-  flex: 1 1 200px;
-  min-width: 0;
-  max-width: 360px;
 }
 .log-status {
   display: flex;

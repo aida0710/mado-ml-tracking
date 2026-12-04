@@ -13,6 +13,7 @@ import { formatDate, formatNumber } from '../lib/format';
 import { PageHeader } from '../components/PageHeader';
 import { ResponsiveTable } from '../components/ResponsiveTable';
 import { ErrorNotice, Loading, Resource } from '../components/Feedback';
+import { ListFilterBar, ListFilterSelect } from '../components/ListFilters';
 import { CreateSweepDialog } from '../components/sweeps/CreateSweepDialog';
 import { SweepStatusBadge } from '../components/sweeps/SweepSummary';
 import { useLocale } from '../i18n/useLocale';
@@ -50,14 +51,17 @@ export function SweepsPage() {
           <RefreshCw size={17} />
         </button>
       </>} />
-      <label className="chart-selector">
-        <span>{text.status}</span>
-        <select aria-label={text.status} value={status}
-          onChange={(event) => setParams(event.target.value ? { status: event.target.value } : {})}>
-          <option value="">{text.allStatus}</option>
-          {STATUS_FILTERS.map((item) => <option key={item} value={item}>{sweepStatusLabels[item]}</option>)}
-        </select>
-      </label>
+      <ListFilterBar label={text.sweepFilters}>
+        <ListFilterSelect<SweepStatus>
+          label={text.status}
+          value={status}
+          options={[
+            { value: '', label: text.allStatus },
+            ...STATUS_FILTERS.map((item) => ({ value: item, label: sweepStatusLabels[item] })),
+          ]}
+          onChange={(value) => setParams(value ? { status: value } : {})}
+        />
+      </ListFilterBar>
       <ErrorNotice message={sweeps.error} retry={sweeps.reload} />
       {sweeps.loading && !sweeps.items.length ? <Loading /> : (
         <ResponsiveTable

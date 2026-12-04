@@ -9,6 +9,7 @@ import { useProjectTargets } from '../hooks/useProjectTargets';
 import { useExecutionCatalog } from '../hooks/useExecutionCatalog';
 import { useHookExecutions, useHookList } from '../hooks/useHooks';
 import { PageHeader } from '../components/PageHeader';
+import { ListFilterBar, ListFilterSelect } from '../components/ListFilters';
 import { Tabs } from '../components/Tabs';
 import { ConfirmDialog } from '../components/ConfirmDialog';
 import { QueryDialog } from '../components/QueryDialog';
@@ -128,21 +129,17 @@ export function HooksPage() {
           </>
         ) : (
           <>
-            <label className="chart-selector">
-              <span>{text.hookViewFilter}</span>
-              <select
-                aria-label={text.hookViewFilter}
+            <ListFilterBar label={text.hookViewFilter}>
+              <ListFilterSelect
+                label={text.hookViewFilter}
                 value={selectedHookId}
-                onChange={(event) => showView('executions', event.target.value)}
-              >
-                <option value="">{text.hookAllHooks}</option>
-                {hookItems.map((hook) => (
-                  <option key={hook.id} value={hook.id}>
-                    {hook.name}
-                  </option>
-                ))}
-              </select>
-            </label>
+                options={[
+                  { value: '', label: text.hookAllHooks },
+                  ...hookItems.map((hook) => ({ value: hook.id, label: hook.name })),
+                ]}
+                onChange={(hookId) => showView('executions', hookId)}
+              />
+            </ListFilterBar>
             <ErrorNotice message={executions.error} retry={executions.reload} />
             {executions.loading && !executions.items.length ? (
               <Loading />

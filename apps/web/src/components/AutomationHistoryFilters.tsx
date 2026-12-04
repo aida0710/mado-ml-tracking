@@ -2,6 +2,7 @@ import type { ModelAutomationRule } from '@mmt/contracts';
 import type { AutomationExecutionFilter } from '../api/automation';
 import type { ExecutionCatalog } from '../types/executionCatalog';
 import { buildCatalogOptions } from '../lib/catalogOptions';
+import { ListFilterBar, ListFilterSelect } from './ListFilters';
 import { useLocale } from '../i18n/useLocale';
 import { text } from '../i18n/catalog';
 import { automationText } from '../i18n/automation';
@@ -21,37 +22,25 @@ export function AutomationHistoryFilters({
   useLocale();
   const versionOptions = catalog ? buildCatalogOptions(catalog).models : [];
   return (
-    <div className="automation-history-filters">
-      <label className="field">
-        <span>{text.automationRule}</span>
-        <select
-          value={filter.ruleId ?? ''}
-          onChange={(event) => onChange({ ...filter, ruleId: event.target.value || undefined })}
-        >
-          <option value="">{automationText.historyAllRules}</option>
-          {rules.map((rule) => (
-            <option key={rule.id} value={rule.id}>
-              {rule.name}
-            </option>
-          ))}
-        </select>
-      </label>
-      <label className="field">
-        <span>{text.version}</span>
-        <select
-          value={filter.modelVersionId ?? ''}
-          onChange={(event) =>
-            onChange({ ...filter, modelVersionId: event.target.value || undefined })
-          }
-        >
-          <option value="">{automationText.historyAllVersions}</option>
-          {versionOptions.map((option) => (
-            <option key={option.value} value={option.value}>
-              {option.label}
-            </option>
-          ))}
-        </select>
-      </label>
-    </div>
+    <ListFilterBar label={automationText.historyFilters}>
+      <ListFilterSelect
+        label={text.automationRule}
+        value={filter.ruleId ?? ''}
+        options={[
+          { value: '', label: automationText.historyAllRules },
+          ...rules.map((rule) => ({ value: rule.id, label: rule.name })),
+        ]}
+        onChange={(ruleId) => onChange({ ...filter, ruleId: ruleId || undefined })}
+      />
+      <ListFilterSelect
+        label={text.version}
+        value={filter.modelVersionId ?? ''}
+        options={[
+          { value: '', label: automationText.historyAllVersions },
+          ...versionOptions.map((option) => ({ value: option.value, label: option.label })),
+        ]}
+        onChange={(modelVersionId) => onChange({ ...filter, modelVersionId: modelVersionId || undefined })}
+      />
+    </ListFilterBar>
   );
 }

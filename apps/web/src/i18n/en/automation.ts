@@ -85,6 +85,7 @@ export const automationText = {
   manageAdminOnly:
     'Only project administrators and global administrators can create, change, or apply automation rules.',
   historyAllRules: 'All rules',
+  historyFilters: 'Automation history filters',
   historyAllVersions: 'All versions',
   historyLoadMore: 'Show more',
   historyShownCount: (count: number) => `Showing ${formatEnglishCount(count, 'execution')}, newest first.`,

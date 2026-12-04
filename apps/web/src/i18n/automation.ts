@@ -84,6 +84,7 @@ export const automationText = localized({
   jobLabel: 'Job',
   manageAdminOnly: '自動実行ルールの作成・変更・適用は、Project adminと全体管理者が行います。',
   historyAllRules: 'すべてのルール',
+  historyFilters: '自動実行履歴の絞り込み',
   historyAllVersions: 'すべてのバージョン',
   historyLoadMore: 'さらに表示',
   historyShownCount: (count: number) => `新しい順に${count}件を表示しています。`,

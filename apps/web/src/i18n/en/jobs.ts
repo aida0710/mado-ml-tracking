@@ -66,6 +66,8 @@ export const jobsText = {
   jobRetryEffect:
     'The original run and job are kept. A new run and job are created and executed with the same settings, and you are taken to the new run.',
   logsSearch: 'Search logs',
+  logsFilters: 'Log filters',
+  jobFilters: 'Job filters',
   logsSearchPlaceholder: 'Search term (e.g. Error)',
   logsOrder: 'Sort by',
   logsOldestFirst: 'Oldest first',

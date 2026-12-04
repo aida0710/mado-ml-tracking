@@ -38,7 +38,7 @@ function runColumn(key: string): RunColumn | null {
   if (group === 'metrics' && name)
     return {
       label: groupLabel(text.metrics, name),
-      render: (run) => <CompactValue value={run.latestMetrics[name]} />,
+      render: (run) => <CompactValue value={run.latestMetrics[name]} metricKey={name} />,
       className: 'mono numeric',
     };
   if (group === 'params' && name)

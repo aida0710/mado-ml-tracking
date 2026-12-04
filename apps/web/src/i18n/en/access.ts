@@ -18,6 +18,7 @@ export const accessText = {
   auditActor: 'Performed by',
   auditAction: 'Actions',
   auditOutcome: 'Outcome',
+  auditFilters: 'Audit log filters',
   auditResource: 'Resource',
   auditDetails: 'Details',
   auditEmpty: 'No audit events yet',
