@@ -64,6 +64,7 @@ export const runsText = {
   experimentNameTaken: 'An experiment with this name already exists.',
   openExistingExperiment: 'Open that experiment',
   runIdLabel: 'Run ID',
+  runValuesNotRecorded: 'Nothing recorded.',
   manualRunNotice:
     "Runs created here start as “Queued” and do not progress on their own. If you select a code version, you can run it after creation with “Launch job” on the run's details. To record metrics from training code, use the “Record with SDK” example instead of this form (the run is created when recording starts).",
 } as const;

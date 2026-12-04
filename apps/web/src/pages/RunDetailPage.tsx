@@ -2,7 +2,6 @@ import { useMemo, useState } from 'react';
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { Play, RefreshCw, Upload } from 'lucide-react';
 import {
-  RUN_NOTE_TAG,
   isTrainingRunKind,
   type ChartPanelLayout,
   type ChartXAxis,
@@ -20,25 +19,20 @@ import { RunBreadcrumb } from '../components/runs/RunBreadcrumb';
 import { CopyableValue } from '../components/CopyableValue';
 import { ChartPanelGrid } from '../components/charts/ChartPanelGrid';
 import { RunResumeTimeline } from '../components/RunResumeTimeline';
-import { RunDescriptionEditor } from '../components/RunDescriptionEditor';
-import { CommentThread } from '../components/comments/CommentThread';
 import { RunMediaPanel } from '../components/media/RunMediaPanel';
 import { Tabs } from '../components/Tabs';
 import { RunLogs } from '../components/RunLogs';
 import { RunArtifacts, RUN_ARTIFACT_PREFIX_PARAMETER } from '../components/RunArtifacts';
 import { RunExecutionSnapshot } from '../components/RunExecutionSnapshot';
-import { RunOutputModels } from '../components/RunOutputModels';
 import { TrainingDataStagesPanel } from '../components/TrainingDataStagesPanel';
 import { trainingText } from '../i18n/training';
 import { RunCheckpointList } from '../components/RunCheckpointList';
-import { RunDownstream } from '../components/RunDownstream';
-import { RunWorkflowContext } from '../components/workflows/RunWorkflowContext';
-import { DetailsList, KeyValues } from '../components/JsonDetails';
+import { RunDetails } from '../components/RunDetails';
 import { FormDialog } from '../components/FormDialog';
 import { ArtifactUploadDialog } from '../dialogs/ArtifactUploadDialog';
 import { LaunchDialog } from '../dialogs/LaunchDialog';
 import { getFieldValue, parseStringMap } from '../lib/formValues';
-import { formatDate, formatDuration } from '../lib/format';
+import { formatDuration } from '../lib/format';
 import { resumeMarkers } from '../lib/metricSeries';
 import {
   addPanel,
@@ -57,7 +51,6 @@ import { useChartPanelLayout } from '../hooks/useChartPanelLayout';
 import { useRunResumeEvents } from '../hooks/useRunResumeEvents';
 import { useRunJob } from '../hooks/useRunJob';
 import { useRunLogs } from '../hooks/useRunLogs';
-import { creatorName } from '../lib/creatorName';
 import { getResumeCheckpointRecord } from '../lib/checkpointResume';
 import { canControlJob } from '../lib/permissions';
 import { workflowIdOfRun } from '../lib/workflowRunTags';
@@ -210,7 +203,9 @@ export function RunDetailPage() {
               {tab === 'media' && <RunMediaPanel projectId={project.id} runId={runId} />}
               {tab === 'logs' && <RunLogs logs={logs} />}
               {tab === 'executionSnapshot' && <Resource query={artifacts}>
-                {(files) => <RunExecutionSnapshot run={item} artifacts={files} />}
+                {(files) => (
+                  <RunExecutionSnapshot run={item} artifacts={files} taskName={runJob.value?.taskName} />
+                )}
               </Resource>}
               {tab === 'artifacts' && (
                 <>
@@ -241,88 +236,7 @@ export function RunDetailPage() {
                   onSaved={reload}
                 />
               )}
-              {tab === 'details' && (
-                <div className="details-grid">
-                  <RunWorkflowContext run={item} canEdit={canEdit} />
-                  <RunDescriptionEditor projectId={project.id} run={item} />
-                  <section>
-                    <h2>{text.details}</h2>
-                    <DetailsList
-                      entries={[
-                        [text.created, formatDate(item.createdAt)],
-                        [text.user, <span title={item.createdBy}>{creatorName(item)}</span>],
-                        [
-                          text.modelVersion,
-                          item.modelVersionId ? (
-                            <Link
-                              className="mono"
-                              to={`${base}/models?version=${item.modelVersionId}`}
-                            >
-                              {item.modelVersionId}
-                            </Link>
-                          ) : null,
-                        ],
-                        [
-                          text.codeVersion,
-                          item.codeVersionId ? (
-                            <Link
-                              className="mono"
-                              to={`${base}/codes?version=${item.codeVersionId}`}
-                            >
-                              {item.codeVersionId}
-                            </Link>
-                          ) : null,
-                        ],
-                        [
-                          text.parentRun,
-                          item.parentRunId ? (
-                            <Link to={`${base}/runs/${item.parentRunId}`}>{item.parentRunId}</Link>
-                          ) : null,
-                        ],
-                        [
-                          text.inputDatasets,
-                          item.inputDatasetVersionIds.map((id) => (
-                            <Link
-                              className="version-link mono"
-                              key={id}
-                              to={`${base}/datasets?version=${id}`}
-                            >
-                              {id}
-                            </Link>
-                          )),
-                        ],
-                        [text.outputModels, <RunOutputModels run={item} />],
-                        [
-                          text.outputDatasets,
-                          item.outputDatasetVersionIds.map((id) => (
-                            <Link
-                              className="version-link mono"
-                              key={id}
-                              to={`${base}/datasets?version=${id}`}
-                            >
-                              {id}
-                            </Link>
-                          )),
-                        ],
-                      ]}
-                    />
-                  </section>
-                  <RunDownstream projectId={project.id} runId={runId} />
-                  <section>
-                    <h2>{text.parameters}</h2>
-                    <KeyValues values={item.parameters} />
-                  </section>
-                  <section>
-                    <h2>{text.tags}</h2>
-                    <KeyValues values={tagsWithoutDescription(item.tags)} />
-                  </section>
-                  <section>
-                    <h2>{text.environment}</h2>
-                    <KeyValues values={item.environment} />
-                  </section>
-                  <CommentThread projectId={project.id} targetType="run" targetId={runId} />
-                </div>
-              )}
+              {tab === 'details' && <RunDetails run={item} canEdit={canEdit} />}
             </div>
             {dialog === 'edit' && (
               <FormDialog
@@ -396,12 +310,6 @@ function ResumedFromCheckpoint({ run }: { run: Run }) {
 }
 
 const runLabelsOf = (run: Run) => ({ [run.id]: run.name });
-
-// 説明は上にMarkdownで出すので、タグとしても出すと加工しない1行で繰り返してしまう。
-function tagsWithoutDescription(tags: Record<string, string>): Record<string, string> {
-  const { [RUN_NOTE_TAG]: _description, ...rest } = tags;
-  return rest;
-}
 
 /**
  * システムメトリクスはworkerが一定の間隔で取るので、stepは学習のstepではなく取った回の番号。

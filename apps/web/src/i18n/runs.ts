@@ -68,6 +68,8 @@ export const runsText = localized({
   experimentNameTaken: '同じ名前の実験が既にあります。',
   openExistingExperiment: 'その実験を開く',
   runIdLabel: 'Run ID',
+  // Runの詳細のパラメータ・タグ・環境の節で、値が1つも無いとき。
+  runValuesNotRecorded: '記録されていません。',
   manualRunNotice:
     '画面から作ったRunは「待機中」で始まり、そのままでは進みません。コードバージョンを選んでおくと、作成後にRunの詳細の［ジョブを起動］で実行できます。学習コードからmetricsを記録するときは、このフォームは使わずに［SDKで記録］の例を使います（Runは記録を始めたときに作られます）。',
 } as const, english.runsText);

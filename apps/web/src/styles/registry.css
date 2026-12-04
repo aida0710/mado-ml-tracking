@@ -104,6 +104,10 @@ th.alias-version-change {
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 28px;
 }
+/* Runの詳細の「このRunから起動したRun」は列が多く、半分の幅では名前と時間が折れて切れる。 */
+.details-grid > .run-downstream {
+  grid-column: 1 / -1;
+}
 .chart-selector {
   display: flex;
   align-items: center;
