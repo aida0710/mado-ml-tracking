@@ -1,4 +1,4 @@
-import { lazy, Suspense } from 'react';
+import { lazy } from 'react';
 import { Navigate, Route, Routes } from 'react-router-dom';
 import { AuthGate } from './components/AuthGate';
 import { AppShell } from './layout/AppShell';
@@ -9,7 +9,6 @@ import {
   SETTINGS_PATH,
   settingsSectionPath,
 } from './layout/settingsSections';
-import { Loading } from './components/Feedback';
 const ExperimentsPage = lazy(() =>
   import('./pages/ExperimentsPage').then((module) => ({ default: module.ExperimentsPage })),
 );
@@ -91,48 +90,46 @@ const AdminPage = lazy(() =>
 export function App() {
   return (
     <AuthGate>
-      <Suspense fallback={<Loading />}>
-        <Routes>
-          <Route path="/" element={<AppShell />} />
-          <Route element={<SettingsShell />}>
-            <Route
-              path={SETTINGS_PATH}
-              element={<Navigate replace to={settingsSectionPath(DEFAULT_SETTINGS_SECTION)} />}
-            />
-            <Route path={settingsSectionPath('account')} element={<AccountPage />} />
-            <Route path={PASSWORD_CHANGE_PATH} element={<PasswordChangePage />} />
-            <Route path={settingsSectionPath('computers')} element={<ComputersSettingsPage />} />
-            <Route path={settingsSectionPath('about')} element={<AboutPage />} />
-            {/* 全体管理の各画面。全体管理者でない人と知らない画面名は、AdminPageがアカウントへ送る。 */}
-            <Route path={`${SETTINGS_PATH}/:section`} element={<AdminPage />} />
-          </Route>
-          <Route path="/projects/:projectId" element={<AppShell />}>
-            <Route index element={<Navigate replace to="experiments" />} />
-            <Route path="experiments" element={<ExperimentsPage />} />
-            <Route path="sweeps" element={<SweepsPage />} />
-            <Route path="sweeps/:sweepId" element={<SweepDetailPage />} />
-            <Route path="reports" element={<ReportsPage />} />
-            <Route path="reports/:reportId" element={<ReportPage />} />
-            <Route path="runs/:runId" element={<RunDetailPage />} />
-            <Route path="compare" element={<ComparePage />} />
-            <Route path="models" element={<ModelsPage />} />
-            <Route path="models/:modelId/versions/:versionId" element={<ModelVersionPage />} />
-            <Route path="codes" element={<CodesPage />} />
-            <Route path="datasets" element={<DatasetsPage />} />
-            <Route path="artifacts" element={<ArtifactsPage />} />
-            <Route path="lineage" element={<LineagePage />} />
-            <Route path="jobs" element={<JobsPage />} />
-            <Route path="hooks" element={<HooksPage />} />
-            <Route path="workflows" element={<WorkflowsPage />} />
-            <Route path="workflows/:workflowId" element={<WorkflowDetailPage />} />
-            <Route path="tasks" element={<TasksPage />} />
-            <Route path="compute" element={<ComputePage />} />
-            <Route path="settings" element={<SettingsPage />} />
-            <Route path="*" element={<Navigate replace to="experiments" />} />
-          </Route>
-          <Route path="*" element={<Navigate replace to="/" />} />
-        </Routes>
-      </Suspense>
+      <Routes>
+        <Route path="/" element={<AppShell />} />
+        <Route element={<SettingsShell />}>
+          <Route
+            path={SETTINGS_PATH}
+            element={<Navigate replace to={settingsSectionPath(DEFAULT_SETTINGS_SECTION)} />}
+          />
+          <Route path={settingsSectionPath('account')} element={<AccountPage />} />
+          <Route path={PASSWORD_CHANGE_PATH} element={<PasswordChangePage />} />
+          <Route path={settingsSectionPath('computers')} element={<ComputersSettingsPage />} />
+          <Route path={settingsSectionPath('about')} element={<AboutPage />} />
+          {/* 全体管理の各画面。全体管理者でない人と知らない画面名は、AdminPageがアカウントへ送る。 */}
+          <Route path={`${SETTINGS_PATH}/:section`} element={<AdminPage />} />
+        </Route>
+        <Route path="/projects/:projectId" element={<AppShell />}>
+          <Route index element={<Navigate replace to="experiments" />} />
+          <Route path="experiments" element={<ExperimentsPage />} />
+          <Route path="sweeps" element={<SweepsPage />} />
+          <Route path="sweeps/:sweepId" element={<SweepDetailPage />} />
+          <Route path="reports" element={<ReportsPage />} />
+          <Route path="reports/:reportId" element={<ReportPage />} />
+          <Route path="runs/:runId" element={<RunDetailPage />} />
+          <Route path="compare" element={<ComparePage />} />
+          <Route path="models" element={<ModelsPage />} />
+          <Route path="models/:modelId/versions/:versionId" element={<ModelVersionPage />} />
+          <Route path="codes" element={<CodesPage />} />
+          <Route path="datasets" element={<DatasetsPage />} />
+          <Route path="artifacts" element={<ArtifactsPage />} />
+          <Route path="lineage" element={<LineagePage />} />
+          <Route path="jobs" element={<JobsPage />} />
+          <Route path="hooks" element={<HooksPage />} />
+          <Route path="workflows" element={<WorkflowsPage />} />
+          <Route path="workflows/:workflowId" element={<WorkflowDetailPage />} />
+          <Route path="tasks" element={<TasksPage />} />
+          <Route path="compute" element={<ComputePage />} />
+          <Route path="settings" element={<SettingsPage />} />
+          <Route path="*" element={<Navigate replace to="experiments" />} />
+        </Route>
+        <Route path="*" element={<Navigate replace to="/" />} />
+      </Routes>
     </AuthGate>
   );
 }
