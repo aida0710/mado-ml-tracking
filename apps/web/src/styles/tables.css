@@ -173,19 +173,17 @@
 .compact-value {
   max-width: 110px;
 }
-/* 列の名前はキーの区切り（BreakableKey）で2行まで折り返す。幅は数値の列に合わせて狭く保ち、
-   入りきらない名前は runTableColumns.tsx が間を省いて2行に収める（1行15文字。ここのmax-widthと同じ）。 */
+/* 列の名前の行は runTableColumns.tsx が決める（2行まで。入りきらない名前は間を省く）。行は折り返さず、
+   列の最小の幅を行の長さに保つ。利用者が決めた幅に入りきらない分だけ、行の末尾を省く。 */
 .run-column-name {
-  display: -webkit-box;
-  -webkit-box-orient: vertical;
-  -webkit-line-clamp: 2;
-  line-clamp: 2;
-  max-width: 15ch;
+  display: block;
   overflow: hidden;
-  /* anywhereにすると列の最小幅が1文字になり、表の幅が足りないと短い名前（momentum）まで
-     途中で切れる。break-wordなら区切りの間の語は、入りきらないときだけ切る。 */
-  overflow-wrap: break-word;
-  white-space: normal;
+}
+.run-column-name-line {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 .run-user {
   max-width: 80px;

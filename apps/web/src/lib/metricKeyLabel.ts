@@ -11,37 +11,53 @@ export function splitAtKeySeparators(key: string): string[] {
 }
 
 /**
- * 断片を区切りの後で折り返したときの行数。等幅の文字で1行に`lineChars`文字入るとし、1行より長い
- * 断片はどこでも折る（CSSの`overflow-wrap: anywhere`と同じ）。
+ * 断片を区切りの後で折り返した行。等幅の文字で1行に`lineChars`文字入るとし、1行より長い断片は
+ * 文字の途中でも折る。
  */
-function countWrappedLines(pieces: readonly string[], lineChars: number): number {
-  let lines = 1;
-  let used = 0;
+function wrapPieces(pieces: readonly string[], lineChars: number): string[] {
+  const lines: string[] = [];
+  let line = '';
   for (const piece of pieces) {
-    if (used + piece.length <= lineChars) {
-      used += piece.length;
+    if (line.length + piece.length <= lineChars) {
+      line += piece;
       continue;
     }
-    if (used > 0) lines += 1;
-    lines += Math.ceil(piece.length / lineChars) - 1;
-    used = piece.length % lineChars || lineChars;
+    if (line) lines.push(line);
+    let rest = piece;
+    while (rest.length > lineChars) {
+      lines.push(rest.slice(0, lineChars));
+      rest = rest.slice(lineChars);
+    }
+    line = rest;
   }
+  if (line) lines.push(line);
   return lines;
 }
 
 /**
- * `lines`行に収まるキーの書き方。収まればそのまま、収まらなければ最初の段（`evaluation.`）と、
- * 入るだけ長い末尾の段（`mean_abs_error_seconds`）を残し、間を「…」にする。末尾の1段も入らなければ、
- * 末尾の文字を入るだけ残す。
+ * `lines`行に収めたキーの行。収まればそのまま折り返す。収まらなければ、最初の段（`evaluation.`）と、
+ * 入るだけ長い末尾の段（`mean_abs_error_seconds`）を残して間を「…」にする。最初の段が1行に
+ * 入らない幅では、末尾の段だけを残す（`…error_seconds`）。末尾の1段も入らなければ、末尾の文字を
+ * 入るだけ残す。呼び出し側は行をそのまま（折り返さずに）出す。
  */
-export function fitKeyLabel(key: string, { lineChars, lines }: { lineChars: number; lines: number }): string {
+export function fitKeyLines(key: string, fit: { lineChars: number; lines: number }): string[] {
+  // 幅の狭い列でも1行に1文字は入るものとして扱い、折り返しを終わらせる。
+  const lineChars = Math.max(1, Math.floor(fit.lineChars));
+  const fits = (lines: readonly string[]) => lines.length <= fit.lines;
   const pieces = splitAtKeySeparators(key);
-  if (countWrappedLines(pieces, lineChars) <= lines) return key;
-  const [head = ''] = pieces;
-  for (let start = 2; start < pieces.length; start++) {
-    const tail = pieces.slice(start);
-    if (countWrappedLines([`${head}${ELLIPSIS}`, ...tail], lineChars) <= lines)
-      return `${head}${ELLIPSIS}${tail.join('')}`;
+  const wrapped = wrapPieces(pieces, lineChars);
+  if (fits(wrapped)) return wrapped;
+  const headWithEllipsis = `${pieces[0] ?? ''}${ELLIPSIS}`;
+  // 最初の段を途中で折ると、どの段の続きか読めなくなるので、1行に入るときだけ残す。
+  if (headWithEllipsis.length <= lineChars) {
+    for (let start = 2; start < pieces.length; start++) {
+      const shortened = wrapPieces([headWithEllipsis, ...pieces.slice(start)], lineChars);
+      if (fits(shortened)) return shortened;
+    }
   }
-  return `${ELLIPSIS}${key.slice(-(lineChars * lines - ELLIPSIS.length))}`;
+  for (let start = 1; start < pieces.length; start++) {
+    const tailOnly = wrapPieces([ELLIPSIS, ...pieces.slice(start)], lineChars);
+    if (fits(tailOnly)) return tailOnly;
+  }
+  return wrapPieces([`${ELLIPSIS}${key.slice(-(lineChars * fit.lines - ELLIPSIS.length))}`], lineChars);
 }
