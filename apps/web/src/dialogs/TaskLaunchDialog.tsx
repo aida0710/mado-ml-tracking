@@ -3,6 +3,7 @@ import type { ExecutionCatalog } from '../types/executionCatalog';
 import { useProject } from '../hooks/useProject';
 import { useTaskLaunchForm } from '../hooks/useTaskLaunchForm';
 import { getExecutionCommand, hasOutputModel, outputModelLabel } from '../lib/taskInput';
+import { formatCommandLine } from '../lib/commandLine';
 import { Dialog } from '../components/Dialog';
 import { TaskFields } from '../components/TaskFields';
 import { DetailsList, KeyValues } from '../components/JsonDetails';
@@ -10,6 +11,7 @@ import { ErrorNotice } from '../components/Feedback';
 import { useLocale } from '../i18n/useLocale';
 import { workbenchTextTemplates } from '../i18n/workbench';
 import { text } from '../i18n/catalog';
+import { codeSourceText } from '../i18n/codeSource';
 
 export function TaskLaunchDialog({ task, initialMode, catalog, targets, onClose, onSaved }: {
   task: ExperimentTask; initialMode: ExecutionMode; catalog: ExecutionCatalog; targets: ComputeTarget[];
@@ -20,13 +22,14 @@ export function TaskLaunchDialog({ task, initialMode, catalog, targets, onClose,
   const form = useTaskLaunchForm({ projectId: project.id, task, initialMode, catalog, targets });
   const { mode } = form;
   const code = catalog.codeVersions.find((version) => version.id === task.codeVersionId);
+  const command = code ? getExecutionCommand(code, mode) : [];
   return <Dialog title={`${task.name} · ${text.taskLaunch}`} onClose={onClose} dismissible={!form.pending} size="wide">
     <form onSubmit={(event) => {
       event.preventDefault();
       void form.launch().then((execution) => { if (execution) onSaved(execution); });
     }} data-testid="task-launch-form">
       <DetailsList entries={[[text.taskRevision, task.revision], [text.codeVersion, code?.version],
-        [text.entrypoint, <code className="break-word">{JSON.stringify(code ? getExecutionCommand(code, mode) : [])}</code>]]} />
+        [mode === 'test' ? codeSourceText.testCommandLine : codeSourceText.commandLine, command.length ? <code className="break-word">{formatCommandLine(command)}</code> : null]]} />
       {hasOutputModel(task.kind) && mode === 'run' && <p className="notice" data-testid="task-launch-registration">
         {task.outputModel ? workbenchTextTemplates.taskLaunchRegistration(outputModelLabel(task.outputModel, catalog)) : text.taskLaunchNoRegistration}
       </p>}

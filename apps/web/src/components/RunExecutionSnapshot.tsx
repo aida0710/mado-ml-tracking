@@ -4,9 +4,11 @@ import { trackingApi } from '../api/tracking';
 import { CodeVersionNameLink } from './CodeVersionNameLink';
 import { Empty } from './Feedback';
 import { DetailsList, JsonDetails } from './JsonDetails';
+import { formatCommandLine } from '../lib/commandLine';
 import { useLocale } from '../i18n/useLocale';
 import { runtimeLabels } from '../i18n/runtime';
 import { text } from '../i18n/catalog';
+import { codeSourceText } from '../i18n/codeSource';
 
 // これらの予約されたパスは、コマンドを動かす前にworkerが取る、変わらないソースの写し。
 const SOURCE_SNAPSHOT_PATHS = ['.mmt/source.zip', '.mmt/source-manifest.json'];
@@ -33,7 +35,7 @@ export function RunExecutionSnapshot({ run, artifacts, taskName }: {
       [text.executionMode, snapshot.mode === 'test' ? text.testMode : text.runMode],
       [text.codeVersion, <CodeVersionNameLink projectId={run.projectId} codeVersionId={snapshot.codeVersionId} />],
       [text.runtime, runtimeLabels[snapshot.runtime.kind]],
-      [text.entrypoint, <code className="break-word" data-testid="snapshot-command">{JSON.stringify(snapshot.entrypoint)}</code>],
+      [codeSourceText.commandLine, snapshot.entrypoint.length ? <code className="break-word" data-testid="snapshot-command">{formatCommandLine(snapshot.entrypoint)}</code> : null],
     ]} />
     <details><summary>{text.source}</summary><JsonDetails value={snapshot.source} /></details>
     <details><summary>{text.runtime}</summary><JsonDetails value={snapshot.runtime} /></details>
