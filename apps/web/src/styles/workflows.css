@@ -59,6 +59,10 @@
 .workflow-step h3 {
   margin-block: 8px;
 }
+/* ステップの末尾の［パラメータ］の開閉は、すぐ上の「次へ進む条件」の並びに続けて見えないよう空ける。 */
+.workflow-step > details {
+  margin-block-start: 12px;
+}
 /* 定義と実行の両方で、データセットを1行に、ステップでの使い方を次の行に出す。 */
 .workflow-usage li {
   display: grid;
