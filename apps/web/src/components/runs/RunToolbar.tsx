@@ -1,8 +1,6 @@
 import { useState } from 'react';
 import { Search } from 'lucide-react';
 import type { RunKind, RunStatus } from '@mmt/contracts';
-import { narrowerThan } from '@mado/design-system/layout';
-import { useMediaQuery } from '@mado/design-system/react';
 import { ErrorNotice } from '../Feedback';
 import { ListFilterBar, ListFilterFold, ListFilterSelect, type ListFilterOption } from '../ListFilters';
 import {
@@ -35,6 +33,7 @@ export function RunToolbar({
   kinds,
   sort,
   metricNames,
+  isPhone,
   onSearch,
   onStatusChange,
   onKindsChange,
@@ -47,13 +46,14 @@ export function RunToolbar({
   kinds: RunKind[];
   sort: string;
   metricNames: string[];
+  /** スマートフォン（640px未満）なら、状態・実行種別・並び順を1つのボタンに畳む。 */
+  isPhone: boolean;
   onSearch: (searchText: string) => void;
   onStatusChange: (status: string) => void;
   onKindsChange: (kinds: RunKind[]) => void;
   onSortChange: (sort: string) => void;
 }) {
   useLocale();
-  const isPhone = useMediaQuery(narrowerThan('sm'));
   const [searchInput, setSearchInput] = useState(searchText);
   // 前回の検索で拒まれたフィルタ。メッセージは描画のたびに文章にするので、表示言語を
   // 変えても追従する。

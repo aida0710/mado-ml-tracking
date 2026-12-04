@@ -259,6 +259,7 @@ export function ExperimentsPage() {
               kinds={kinds}
               sort={sort}
               metricNames={metricNames}
+              isPhone={isPhone}
               filterRejection={filterRejection}
               onSearch={(value) => updateParams({ q: value })}
               onStatusChange={(value) => updateParams({ status: value })}

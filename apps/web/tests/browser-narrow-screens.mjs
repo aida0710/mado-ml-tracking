@@ -194,7 +194,11 @@ try {
   await page.locator('.run-list-visuals').waitFor();
   await page.getByRole('button', { name: 'Runの一覧へ', exact: true }).click();
   const jumpedRow = await page.locator('.runs-page table tbody tr').first().boundingBox();
-  assert.ok(jumpedRow.y >= 0 && jumpedRow.y + jumpedRow.height <= PHONE.height, `the first Run row is at ${jumpedRow.y}`);
+  const topBar = await page.locator('.topbar').boundingBox();
+  assert.ok(
+    jumpedRow.y >= topBar.y + topBar.height && jumpedRow.y + jumpedRow.height <= PHONE.height,
+    `the first Run row is at ${jumpedRow.y}`,
+  );
   assert.equal(await page.evaluate(() => document.activeElement?.getAttribute('aria-label')), 'Runの一覧');
 
   console.log('Browser check: a compared one-line JSON is indented and wraps inside its own view');
