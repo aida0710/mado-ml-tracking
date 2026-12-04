@@ -355,7 +355,7 @@ export const text = mergeTranslations([
     collectionFailures: '連続失敗回数',
     capacityTracking: '定期計測',
     collectionInterval: '計測間隔',
-    rawPrometheus: 'Raw Prometheus',
+    rawPrometheus: 'Prometheus形式の出力をそのまま表示',
     metricsParseErrors: '読み取れないメトリクス行があります',
     noStorageMetrics: '容量メトリクスはまだありません',
     notMeasured: '未計測',

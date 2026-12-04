@@ -54,7 +54,7 @@ export const adminText = localized({
   localLoginDisabledNotice:
     '今のAPI serverの設定（MMT_AUTH_MODE）では、ローカルアカウントでログインできません。作成はできますが、ログインできるのはMMT_AUTH_MODEをlocalかhybridにしたときです。',
   initialPassword: '初回パスワード',
-  initialPasswordHint: 'UTF-8で12〜1024バイト。初回ログイン時に変更が必要です。',
+  initialPasswordHint: '半角なら12文字以上（UTF-8で12〜1024バイト）。初回ログイン時に変更が必要です。',
   generatePassword: '生成',
   emailOptional: 'メールアドレス（任意）',
   makeGlobalAdmin: '全体管理者にする',

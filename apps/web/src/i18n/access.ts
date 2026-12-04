@@ -12,7 +12,7 @@ export const accessText = localized({
   currentPassword: '現在のパスワード',
   newPassword: '新しいパスワード',
   confirmNewPassword: '新しいパスワード（確認）',
-  newPasswordHint: '12〜1024 byteで、現在と異なるパスワードにしてください。',
+  newPasswordHint: '半角なら12文字以上（UTF-8で12〜1024バイト）で、現在と異なるパスワードにしてください。',
   newPasswordMismatch: '確認用のパスワードが一致しません',
   changePassword: 'パスワードを変更',
   passwordChanged: 'パスワードを変更しました。ほかのブラウザやマシンのログインは終了しました。',

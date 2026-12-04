@@ -50,7 +50,7 @@ export const adminText = {
   localLoginDisabledNotice:
     'With the current API server setting (MMT_AUTH_MODE), local accounts cannot sign in. You can still create the account, but it can sign in only when MMT_AUTH_MODE is local or hybrid.',
   initialPassword: 'Initial password',
-  initialPasswordHint: '12–1024 UTF-8 bytes. Must be changed on first sign-in.',
+  initialPasswordHint: 'At least 12 ASCII characters (12–1024 UTF-8 bytes). Must be changed on first sign-in.',
   generatePassword: 'Generate',
   emailOptional: 'Email address (optional)',
   makeGlobalAdmin: 'Make global administrator',

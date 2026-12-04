@@ -353,7 +353,7 @@ export const text = {
   collectionFailures: "Consecutive failures",
   capacityTracking: "Periodic measurements",
   collectionInterval: "Measurement interval",
-  rawPrometheus: 'Raw Prometheus',
+  rawPrometheus: 'Show the raw Prometheus output',
   metricsParseErrors: "Some metric rows could not be read",
   noStorageMetrics: "No capacity metrics yet",
   notMeasured: "Not measured",
