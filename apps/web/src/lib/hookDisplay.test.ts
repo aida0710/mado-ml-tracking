@@ -22,7 +22,7 @@ describe('フックの表示', () => {
       '起動せず（1時間あたりの起動回数の上限）',
     );
     expect(hookExecutionOutcome({ status: 'skipped', reason: 'chain_too_deep' })).toContain('10段');
-    expect(hookExecutionOutcome({ status: 'queued', reason: null })).toBe('Jobを登録');
+    expect(hookExecutionOutcome({ status: 'queued', reason: null })).toBe('起動済み');
     expect(hookExecutionOutcome({ status: 'pending', reason: null })).toBe('Runの終了待ち');
   });
 

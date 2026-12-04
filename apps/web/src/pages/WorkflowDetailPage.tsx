@@ -121,7 +121,6 @@ export function WorkflowDetailPage() {
                     <ChoiceField
                       label={labels.workflowVersion}
                       value={String(version.revision)}
-                      placeholder={labels.workflowChoose}
                       options={choices.map((item) => ({
                         value: String(item.revision),
                         label: workflowsTextTemplates.workflowVersionLabel(item.revision),

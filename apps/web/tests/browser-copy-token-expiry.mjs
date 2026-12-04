@@ -144,7 +144,7 @@ try {
 
   const custom = await openTokenForm('browser-custom-duration');
   await selectOption(custom, '有効期限', '期間を指定');
-  await custom.getByLabel('有効期間', { exact: true }).fill(String(CUSTOM_DURATION_DAYS));
+  await custom.getByRole('spinbutton', { name: '有効期間', exact: true }).fill(String(CUSTOM_DURATION_DAYS));
   if (screenshots) {
     const expiryField = await custom.getByRole('combobox', { name: '有効期限', exact: true }).locator('..').boundingBox();
     const durationFields = await custom.locator('.token-expiry-duration').boundingBox();
@@ -164,12 +164,12 @@ try {
   await page.setViewportSize({ width: 1440, height: 960 });
   const fractional = await openTokenForm('browser-fractional-hours');
   await selectOption(fractional, '有効期限', '期間を指定');
-  await fractional.getByLabel('有効期間', { exact: true }).fill('0');
+  await fractional.getByRole('spinbutton', { name: '有効期間', exact: true }).fill('0');
   const issuedCount = api.state.tokens.length;
   await fractional.getByRole('button', { name: '発行', exact: true }).click();
   await fractional.getByRole('alert').waitFor();
   assert.equal(api.state.tokens.length, issuedCount, 'zero duration must not issue a token');
-  await fractional.getByLabel('有効期間', { exact: true }).fill('1.5');
+  await fractional.getByRole('spinbutton', { name: '有効期間', exact: true }).fill('1.5');
   await selectOption(fractional, '単位', '時間');
   const beforeFractionalIssue = Date.now();
   const fractionalExpiry = Date.parse((await saveToken(fractional)).expiresAt);
@@ -179,7 +179,7 @@ try {
 
   const calendar = await openTokenForm('browser-calendar-expiry');
   await selectOption(calendar, '有効期限', 'カレンダーで指定');
-  const dateTimeInput = calendar.getByLabel('有効期限の日時', { exact: true });
+  const dateTimeInput = calendar.getByLabel('有効期限の日時');
   assert.equal(await dateTimeInput.getAttribute('type'), 'datetime-local');
   assert.ok(await dateTimeInput.evaluate(input => input.validity.valid), 'the calendar starts with a valid expiry');
   await calendar.getByText('時刻はAsia/Tokyoで指定します。', { exact: true }).waitFor();

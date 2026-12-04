@@ -126,7 +126,8 @@ export const hookWebhookSignatureHints: Record<HookWebhookSignature, string> = l
 
 export const hookExecutionStatusLabels: Record<HookExecutionStatus, string> = localized({
   pending: 'Runの終了待ち',
-  queued: 'Jobを登録',
+  // モデルの自動実行履歴（automationOutcomeLabels）と同じ言い方にする。
+  queued: '起動済み',
   skipped: '起動せず',
   failed: '起動に失敗',
 }, english.hookExecutionStatusLabels);
@@ -171,5 +172,5 @@ export const hooksTextTemplates = localized({
   hookCheckpointEveryK: (every: number) => `${every}個ごと`,
   hookCopyName: (name: string) => `${name}（複製）`,
   hookStarted: (outcome: string) =>
-    `起動を受け付けました（${outcome}）。その後の結果は実行履歴で確認できます。`,
+    `起動を受け付けました（結果: ${outcome}）。その後の状態は実行履歴で確認できます。`,
 }, english.hooksTextTemplates);

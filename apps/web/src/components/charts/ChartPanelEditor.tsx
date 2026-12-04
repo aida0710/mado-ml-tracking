@@ -59,6 +59,7 @@ export function ChartPanelEditor({
   metricKeys,
   distributions,
   grouping,
+  submitLabel = text.save,
   onSave,
   onClose,
 }: {
@@ -67,6 +68,8 @@ export function ChartPanelEditor({
   metricKeys: readonly string[];
   distributions?: ChartDistributionOptions;
   grouping?: ChartGroupingOptions;
+  /** 確定のボタンの名前。既定の［保存］は既にある図の設定。新しい図を足すときは［追加］を渡す。 */
+  submitLabel?: string;
   onSave: (draft: ChartPanelDraft) => void;
   onClose: () => void;
 }) {
@@ -102,7 +105,7 @@ export function ChartPanelEditor({
     isGroupable && contents.groupBy !== undefined && !isCompleteGrouping(contents.groupBy);
   const isMetricMissing = contents.kind === 'line' && !contents.metricKeys.length;
   const isDistributionKeyMissing = contents.kind === 'distribution' && !contents.distributionKey;
-  // メトリクスを選んでいないことは、［保存］を押したときに知らせる（開いた直後は選ぶ前なので出さない）。
+  // メトリクスを選んでいないことは、確定のボタンを押したときに知らせる（開いた直後は選ぶ前なので出さない）。
   // 分布のkeyは一覧の先頭が入るので、空になるのはkeyが1つも無いときだけで、それは欄が知らせる。
   const canSubmit = !isDistributionKeyMissing && !isGroupingIncomplete;
   const [wasSubmitted, setWasSubmitted] = useState(false);
@@ -188,7 +191,7 @@ export function ChartPanelEditor({
             {text.cancel}
           </button>
           <button className="button primary" disabled={!canSubmit}>
-            {text.save}
+            {submitLabel}
           </button>
         </footer>
       </form>

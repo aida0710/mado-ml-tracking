@@ -8,6 +8,7 @@ import type { FormField, FormValues, SuggestFieldValues } from '../types/form';
 import { CheckboxList } from './CheckboxList';
 import { FormFields } from './FormFields';
 import { OptionPicker } from './OptionPicker';
+import { RequiredMark } from './RequiredMark';
 import {
   detectedGpus,
   formGpuIds,
@@ -124,7 +125,12 @@ export function ComputerSetupFields({
         hint={cpuArchHint(result)}
       />
       <CheckboxList
-        legend={text.runtimeKinds}
+        legend={
+          <>
+            {text.runtimeKinds}
+            <RequiredMark />
+          </>
+        }
         options={EXECUTION_RUNTIME_KINDS.map((kind) => ({ value: kind, label: runtimeLabels[kind] }))}
         selected={selectedRuntimes}
         onToggle={(kind) =>

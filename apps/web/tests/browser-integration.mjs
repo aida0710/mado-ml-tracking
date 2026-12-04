@@ -87,7 +87,7 @@ try {
   const projectBase = `${base}/projects/${projectId}`;
   await page.getByRole('button', { name: '実験を作成', exact: true }).click();
   await fill('名前', 'UI登録・起動検証');
-  await submit();
+  await submit('作成');
   await page.getByRole('heading', { name: 'UI登録・起動検証', exact: true }).waitFor();
   const experimentId = (await json(`/projects/${projectId}/experiments`)).items[0].id;
   await page.getByRole('button', { name: 'Runを作成', exact: true }).click();
@@ -117,7 +117,7 @@ try {
   await page.goto(`${projectBase}/codes`);
   await page.getByRole('button', { name: 'コードを登録', exact: true }).click();
   await fill('名前', 'UI linear training');
-  await submit();
+  await submit('登録');
   await page.getByRole('button', { name: 'バージョンを作成', exact: true }).click();
   await fill('バージョン', 'v1');
   await select('ソース形式', 'inline');
@@ -142,14 +142,14 @@ try {
   await page.getByRole('button', { name: 'モデルを登録', exact: true }).click();
   await fill('名前', 'UI linear model');
   await fill('モデル系列', 'ui-linear');
-  await submit();
+  await submit('登録');
   await page.getByRole('button', { name: 'バージョンを作成', exact: true }).click();
   // 'バージョン'は'既定のコードバージョン'の一部でもあるので、accessible nameの完全一致で欄を選ぶ。
   await page.getByRole('dialog').getByRole('textbox', { name: 'バージョン', exact: true }).fill('v1');
   // 重みのArtifactはidを貼り付けて選ぶ。選んだファイルが検索欄に置き換わる。
   await page.getByRole('dialog').getByRole('searchbox', { name: '重みのArtifact' }).fill(weightsArtifact.id);
   await page.getByRole('dialog').getByRole('button', { name: '選び直す', exact: true }).waitFor();
-  await submit();
+  await submit('作成');
   // モデルの各バージョンは、それぞれのページへのリンクになっている。
   await page.getByRole('link', { name: 'v1', exact: true }).waitFor();
   await page.getByRole('button', { name: 'Aliasを設定', exact: true }).click();
@@ -164,14 +164,14 @@ try {
   await page.getByRole('button', { name: 'データセットを登録', exact: true }).click();
   await fill('名前', 'UI linear points');
   await fill('Namespace', 'verification');
-  await submit();
+  await submit('登録');
   await page.getByRole('button', { name: 'バージョンを作成', exact: true }).click();
   await page.getByRole('menuitem', { name: 'URIから作る', exact: true }).click();
   await fill('バージョン', 'v1');
   await fill('URI', `artifact://${pointsArtifact.id}`);
   await fill('Digest', `sha256:${pointsArtifact.sha256}`);
   await select('生成元Run', preparationRun.id);
-  await submit();
+  await submit('作成');
   await page.getByRole('button', { name: 'v1', exact: true }).waitFor();
   const dataset = (await json(`/projects/${projectId}/datasets`)).items[0];
   const datasetVersion = (await json(`/projects/${projectId}/datasets/${dataset.id}/versions`))

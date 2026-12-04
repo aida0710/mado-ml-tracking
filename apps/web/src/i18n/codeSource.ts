@@ -1,6 +1,7 @@
 import * as english from './en/codeSource';
 import { localized } from './localized';
-// Codeの画面の、保存したコードバージョンのファイルと実行の設定を読むだけの表示。
+// 保存したコードバージョンのファイルと実行の設定を読むだけの表示（Codeの画面、Runの実行スナップショット、
+// Taskからジョブを起動）。
 export const codeSourceText = localized({
   codesEmpty: 'コードはまだありません。',
   codesEmptyCanRegister: 'コードはまだありません。［コードを登録］から、学習や推論で動かすコードを登録します。',

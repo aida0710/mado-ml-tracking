@@ -1,4 +1,5 @@
-// Codeの画面の、保存したコードバージョンのファイルと実行の設定を読むだけの表示。
+// 保存したコードバージョンのファイルと実行の設定を読むだけの表示（Codeの画面、Runの実行スナップショット、
+// Taskからジョブを起動）。
 export const codeSourceText = {
   codesEmpty: 'No code yet.',
   codesEmptyCanRegister: 'No code yet. Use Register code to add the code that training and inference run.',

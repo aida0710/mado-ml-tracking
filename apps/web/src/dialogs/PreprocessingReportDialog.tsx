@@ -129,8 +129,11 @@ export function PreprocessingReportDialog({
         </label>
         <ErrorNotice message={mutation.error} />
         <footer>
+          <button type="button" className="button" disabled={mutation.pending} onClick={onClose}>
+            {text.cancel}
+          </button>
           <button className="button primary" disabled={mutation.pending}>
-            {text.save}
+            {mutation.pending ? text.loading : text.save}
           </button>
         </footer>
       </form>

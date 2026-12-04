@@ -53,7 +53,7 @@ export function TasksPage() {
       const experimentName = (task: ExperimentTask) =>
         entries.experiments.find((item) => item.id === task.experimentId)?.name ?? task.experimentId;
       return <>
-      {!hasNoTasks && <ListFilterBar label={text.experiments}>
+      {!hasNoTasks && <ListFilterBar label={text.taskFilters}>
         <ListFilterSelect
           label={text.experiments}
           value={experimentId}

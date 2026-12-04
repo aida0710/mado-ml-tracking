@@ -177,6 +177,7 @@ export function ChartPanelGrid({
       {isAdding && onLayoutChange && (
         <ChartPanelEditor
           dialogTitle={text.addChart}
+          submitLabel={text.add}
           initial={{
             panel: createNewPanel(metricKeys, distributions),
             view: { xScale: 'linear', showRaw: true },

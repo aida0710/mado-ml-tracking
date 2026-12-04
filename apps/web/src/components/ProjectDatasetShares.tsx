@@ -179,7 +179,7 @@ function ShareDialog({
             {text.cancel}
           </button>
           <button className="button primary" disabled={mutation.pending || !sharedWithProjectId}>
-            {mutation.pending ? text.loading : datasetSharesText.datasetShareAdd}
+            {mutation.pending ? text.loading : text.add}
           </button>
         </footer>
       </form>

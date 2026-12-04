@@ -2,6 +2,7 @@ import { useId, useState } from 'react';
 import { SAVED_VIEW_NAME_MAX_LENGTH, type SavedViewVisibility } from '@mmt/contracts';
 import { Dialog } from '../Dialog';
 import { ErrorNotice } from '../Feedback';
+import { RequiredMark } from '../RequiredMark';
 import { useMutation } from '../../hooks/useMutation';
 import { useLocale } from '../../i18n/useLocale';
 import { text } from '../../i18n/catalog';
@@ -57,11 +58,12 @@ export function SaveViewDialog<T>({
           <div className="field">
             <label htmlFor={`${id}-name`}>
               {text.savedViewName}
-              <span className="required">*</span>
+              <RequiredMark />
             </label>
             <input
               id={`${id}-name`}
               value={name}
+              required
               maxLength={SAVED_VIEW_NAME_MAX_LENGTH}
               autoFocus
               onChange={(event) => setName(event.target.value)}

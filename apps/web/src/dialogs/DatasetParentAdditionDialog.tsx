@@ -8,6 +8,7 @@ import { getFieldValue, getSelectedValues, parseJsonObject } from '../lib/formVa
 import { qualifiedDatasetVersionLabel } from '../lib/datasetVersionLabel';
 import { useLocale } from '../i18n/useLocale';
 import { datasetParentsText } from '../i18n/datasetParents';
+import { text } from '../i18n/catalog';
 
 export function DatasetParentAdditionDialog({
   version,
@@ -30,7 +31,7 @@ export function DatasetParentAdditionDialog({
         <FormDialog
           title={datasetParentsText.addParents}
           description={datasetParentsText.addParentsHint}
-          submitLabel={datasetParentsText.addParents}
+          submitLabel={text.add}
           onClose={onClose}
           fields={[
             {

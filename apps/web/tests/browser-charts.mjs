@@ -243,7 +243,7 @@ try {
   await editor.getByLabel('タイトル').fill('loss比較');
   await editor.getByRole('checkbox', { name: 'eval/loss' }).check();
   await editor.getByRole('checkbox', { name: 'train/loss' }).check();
-  await editor.getByRole('button', { name: '保存' }).click();
+  await editor.getByRole('button', { name: '追加' }).click();
   await panel('loss比較').waitFor();
   assert.equal(await panels().count(), 4);
   await openPlacement('loss比較');

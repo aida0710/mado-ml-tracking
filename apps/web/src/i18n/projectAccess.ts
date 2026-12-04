@@ -63,4 +63,9 @@ export const projectAccessTextTemplates = localized({
     `group「${group}」は${role}で登録済みです。Roleを変えるときは一覧の「変更」を使ってください。`,
   removeGroupBindingConfirm: (group: string) =>
     `group「${group}」への付与を外します。このgroupだけでRoleを得ていたユーザーは、このProjectを使えなくなります。`,
+  // 行ごとに同じ文字で並ぶ［変更］［外す］を、読み上げで区別するための名前。
+  editMemberFor: (name: string) => `メンバー「${name}」を変更`,
+  removeMemberFor: (name: string) => `メンバー「${name}」を外す`,
+  editGroupBindingFor: (group: string) => `group「${group}」を変更`,
+  removeGroupBindingFor: (group: string) => `group「${group}」を外す`,
 }, english.projectAccessTextTemplates);

@@ -126,7 +126,7 @@ export const hookWebhookSignatureHints: Record<HookWebhookSignature, string> = {
 
 export const hookExecutionStatusLabels: Record<HookExecutionStatus, string> = {
   pending: 'Waiting for run to finish',
-  queued: 'Job created',
+  queued: 'Launched',
   skipped: 'Not launched',
   failed: 'Launch failed',
 };
@@ -171,5 +171,5 @@ export const hooksTextTemplates = {
   hookCheckpointEveryK: (every: number) => every === 1 ? 'Every checkpoint' : `Every ${formatEnglishCount(every, 'checkpoint')}`,
   hookCopyName: (name: string) => `${name} (copy)`,
   hookStarted: (outcome: string) =>
-    `Launch accepted (${outcome}). Check execution history for the outcome.`,
+    `Launch accepted (outcome: ${outcome}). Check execution history for its later status.`,
 };

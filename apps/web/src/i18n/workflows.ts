@@ -76,7 +76,6 @@ export const workflowsText = localized(
     workflowValidationRole: '検証',
     workflowTestRole: 'テスト',
     workflowPending: '前のステップの完了待ち',
-    workflowChoose: '選択してください',
     workflowDraftTaskMissing: 'Taskを選んでください。',
     workflowDraftNameOrKeyMissing: 'ステップ名とキーを入力してください。',
     workflowDraftModelSourceNotEarlier: '入力モデルの引き継ぎ元は、前のステップから選んでください。',

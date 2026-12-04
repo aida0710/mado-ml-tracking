@@ -3,14 +3,12 @@ import type { FormField, FormValues } from '../types/form';
 import { text } from '../i18n/catalog';
 
 export type { FormValues } from '../types/form';
-/** 値が1つの文字列ではなく、選んだ選択肢の一覧になる項目。 */
-export const isMultiValueField = (field: Pick<FormField, 'type'>) =>
-  field.type === 'multiselect' || field.type === 'checkboxes';
 export function createInitialValues(fields: FormField[]): FormValues {
   return Object.fromEntries(
     fields.map((field) => [
       field.name,
-      field.defaultValue ?? (isMultiValueField(field) ? [] : ''),
+      // チェックボックスの一覧の値は、1つの文字列ではなく選んだ選択肢の一覧。
+      field.defaultValue ?? (field.type === 'checkboxes' ? [] : ''),
     ]),
   );
 }
