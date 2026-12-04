@@ -1,10 +1,18 @@
-import type { AuditEvent, AuditEventPage, Project, TokenSummary } from '@mmt/contracts';
+import type {
+  AuditEvent,
+  AuditEventPage,
+  ComputeTargetDetails,
+  LauncherCreated,
+  Project,
+  TokenSummary,
+} from '@mmt/contracts';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { randomUUID } from 'node:crypto';
 import { hashSecret } from '../src/auth/secrets.js';
 import { writeAuditEvent } from '../src/repositories/auditRepository.js';
 import { projectFixture } from './fixtures.js';
 import { createHarness, entity, request, testDatabaseUrl, type Harness } from './harness.js';
+import { siteTargetInput, TEST_JOB_SHELL } from './siteFixtures.js';
 
 describe.skipIf(!testDatabaseUrl)('監査ログの記録と参照（独立PostgreSQL）', () => {
   let harness: Harness;
@@ -529,5 +537,41 @@ describe.skipIf(!testDatabaseUrl)('監査ログの記録と参照（独立Postgr
     const [globalEvent] = await storedEvents('test.references');
     expect(globalEvent!.detailNames).toMatchObject({ [other.id]: 'Other Project' });
     expect(globalEvent!.detailNames).not.toHaveProperty(missingId);
+  });
+
+  it('ランチャーの名前は全体のログでだけ付け、コンピュータの名前はProjectのログにも付ける', async () => {
+    const { launcher } = await entity<LauncherCreated>(
+      await request(harness.app, '/api/launchers', {
+        method: 'POST',
+        cookie: fixture.administrator.cookie,
+        body: { name: 'launcher-1' },
+      }),
+    );
+    const computer = await entity<ComputeTargetDetails>(
+      await request(harness.app, '/api/targets', {
+        method: 'POST',
+        cookie: fixture.administrator.cookie,
+        body: {
+          ...siteTargetInput({ name: 'Admin PC', submissionMode: 'manual', runtimeKinds: ['docker'] }),
+          site: { workDirectory: '/home/admin/mmt', gpuAssignment: 'lease' },
+          jobShell: TEST_JOB_SHELL,
+        },
+      }),
+    );
+    await writeAuditEvent(harness.database, {
+      actorType: 'system',
+      action: 'test.shared_references',
+      outcome: 'success',
+      resourceType: 'compute_target',
+      resourceId: computer.id,
+      projectId: fixture.project.id,
+      details: { launcherId: launcher.id },
+    });
+    const [projectEvent] = (
+      await listedPage(`${fixture.basePath}/audit-events?action=test.shared_references`)
+    ).items;
+    expect(projectEvent).toMatchObject({ resourceName: 'Admin PC', detailNames: {} });
+    const [globalEvent] = await storedEvents('test.shared_references');
+    expect(globalEvent!.detailNames).toEqual({ [launcher.id]: 'launcher-1' });
   });
 });

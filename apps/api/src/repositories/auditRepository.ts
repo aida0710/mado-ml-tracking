@@ -101,9 +101,9 @@ export async function listAuditEvents(
  * 監査ログに出てくるIDの、今の名前。対象（resource_id）とdetailsの値のIDを、種類を問わずまとめて
  * 引く。IDはどれもランダムなUUIDなので、表をまたいで重ならない。消えたもの・名前の無いもの
  * （コメントなど）は返さない。Projectの監査ログ（`projectId`）では、そのProjectのものと、Projectに
- * 属さないもの（ユーザー、公開のコンピュータ）だけを引き、ほかのProjectの名前を読ませない。
- * ランチャーと非公開のコンピュータの名前は、Projectの管理者には見えないものなので、全体のログで
- * だけ引く。
+ * 属さないもの（ユーザー、コンピュータ。コンピュータの名前は全体設定の一覧で誰にでも見える）
+ * だけを引き、ほかのProjectの名前を読ませない。ランチャーの名前は全体管理者だけが見るので、
+ * 全体のログでだけ引く。
  */
 export async function findAuditReferenceNames(
   connection: Connection,
@@ -117,7 +117,7 @@ export async function findAuditReferenceNames(
       SELECT id,display_name AS name,NULL::uuid AS project_id,kind='launcher' AS is_admin_only FROM users
       UNION ALL SELECT id,name,id,false FROM projects
       UNION ALL SELECT id,name,project_id,false FROM api_tokens
-      UNION ALL SELECT id,name,NULL,visibility='private' FROM compute_targets
+      UNION ALL SELECT id,name,NULL,false FROM compute_targets
       UNION ALL SELECT id,name,NULL,true FROM launchers
       UNION ALL SELECT id,name,project_id,false FROM experiments
       UNION ALL SELECT id,name,project_id,false FROM runs
