@@ -76,4 +76,11 @@
   .member-grants-list .user-summary {
     grid-column: 1 / -1;
   }
+  /* Membersの表の名前と印（Service Accountなど）は、1行に並べると表がスマートフォンの幅を超えるので、
+     入りきらなければ印を名前の下へ送る。 */
+  .member-name {
+    flex-wrap: wrap;
+    gap: 2px 8px;
+    white-space: normal;
+  }
 }
