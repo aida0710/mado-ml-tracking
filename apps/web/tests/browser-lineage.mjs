@@ -150,6 +150,9 @@ page.on('console', (message) => {
   if (message.type() === 'error' && /TypeError:|ReferenceError:/.test(message.text()))
     pageErrors.push(message.text());
 });
+// 全体の図は、ほかの項目と関係を持つ項目だけを描く。
+const relatedNodeIds = new Set(graph.edges.flatMap((edge) => [edge.source, edge.target]));
+const relatedNodeCount = graph.nodes.filter((item) => relatedNodeIds.has(item.id)).length;
 const canvas = () => page.locator('.lineage-canvas');
 const node = (id) => canvas().locator(`.react-flow__node[data-id="${id}"]`);
 const viewport = () => canvas().locator('.react-flow__viewport');
@@ -178,7 +181,7 @@ try {
   console.log('Lineage: every MMT node and relation appears, with the overview');
   await page.goto(`${base}${projectPath}/lineage`);
   await node(training.id).waitFor();
-  assert.equal(await canvas().locator('.react-flow__node').count(), graph.nodes.length);
+  assert.equal(await canvas().locator('.react-flow__node').count(), relatedNodeCount);
   assert.equal(await canvas().locator('.react-flow__edge').count(), graph.edges.length);
   await canvas().getByRole('img', { name: 'グラフの全体図' }).waitFor();
   await assertNoPageOverflow();
@@ -257,11 +260,23 @@ try {
   await node(training.id).locator('[data-selected]').waitFor();
   await page.keyboard.press('Delete');
   await page.keyboard.press('ArrowRight');
-  assert.equal(await canvas().locator('.react-flow__node').count(), graph.nodes.length);
+  assert.equal(await canvas().locator('.react-flow__node').count(), relatedNodeCount);
   assert.equal(await node(training.id).evaluate((element) => element.style.transform), position);
   assert.equal(requests.filter((request) => request.method !== 'GET').length, startWrites);
   await page.locator('.lineage-selection').getByRole('link', { name: '詳細を開く' }).click();
   await page.waitForURL(`${base}${projectPath}/runs/${training.id}`);
+
+  console.log('Lineage: items without relations stay out of the full graph until asked for');
+  await page.goto(`${base}${projectPath}/lineage`);
+  await node(training.id).waitFor();
+  const unrelatedNotice = page.getByTestId('lineage-unrelated');
+  assert.match(await unrelatedNotice.innerText(), new RegExp(`${graph.nodes.length - relatedNodeCount}件`));
+  await unrelatedNotice.getByRole('button', { name: 'つながりの無い項目も表示', exact: true }).click();
+  await canvas().locator('.react-flow__node').nth(graph.nodes.length - 1).waitFor();
+  assert.equal(await canvas().locator('.react-flow__node').count(), graph.nodes.length);
+  await unrelatedNotice.getByRole('button', { name: 'つながりのある項目だけ表示', exact: true }).click();
+  await canvas().locator('.react-flow__node').nth(relatedNodeCount - 1).waitFor();
+  assert.equal(await canvas().locator('.react-flow__node').count(), relatedNodeCount);
 
   console.log('Lineage: pressing an item name selects it instead of leaving the page');
   await page.goto(`${base}${projectPath}/lineage`);
@@ -284,8 +299,8 @@ try {
     .click();
   await page.getByTestId('lineage-focus').waitFor({ state: 'detached' });
   // 全体の図は別の図として描き直すので、絞った図が消えてから全部の項目が並ぶまで待つ。
-  await canvas().locator('.react-flow__node').nth(graph.nodes.length - 1).waitFor();
-  assert.equal(await canvas().locator('.react-flow__node').count(), graph.nodes.length);
+  await canvas().locator('.react-flow__node').nth(relatedNodeCount - 1).waitFor();
+  assert.equal(await canvas().locator('.react-flow__node').count(), relatedNodeCount);
 
   console.log(
     'Lineage: the narrow view leads with the relation list and the graph remains inside the page',
