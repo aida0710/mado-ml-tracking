@@ -26,7 +26,7 @@ Recorded metrics are drawn as line charts by step on these pages:
 
 ## Read a chart
 
-- Click a legend item to hide or show that line; **Show all** brings hidden lines back. Hovering a legend item highlights its line. A chart with a single line has no legend (hover it to see the line's name)
+- Click a legend item to hide or show that line; **Show all** brings hidden lines back. Hovering a legend item highlights its line. A chart with more than four lines lists the first four in the legend; **Show N more** opens the rest. A chart with a single line has no legend (hover it to see the line's name)
 - A metric that every Run logged only once (such as a final evaluation) shows as a horizontal bar per Run instead of a line
 - Drag across the chart to zoom into that range; **Reset zoom** returns to the full range
 - Hover a line to see the values of each Run at that position

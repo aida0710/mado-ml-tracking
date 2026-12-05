@@ -136,6 +136,8 @@ Search for an item by name or kind, or click an item to select it and highlight 
 
 A Project without any connections shows guidance instead of the graph. Record dataset versions as the inputs or outputs of a Run, or register the model version a Run produced, and they appear in Lineage.
 
+The graph of the whole Project draws only items that are connected to another item. When there are unconnected items, such as Runs that recorded no input or output, their count appears above the graph. **Show unconnected items too** adds them to the graph, and **Show connected items only** takes them out again.
+
 The model version page uses the same graph controls. On narrow screens, the relations table opens before the graph. Switching languages preserves your search input and selection.
 
 Edges are data input, data output, model input, model output, model registration, parent model, parent dataset, parent Run, and code. Open **Relation** below the graph to see the edges as a table. The table names the kind of each end (Run, dataset version, and so on) before its name, and the name links to its page.
