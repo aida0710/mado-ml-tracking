@@ -3,6 +3,7 @@ import {
   type Code,
   type CodeVersionDetail,
   type ModelFamilySummary,
+  type RecentModelVersion,
   type RunKind,
 } from '@mmt/contracts';
 import { first, rows, type Connection } from '../db/database.js';
@@ -39,6 +40,23 @@ export function listModelFamilies(
     GROUP BY name
     ORDER BY lower(name), name COLLATE "C"`,
     [projectId],
+  );
+}
+
+/** Projectのモデルバージョンを、モデルをまたいで登録の新しい順に`limit`件まで返す。 */
+export function listRecentModelVersions(
+  connection: Connection,
+  query: { projectId: string; limit: number },
+): Promise<RecentModelVersion[]> {
+  return rows<RecentModelVersion>(
+    connection,
+    `SELECT v.id, v.model_id, m.name AS model_name, v.version, m.family, v.created_at,
+      ARRAY(SELECT alias FROM model_aliases WHERE model_id=v.model_id AND version_id=v.id ORDER BY alias) AS aliases
+    FROM model_versions v JOIN models m ON m.id=v.model_id
+    WHERE v.project_id=$1
+    ORDER BY v.created_at DESC, v.id DESC
+    LIMIT $2`,
+    [query.projectId, query.limit],
   );
 }
 

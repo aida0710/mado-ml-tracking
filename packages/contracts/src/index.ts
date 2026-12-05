@@ -42,6 +42,7 @@ export { MODEL_VERSION_RESULT_RUN_KINDS } from './modelVersionEvaluations.js';
 export type {
   CodeVersionDetail,
   ModelFamilySummary,
+  RecentModelVersion,
   RuleMetricKeys,
   RuleMetricKeySource,
 } from './registryLookups.js';

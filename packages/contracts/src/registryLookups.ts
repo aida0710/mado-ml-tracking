@@ -11,6 +11,21 @@ export interface ModelFamilySummary {
   codeVersionCount: number;
 }
 
+/**
+ * GET /projects/:p/model-versions: Projectに登録されたモデルバージョンを、登録の新しい順に並べたもの。
+ * モデルをまたいで最近の登録を見るのに使うので、モデルの名前と、そのバージョンを指すaliasを添える。
+ */
+export interface RecentModelVersion {
+  id: string;
+  modelId: string;
+  modelName: string;
+  version: string;
+  family: string;
+  /** 登録モデルのaliasのうち、このバージョンを指すもの。名前の順。 */
+  aliases: string[];
+  createdAt: string;
+}
+
 /** GET /projects/:p/code-versions/:id: コードバージョンとそのコード。名前で表示するのに使う。 */
 export interface CodeVersionDetail {
   code: Code;

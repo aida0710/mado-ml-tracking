@@ -2,9 +2,11 @@ import { z } from 'zod';
 import type {
   CodeVersionDetail,
   ModelFamilySummary,
+  RecentModelVersion,
   RuleMetricKeys,
 } from '../registryLookups.js';
 import { codeSchema, codeVersionSchema } from './registry.js';
+import { timestampSchema } from './primitives.js';
 import { namedContractSchema } from './schemaRegistry.js';
 import type { Expect, MutuallyAssignable } from './typeAssertions.js';
 
@@ -14,6 +16,18 @@ export const modelFamilySummarySchema = namedContractSchema(
     name: z.string(),
     modelCount: z.number().int(),
     codeVersionCount: z.number().int(),
+  }),
+);
+export const recentModelVersionSchema = namedContractSchema(
+  'RecentModelVersion',
+  z.strictObject({
+    id: z.string(),
+    modelId: z.string(),
+    modelName: z.string(),
+    version: z.string(),
+    family: z.string(),
+    aliases: z.array(z.string()),
+    createdAt: timestampSchema,
   }),
 );
 export const codeVersionDetailSchema = namedContractSchema(
@@ -33,6 +47,9 @@ export const ruleMetricKeysSchema = namedContractSchema(
 
 type _ModelFamilySummary = Expect<
   MutuallyAssignable<z.infer<typeof modelFamilySummarySchema>, ModelFamilySummary>
+>;
+type _RecentModelVersion = Expect<
+  MutuallyAssignable<z.infer<typeof recentModelVersionSchema>, RecentModelVersion>
 >;
 type _CodeVersionDetail = Expect<
   MutuallyAssignable<z.infer<typeof codeVersionDetailSchema>, CodeVersionDetail>

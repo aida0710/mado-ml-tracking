@@ -1,4 +1,9 @@
-import type { CodeVersionDetail, ModelFamilySummary, RuleMetricKeys } from '@mmt/contracts';
+import type {
+  CodeVersionDetail,
+  ModelFamilySummary,
+  RecentModelVersion,
+  RuleMetricKeys,
+} from '@mmt/contracts';
 import type { Principal } from '../auth/principal.js';
 import type { Database } from '../db/database.js';
 import {
@@ -6,6 +11,7 @@ import {
   findMetricKeyRule,
   listCodeVersionRunMetricKeys,
   listModelFamilies,
+  listRecentModelVersions,
   listRuleRunMetricKeys,
 } from '../repositories/registryLookupRepository.js';
 import { requireProject } from './accessService.js';
@@ -21,6 +27,14 @@ export class RegistryLookupService {
   async modelFamilies(principal: Principal, projectId: string): Promise<ModelFamilySummary[]> {
     await this.requireReader(principal, projectId);
     return listModelFamilies(this.database, projectId);
+  }
+
+  async recentModelVersions(
+    principal: Principal,
+    query: { projectId: string; limit: number },
+  ): Promise<RecentModelVersion[]> {
+    await this.requireReader(principal, query.projectId);
+    return listRecentModelVersions(this.database, query);
   }
 
   async codeVersionDetail(
