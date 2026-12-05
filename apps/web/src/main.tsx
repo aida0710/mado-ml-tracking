@@ -53,6 +53,7 @@ import './styles/connection.css';
 import './styles/tokenExpiry.css';
 import './styles/operations.css';
 import './styles/charts.css';
+import './styles/overview.css';
 import './styles/chartPanels.css';
 import './styles/distributions.css';
 import './styles/analysis.css';

@@ -325,7 +325,7 @@ try {
     // publicのProjectでは全員がeditorとして働けるので、groupのviewerを確かめるにはprivateにする。
     await dialog().getByRole('radio', { name: /^Private/ }).check();
     await dialog().getByRole('button', { name: '作成', exact: true }).click();
-    await page.waitForURL(/\/projects\/[0-9a-f-]+\/experiments/);
+    await page.waitForURL(/\/projects\/[0-9a-f-]+\/overview/);
     projectId = new URL(page.url()).pathname.split('/')[2];
     projectBase = `${BASE}/projects/${projectId}`;
     return { projectId };

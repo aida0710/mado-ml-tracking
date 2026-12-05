@@ -33,7 +33,7 @@ describe('navigationLinks', () => {
         showsExecutionScreens: true,
       }),
     );
-    expect(links[0]).toBe('/projects/p1/experiments');
+    expect(links[0]).toBe('/projects/p1/overview');
     expect(links).toContain('/projects/p1/settings');
     // Hooksはどのメンバーも見られる。作成と切り替えの権限はページの側で確かめる。
     expect(links).toContain('/projects/p1/hooks');
@@ -84,6 +84,7 @@ describe('navigationLinks', () => {
       text.navigationGroupProjectManagement,
     ]);
     expect(paths(groups[0]!.links)).toEqual([
+      '/projects/p1/overview',
       '/projects/p1/experiments',
       '/projects/p1/sweeps',
       '/projects/p1/reports',
@@ -92,7 +93,7 @@ describe('navigationLinks', () => {
       { screen: 'settings', to: '/projects/p1/settings', label: text.settings },
     ]);
     // Projectの画面は、どれも組全体を通してちょうど1回ずつ出る。
-    expect(new Set(paths(groups.flatMap((group) => group.links))).size).toBe(14);
+    expect(new Set(paths(groups.flatMap((group) => group.links))).size).toBe(15);
   });
 
   it('Jobを動かせるコンピュータが無いProjectには、実行の画面と実行の組を出さない', () => {
@@ -104,6 +105,7 @@ describe('navigationLinks', () => {
       text.navigationGroupProjectManagement,
     ]);
     expect(paths(groups.flatMap((group) => group.links))).toEqual([
+      '/projects/p1/overview',
       '/projects/p1/experiments',
       '/projects/p1/reports',
       '/projects/p1/models',
@@ -150,7 +152,7 @@ describe('全体設定の画面のパス', () => {
     expect(isAdminSection(undefined)).toBe(false);
   });
 
-  it('Project はその Experiments で開く', () => {
-    expect(projectHomePath('p1')).toBe('/projects/p1/experiments');
+  it('Project はその概要で開く', () => {
+    expect(projectHomePath('p1')).toBe('/projects/p1/overview');
   });
 });

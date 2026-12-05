@@ -27,6 +27,7 @@ import { mediaText, mediaTextTemplates } from './media';
 import { commentsText, commentsTextTemplates } from './comments';
 import { artifactLifecycleText, artifactLifecycleTextTemplates } from './artifactLifecycle';
 import { reportsText, reportsTextTemplates } from './reports';
+import { overviewText, overviewTextTemplates } from './overview';
 import { savedViewsText, savedViewsTextTemplates } from './savedViews';
 import { jobsText } from './jobs';
 import { hooksText } from './hooks';
@@ -76,6 +77,7 @@ export const textTemplates = mergeTranslations([
   commentsTextTemplates,
   artifactLifecycleTextTemplates,
   reportsTextTemplates,
+  overviewTextTemplates,
   savedViewsTextTemplates,
   artifactPreviewsTextTemplates,
   projectsTextTemplates,
@@ -119,6 +121,7 @@ export const text = mergeTranslations([
   commentsText,
   artifactLifecycleText,
   reportsText,
+  overviewText,
   savedViewsText,
   jobsText,
   hooksText,

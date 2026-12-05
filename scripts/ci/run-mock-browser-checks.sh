@@ -36,6 +36,7 @@ model-automation
 model-choices
 model-pipeline
 narrow-screens
+overview
 navigation-history
 permission-guards
 data-catalog-plugin

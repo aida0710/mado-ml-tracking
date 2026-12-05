@@ -3,12 +3,16 @@ import { Navigate, Route, Routes } from 'react-router-dom';
 import { AuthGate } from './components/AuthGate';
 import { AppShell } from './layout/AppShell';
 import { SettingsShell } from './layout/SettingsShell';
+import { PROJECT_HOME_SCREEN } from './layout/navigationLinks';
 import {
   DEFAULT_SETTINGS_SECTION,
   PASSWORD_CHANGE_PATH,
   SETTINGS_PATH,
   settingsSectionPath,
 } from './layout/settingsSections';
+const OverviewPage = lazy(() =>
+  import('./pages/OverviewPage').then((module) => ({ default: module.OverviewPage })),
+);
 const ExperimentsPage = lazy(() =>
   import('./pages/ExperimentsPage').then((module) => ({ default: module.ExperimentsPage })),
 );
@@ -105,7 +109,8 @@ export function App() {
           <Route path={`${SETTINGS_PATH}/:section`} element={<AdminPage />} />
         </Route>
         <Route path="/projects/:projectId" element={<AppShell />}>
-          <Route index element={<Navigate replace to="experiments" />} />
+          <Route index element={<Navigate replace to={PROJECT_HOME_SCREEN} />} />
+          <Route path="overview" element={<OverviewPage />} />
           <Route path="experiments" element={<ExperimentsPage />} />
           <Route path="sweeps" element={<SweepsPage />} />
           <Route path="sweeps/:sweepId" element={<SweepDetailPage />} />
@@ -126,7 +131,7 @@ export function App() {
           <Route path="tasks" element={<TasksPage />} />
           <Route path="compute" element={<ComputePage />} />
           <Route path="settings" element={<SettingsPage />} />
-          <Route path="*" element={<Navigate replace to="experiments" />} />
+          <Route path="*" element={<Navigate replace to={PROJECT_HOME_SCREEN} />} />
         </Route>
         <Route path="*" element={<Navigate replace to="/" />} />
       </Routes>

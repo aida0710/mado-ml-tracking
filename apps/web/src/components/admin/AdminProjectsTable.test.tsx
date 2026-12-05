@@ -43,7 +43,7 @@ describe('AdminProjectsTable', () => {
 
   it('有効なProjectは名前から開けて、アーカイブだけを操作に出す', () => {
     const row = rowOf(markup, 'Speech');
-    expect(row).toContain('href="/projects/p1/experiments"');
+    expect(row).toContain('href="/projects/p1/overview"');
     expect(row).toContain(`>${text.projectStateActive}<`);
     expect(row).toContain(`>${text.projectArchive}<`);
     expect(row).not.toContain(text.projectPurge);

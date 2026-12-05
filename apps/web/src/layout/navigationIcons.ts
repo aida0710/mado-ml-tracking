@@ -10,6 +10,7 @@ import {
   FolderKanban,
   HardDrive,
   Info,
+  LayoutDashboard,
   ListChecks,
   Network,
   Play,
@@ -29,6 +30,7 @@ import type { NavigationScreen } from './navigationLinks';
 
 /** サイドバー・レール・ドロワーで各画面に付けるアイコン。 */
 export const NAVIGATION_ICONS: Record<NavigationScreen, LucideIcon> = {
+  overview: LayoutDashboard,
   experiments: FlaskConical,
   sweeps: SlidersHorizontal,
   reports: FileText,
