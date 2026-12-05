@@ -22,13 +22,13 @@ When you are not a member of any Project yet, the **Projects** page appears (som
 | **Visibility** | Keep the default **Public** (everyone who can sign in can use it). Choose **Private** to limit it to members |
 | **Artifact storage** | Keep the default (the storage a global administrator set) |
 
-The Project is ready when its **Experiments** page opens. The creator becomes an Admin of the Project. For switching Projects and visibility, see [Create and manage Projects](/en/admin/projects).
+The Project is ready when its **Overview** page opens. The creator becomes an Admin of the Project. For switching Projects and visibility, see [Create and manage Projects](/en/admin/projects).
 
 ![The create project dialog with name, description, visibility, and Artifact storage](/images/en/guide-projects.png)
 
 ## 2. Create an experiment
 
-In a Project without experiments, the **Experiments** page shows **Create first experiment** at the top right. Press it, enter `whisper-small-finetune` as the name, and press **Create**. Later experiments are created with **Create experiment** (the + button) at the right end of the **Experiments** heading of the experiment list on the left.
+In a Project without experiments, **Overview** says there are no experiments yet and shows **Open Experiments**. Press it to move to the **Experiments** page, which shows **Create first experiment** at the top right. Press it, enter `whisper-small-finetune` as the name, and press **Create**. Later experiments are created with **Create experiment** (the + button) at the right end of the **Experiments** heading of the experiment list on the left.
 
 The new experiment is selected, and its **Experiment ID** appears below the name with **Copy**. For an experiment without Runs, the **Connect from SDK** guide is already open: it lists the environment variables and code examples with the IDs of this Project and experiment, each with **Copy**. After closing it, **Record with SDK** beside the heading opens it again.
 

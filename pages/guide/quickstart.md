@@ -22,13 +22,13 @@ description: 最初のProjectを作り、Python SDKでRunを記録して画面�
 | 公開範囲 | 既定の「Public」（ログインできる全員が使えます）。メンバーだけで使うなら「Private」 |
 | Artifact保存先 | 既定のまま（全体管理者が設定した保存先） |
 
-作成したProjectのExperimentsの画面に移れば完了です。作成者はそのProjectのAdminになります。Projectの切り替えや公開範囲は、[Projectの作成と管理](/admin/projects)を参照してください。
+作成したProjectの［概要］の画面に移れば完了です。作成者はそのProjectのAdminになります。Projectの切り替えや公開範囲は、[Projectの作成と管理](/admin/projects)を参照してください。
 
 ![名前、説明、公開範囲、Artifact保存先を入力するプロジェクトの作成画面](/images/guide-projects.png)
 
 ## 2. 実験を作る
 
-実験がまだ無いProjectでは、Experimentsの画面の右上に［最初の実験を作成］が表示されます。押して、名前に`whisper-small-finetune`と入力して［作成］を押します。2つ目からは、左側の実験の一覧の見出し「Experiments」の右端にある［＋］（実験を作成）から作ります。
+実験がまだ無いProjectでは、［概要］に「まだ実験がありません」と［Experimentsを開く］が表示されます。押すとExperimentsの画面に移り、右上に［最初の実験を作成］が表示されます。押して、名前に`whisper-small-finetune`と入力して［作成］を押します。2つ目からは、左側の実験の一覧の見出し「Experiments」の右端にある［＋］（実験を作成）から作ります。
 
 作った実験は自動で選ばれ、名前の下に`実験ID`と［コピー］が表示されます。Runがまだ無い実験では、「SDKから接続」の案内が最初から開いています。このProjectと実験のIDを入れた環境変数とコードの例が並び、どれも［コピー］で写せます。閉じたあとは、見出しの右の［SDKで記録］でまた開けます。
 
