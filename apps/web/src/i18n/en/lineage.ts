@@ -19,6 +19,8 @@ export const lineageText = {
   lineageRelationHelp: 'A relationship between items. It is also available in the relations table.',
   // 1つの項目への絞り込みをやめる。lineageZoomFitと違い、描く項目そのものが変わる。
   lineageShowWhole: 'Show full graph',
+  lineageShowUnrelated: 'Show unconnected items too',
+  lineageHideUnrelated: 'Show connected items only',
   lineageOpenModel: 'Lineage for this model',
   lineageFocusMissing: 'The specified item is not in Lineage. Showing the full graph.',
   lineageOtherProject: 'A version in another project that shares its datasets with this one',
@@ -29,6 +31,10 @@ export const lineageText = {
 export const lineageTextTemplates = {
   lineageMoreResults: (count: number) => formatEnglishCount(count, 'more item'),
   lineageModelFocused: (label: string) => `Showing the lineage connected to “${label}”.`,
+  lineageUnrelatedHidden: (count: number) =>
+    `${formatEnglishCount(count, 'item')} with no connection to other items ${count === 1 ? 'is' : 'are'} left out of the graph.`,
+  lineageUnrelatedShown: (count: number) =>
+    `The graph includes ${formatEnglishCount(count, 'item')} with no connection to other items.`,
   lineageFocused: (label: string, depth: number) =>
     `Showing only items within ${formatEnglishCount(depth, 'level')} of “${label}”.`,
 };

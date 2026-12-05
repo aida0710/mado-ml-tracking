@@ -20,6 +20,8 @@ export const lineageText = localized({
   lineageNodeHelp: 'Enterで項目を選択します。選択すると、図の上の［詳細を開く］からその画面へ移れます。',
   lineageRelationHelp: '項目間の関係です。関係一覧でも確認できます。',
   lineageShowWhole: '全体を表示',
+  lineageShowUnrelated: 'つながりの無い項目も表示',
+  lineageHideUnrelated: 'つながりのある項目だけ表示',
   lineageOpenModel: 'このモデルのLineage',
   lineageFocusMissing: '指定したものはLineageにありません。全体を表示しています。',
   lineageOtherProject: 'データセットを共有している別のProjectのバージョン',
@@ -31,4 +33,6 @@ export const lineageTextTemplates = localized({
   lineageMoreResults: (count: number) => `ほか${count}件`,
   lineageFocused: (label: string, depth: number) => `「${label}」の前後${depth}段だけを表示しています。`,
   lineageModelFocused: (label: string) => `「${label}」につながるLineageを表示しています。`,
+  lineageUnrelatedHidden: (count: number) => `ほかの項目とつながりの無い${count}件は、図に出していません。`,
+  lineageUnrelatedShown: (count: number) => `ほかの項目とつながりの無い${count}件も、図に出しています。`,
 }, english.lineageTextTemplates);
