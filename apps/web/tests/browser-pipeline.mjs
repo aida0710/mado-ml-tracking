@@ -550,18 +550,18 @@ try {
     await page.getByRole('region', { name: '評価結果' }).getByText('evaluation.duration_match_rate').first().waitFor();
     assert.equal(await page.getByRole('region', { name: '昇格の判定' }).count(), 0, 'a viewer sees the promotion card');
     // 残る操作は再読み込みのボタンだけ。アイコンとaccessible nameを持つ。Lineageの図の向きの切り替えと
-    // 拡大・縮小は見るための操作なので数えない。
+    // 拡大・縮小、表の行の詳細を開くボタンは見るための操作なので数えない。
     const versionPage = page.locator('.model-version-page');
     const buttons = await versionPage
       .getByRole('button')
-      .evaluateAll((items) => items.filter((item) => !item.closest('.model-version-lineage')).length);
+      .evaluateAll((items) => items.filter((item) => !item.closest('.model-version-lineage, .responsive-table-toggle')).length);
     assert.equal(buttons, 1, 'a viewer has controls besides reload on the version page');
     await versionPage.getByRole('button', { name: '再読み込み' }).waitFor();
     await screenshot('06-viewer-version-page');
-    await openModelsTab('自動実行ルール');
-    assert.equal(await page.getByRole('button', { name: '自動実行ルールを作成' }).count(), 0);
-    await openModelsTab('昇格ポリシー');
-    assert.equal(await page.getByRole('button', { name: '昇格ポリシーを作成' }).count(), 0);
+    // このユーザーには使えるコンピュータが無いので、Modelsは自動実行ルールと昇格ポリシーのタブを出さない。
+    await page.goto(`${projectBase}/models`);
+    await page.getByText(MODEL_NAME, { exact: true }).first().waitFor();
+    assert.equal(await page.getByRole('tab').count(), 0, 'a viewer without a computer sees the automation tabs');
     // 画面が隠した操作は、APIも断る。
     const refused = await page.request.put(`${BASE}/api/projects/${projectId}/models/${modelId}/aliases/${PROMOTION_ALIAS}`, {
       headers: { Origin: BASE, 'Content-Type': 'application/json' },
