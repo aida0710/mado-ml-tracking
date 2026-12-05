@@ -50,6 +50,11 @@ ROUND_PARAMETERS = {
     1: {"steps": 20, "learning_rate": 0.05, "momentum": 0.5, "step_seconds": 1.0},
     2: {"steps": 60, "learning_rate": 0.1, "momentum": 0.5, "step_seconds": 0.5},
 }
+# 概要の画面に出す、実行中のRunと失敗したRun。workerでは動かさず、状態だけをAPIで付ける。
+OVERVIEW_RUN_PARAMETERS = {
+    "running": {"steps": 120, "learning_rate": 0.1, "momentum": 0.9, "step_seconds": 0.5},
+    "failed": {"steps": 60, "learning_rate": 0.4, "momentum": 0.5, "step_seconds": 0.5},
+}
 JOB_DEADLINE_SECONDS = 600
 SWEEP_DEADLINE_SECONDS = 900
 WORKER_ID = "preview-voice-cpu"
@@ -1009,6 +1014,29 @@ def seed_notifications(api: Api, seed: Seed) -> None:
     seed.save()
 
 
+def seed_overview_runs(api: Api, seed: Seed) -> None:
+    """A Run left running and a Run that failed, so that the overview lists both."""
+    state = seed.state
+    if state.get("overviewRunsDone"):
+        return
+    for round_number, (status, parameters) in enumerate(OVERVIEW_RUN_PARAMETERS.items(), start=3):
+        run = api.p(
+            "POST",
+            "runs",
+            json={
+                "experimentId": state["experiments"]["training"],
+                "name": seed.text.training_run_name.format(round_number=round_number, **parameters),
+                "kind": "training",
+                "parameters": parameters,
+            },
+        )
+        api.p("PATCH", f"runs/{run['id']}", json={"status": "running"})
+        if status != "running":
+            api.p("PATCH", f"runs/{run['id']}", json={"status": status})
+    state["overviewRunsDone"] = True
+    seed.save()
+
+
 def save_names(seed: Seed) -> None:
     """The names the capture script looks for on the screens."""
     text = seed.text
@@ -1074,6 +1102,7 @@ def main() -> int:
         seed_report(api, seed)
         seed_storage(api, seed)
         seed_notifications(api, seed)
+        seed_overview_runs(api, seed)
     log("done")
     return 0
 

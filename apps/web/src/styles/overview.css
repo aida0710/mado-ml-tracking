@@ -8,7 +8,18 @@
 .overview-section .section-heading h2 {
   margin: 0;
 }
+/* 一覧が空のときの文で、4つの一覧の間を大きく空けない。 */
+.overview-section .state-message {
+  min-height: 0;
+  padding: 14px 0;
+}
 /* エラーは長いことがある。表を横へ広げず、行の中で折り返す。 */
 .overview-run-error {
   overflow-wrap: anywhere;
+}
+/* 列の幅を中身で決めると、上下に並ぶRunの2つの表で同じ列の位置がずれる。等分にして揃える。 */
+@media (width >= 900px) {
+  .overview-section table {
+    table-layout: fixed;
+  }
 }
