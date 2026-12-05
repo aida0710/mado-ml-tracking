@@ -2,14 +2,18 @@ import { formatBytes as formatBytesInLocale } from '@mado/design-system/format';
 import { memoizePerIntlLocale } from '../i18n/intlFormatterCache';
 import { getIntlLocale } from '../i18n/locale';
 
+// 英語の短い日付（12/5/26）は月と日の順も年も取り違えやすいので、月を名前で出す（Dec 5, 2026）。
+// 日本語の短い日付（2026/12/05）は取り違えない。
+const dateStyleOf = (intlLocale: string): 'short' | 'medium' =>
+  intlLocale.startsWith('ja') ? 'short' : 'medium';
 const getDateTimeFormat = memoizePerIntlLocale(
-  (intlLocale) => new Intl.DateTimeFormat(intlLocale, { dateStyle: 'short', timeStyle: 'short' }),
+  (intlLocale) => new Intl.DateTimeFormat(intlLocale, { dateStyle: dateStyleOf(intlLocale), timeStyle: 'short' }),
 );
 export const formatDate = (value: string | null) =>
   value ? getDateTimeFormat().format(new Date(value)) : '—';
 // 同じ1分の間のログの行や最後の応答は、秒まで出さないと見分けられない。
 const getDateTimeSecondsFormat = memoizePerIntlLocale(
-  (intlLocale) => new Intl.DateTimeFormat(intlLocale, { dateStyle: 'short', timeStyle: 'medium' }),
+  (intlLocale) => new Intl.DateTimeFormat(intlLocale, { dateStyle: dateStyleOf(intlLocale), timeStyle: 'medium' }),
 );
 /** ISO形式の時刻か、図の実時間のxの値のような、epochからのミリ秒。 */
 export const formatDateTimeSeconds = (value: string | number | null) =>
