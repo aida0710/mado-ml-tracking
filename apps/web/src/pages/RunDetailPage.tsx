@@ -34,7 +34,7 @@ import { FormDialog } from '../components/FormDialog';
 import { ArtifactUploadDialog } from '../dialogs/ArtifactUploadDialog';
 import { LaunchDialog } from '../dialogs/LaunchDialog';
 import { getFieldValue, parseStringMap } from '../lib/formValues';
-import { formatDuration } from '../lib/format';
+import { formatDate, formatDuration } from '../lib/format';
 import { resumeMarkers } from '../lib/metricSeries';
 import {
   addPanel,
@@ -134,15 +134,16 @@ export function RunDetailPage() {
               description={
                 <>
                   <RunStatusBadge run={item} />
-                  <CopyableValue label={text.runIdLabel} value={item.id} />
-                  <span>{text[item.kind]}</span>
+                  <CopyableValue label={text.runIdLabel} value={item.id} compact />
+                  <span>{textTemplates.runHeaderItem(text.kind, text[item.kind])}</span>
                   <span>
                     {textTemplates.runExecutionMode(
                       item.executionMode === 'test' ? text.testMode : text.runMode,
                     )}
                   </span>
                   {item.taskId && <Link to={`${base}/tasks?id=${item.taskId}`}>{text.taskRevision}: {item.taskRevision}</Link>}
-                  <span>{formatDuration(item.startedAt, item.endedAt)}</span>
+                  <span>{textTemplates.runHeaderItem(text.created, formatDate(item.createdAt))}</span>
+                  <span>{textTemplates.runHeaderItem(text.duration, formatDuration(item.startedAt, item.endedAt))}</span>
                   <ResumedFromCheckpoint run={item} />
                 </>
               }

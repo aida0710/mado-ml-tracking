@@ -247,6 +247,17 @@ th.alias-version-change {
   font-family: var(--mono);
   overflow-wrap: anywhere;
 }
+/* 値とコピーのボタンは離さない。幅が足りないときは、値のほうを途中で折る。 */
+.copyable-value-body {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+.copy-button-icon-only {
+  flex: none;
+  padding-inline: 8px;
+}
 .copyable-value-label {
   color: var(--muted);
   font-size: var(--font-size-sm);

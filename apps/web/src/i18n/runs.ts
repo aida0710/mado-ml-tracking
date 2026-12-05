@@ -114,6 +114,7 @@ export const systemMetricUnitLabels = localized({
 // 値を埋め込む文言。catalogのtextTemplatesにまとめる。
 export const runsTextTemplates = localized({
   runExecutionMode: (mode: string) => `実行モード: ${mode}`,
+  runHeaderItem: (label: string, value: string) => `${label}: ${value}`,
   filterUnexpectedAt: (position: number) =>
     `検索式の${position}文字目を確認してください。metrics / params / tags などの比較をANDでつなげ、文字列は引用符で囲みます（例: metrics.loss < 0.1 AND params.lr = '0.01'）。`,
   // 項目に合わない比較。その項目が持つ値の種類と、直した比較を示す。

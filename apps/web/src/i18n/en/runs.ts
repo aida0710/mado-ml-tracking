@@ -105,6 +105,7 @@ export const systemMetricUnitLabels = {
 // 値を埋め込む文言。catalogのtextTemplatesにまとめる。
 export const runsTextTemplates = {
   runExecutionMode: (mode: string) => `Execution mode: ${mode}`,
+  runHeaderItem: (label: string, value: string) => `${label}: ${value}`,
   filterUnexpectedAt: (position: number) =>
     `Check character ${position} in the search expression. Join comparisons of metrics, params, or tags with AND and quote strings (e.g. metrics.loss < 0.1 AND params.lr = '0.01').`,
   // 項目に合わない比較。その項目が持つ値の種類と、直した比較を示す。

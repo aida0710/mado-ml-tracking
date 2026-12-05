@@ -194,7 +194,7 @@ export function ExperimentsPage() {
           eyebrow={project.name}
           description={
             experiment ? (
-              <CopyableValue label={text.experimentId} value={experiment.id} />
+              <CopyableValue label={text.experimentId} value={experiment.id} compact />
             ) : (
               project.description
             )
