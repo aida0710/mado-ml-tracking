@@ -33,6 +33,6 @@ export const lineageTextTemplates = localized({
   lineageMoreResults: (count: number) => `ほか${count}件`,
   lineageFocused: (label: string, depth: number) => `「${label}」の前後${depth}段だけを表示しています。`,
   lineageModelFocused: (label: string) => `「${label}」につながるLineageを表示しています。`,
-  lineageUnrelatedHidden: (count: number) => `ほかの項目とつながりの無い${count}件は、図に出していません。`,
-  lineageUnrelatedShown: (count: number) => `ほかの項目とつながりの無い${count}件も、図に出しています。`,
+  lineageUnrelatedHidden: (count: number) => `ほかの項目とつながりの無い${count}件は、図と検索に出していません。`,
+  lineageUnrelatedShown: (count: number) => `ほかの項目とつながりの無い${count}件も、図と検索に出しています。`,
 }, english.lineageTextTemplates);

@@ -32,9 +32,9 @@ export const lineageTextTemplates = {
   lineageMoreResults: (count: number) => formatEnglishCount(count, 'more item'),
   lineageModelFocused: (label: string) => `Showing the lineage connected to “${label}”.`,
   lineageUnrelatedHidden: (count: number) =>
-    `${formatEnglishCount(count, 'item')} with no connection to other items ${count === 1 ? 'is' : 'are'} left out of the graph.`,
+    `${formatEnglishCount(count, 'item')} with no connection to other items ${count === 1 ? 'is' : 'are'} left out of the graph and its search.`,
   lineageUnrelatedShown: (count: number) =>
-    `The graph includes ${formatEnglishCount(count, 'item')} with no connection to other items.`,
+    `The graph and its search include ${formatEnglishCount(count, 'item')} with no connection to other items.`,
   lineageFocused: (label: string, depth: number) =>
     `Showing only items within ${formatEnglishCount(depth, 'level')} of “${label}”.`,
 };
