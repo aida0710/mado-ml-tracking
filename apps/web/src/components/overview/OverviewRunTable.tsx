@@ -35,16 +35,16 @@ export function OverviewRunTable({
       columns={[
         {
           key: 'run',
-          header: text.overviewRun,
+          header: text.runName,
           priority: 'primary',
-          className: 'break-word',
+          className: 'overview-column-name',
           render: (run) => <Link to={`/projects/${run.projectId}/runs/${run.id}`}>{run.name}</Link>,
         },
         {
           key: 'experiment',
           header: text.overviewExperiment,
           priority: 'secondary',
-          className: 'break-word',
+          className: 'overview-column-name overview-column-experiment',
           render: (run) => (
             <Link
               to={`/projects/${run.projectId}/experiments?${RUN_LIST_PARAMS.experiment}=${run.experimentId}`}

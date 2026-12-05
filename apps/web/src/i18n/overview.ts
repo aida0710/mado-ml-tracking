@@ -14,7 +14,6 @@ export const overviewText = localized({
   overviewModelVersionsOpen: 'Modelsを開く',
   overviewReports: '最近更新されたレポート',
   overviewReportsOpen: 'Reportsを開く',
-  overviewRun: 'Run',
   overviewExperiment: '実験',
   overviewStartedAt: '開始日時',
   overviewEndedAt: '終了日時',
@@ -22,7 +21,6 @@ export const overviewText = localized({
   overviewModelVersion: 'モデル / バージョン',
   overviewRegisteredAt: '登録日時',
   overviewNoExperiments: 'まだ実験がありません。Experimentsで最初の実験を作ると、Runを記録できます。',
-  overviewNoExperimentsForViewer: 'まだ実験がありません。',
   overviewOpenExperiments: 'Experimentsを開く',
 }, english.overviewText);
 

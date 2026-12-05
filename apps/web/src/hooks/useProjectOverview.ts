@@ -9,8 +9,9 @@ import {
 import { EXECUTION_POLL_MS, useQuery } from './useQuery';
 
 /**
- * 概要の画面の4つの一覧と、Experimentの名前。Runの2つは動いている間に変わるので読み直し続け、
- * モデルバージョンとレポートは開いたときと［更新］で読む。
+ * 概要の画面の4つの一覧と、Experimentの名前。実行中のRunはRunの一覧と同じ間隔で読み直し続ける。
+ * 失敗したRunは、動いているRunがあるあいだだけ読み直す（失敗は動いているRunから生まれる）。
+ * モデルバージョンとレポートは、開いたときと［再読み込み］で読む。
  */
 export function useProjectOverview(projectId: string) {
   const experiments = useQuery({
@@ -28,7 +29,7 @@ export function useProjectOverview(projectId: string) {
     // 範囲の始まりは読むたびに今の時刻から決める。keyに入れると、時刻が進むたびに別の問い合わせになる。
     load: async (signal) =>
       (await trackingApi.searchRuns(projectId, recentlyFailedRunSearch(Date.now()), signal)).items,
-    pollMs: EXECUTION_POLL_MS,
+    pollMs: runningRuns.value?.length ? EXECUTION_POLL_MS : undefined,
   });
   const modelVersions = useQuery({
     key: `${projectId}:overview:model-versions`,

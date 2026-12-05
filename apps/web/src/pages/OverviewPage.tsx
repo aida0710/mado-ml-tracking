@@ -28,17 +28,11 @@ export function OverviewPage() {
   const experimentsPath = `${base}/experiments`;
   const hasNoExperiments = overview.experiments.value?.length === 0;
 
-  const kindColumn: ResponsiveTableColumn<Run> = {
-    key: 'kind',
-    header: text.kind,
-    priority: 'secondary',
-    className: 'nowrap',
-    render: (run) => text[run.kind],
-  };
   const creatorColumn: ResponsiveTableColumn<Run> = {
     key: 'creator',
     header: text.user,
     priority: 'secondary',
+    className: 'overview-column-creator',
     render: creatorName,
   };
 
@@ -56,7 +50,7 @@ export function OverviewPage() {
       />
       {hasNoExperiments && (
         <p className="notice action-notice" role="status" data-testid="overview-no-experiments">
-          <span>{canEdit ? text.overviewNoExperiments : text.overviewNoExperimentsForViewer}</span>
+          <span>{canEdit ? text.overviewNoExperiments : text.experimentsNoneForViewer}</span>
           <Link className="button small" to={experimentsPath}>
             {text.overviewOpenExperiments}
           </Link>
@@ -78,19 +72,18 @@ export function OverviewPage() {
             empty={text.overviewRunningRunsEmpty}
             label={text.overviewRunningRuns}
             columns={[
-              kindColumn,
               {
                 key: 'startedAt',
                 header: text.overviewStartedAt,
                 priority: 'primary',
-                className: 'nowrap',
+                className: 'overview-column-date',
                 render: (run) => formatDate(run.startedAt ?? run.createdAt),
               },
               {
                 key: 'duration',
                 header: text.duration,
                 priority: 'secondary',
-                className: 'nowrap',
+                className: 'overview-column-duration',
                 render: (run) => formatDuration(run.startedAt ?? run.createdAt, null),
               },
               creatorColumn,
@@ -114,22 +107,28 @@ export function OverviewPage() {
             empty={text.overviewFailedRunsEmpty}
             label={textTemplates.overviewFailedRuns(FAILED_RUN_WINDOW_HOURS)}
             columns={[
-              kindColumn,
               {
                 key: 'endedAt',
                 header: text.overviewEndedAt,
                 priority: 'primary',
-                className: 'nowrap',
+                className: 'overview-column-date',
                 render: (run) => (run.endedAt ? formatDate(run.endedAt) : '—'),
               },
               {
                 key: 'error',
                 header: text.overviewError,
                 priority: 'secondary',
-                className: 'overview-run-error',
-                render: (run) => run.error ?? '—',
+                className: 'overview-column-error',
+                // 長いエラーは2行で切る。全文はRunの画面で読める。
+                render: (run) =>
+                  run.error ? (
+                    <span className="overview-run-error" title={run.error}>
+                      {run.error}
+                    </span>
+                  ) : (
+                    '—'
+                  ),
               },
-              creatorColumn,
             ]}
           />
         )}

@@ -11,7 +11,6 @@ export const overviewText = {
   overviewModelVersionsOpen: 'Open Models',
   overviewReports: 'Recently updated reports',
   overviewReportsOpen: 'Open Reports',
-  overviewRun: 'Run',
   overviewExperiment: 'Experiment',
   overviewStartedAt: 'Started',
   overviewEndedAt: 'Ended',
@@ -19,7 +18,6 @@ export const overviewText = {
   overviewModelVersion: 'Model / version',
   overviewRegisteredAt: 'Registered',
   overviewNoExperiments: 'No experiments yet. Create the first experiment in Experiments to start recording runs.',
-  overviewNoExperimentsForViewer: 'No experiments yet.',
   overviewOpenExperiments: 'Open Experiments',
 };
 

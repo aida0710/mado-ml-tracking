@@ -21,14 +21,14 @@ There are four lists, each with up to five items, newest first. The link to the 
 
 | List | Contents | Link beside the heading |
 |---|---|---|
-| Running runs | Runs whose status is **Running**: experiment, kind, start time, duration, creator | **Experiments** filtered to **Running** |
-| Runs that failed in the last 24 hours | Runs that ended as failed in the last 24 hours, newest end time first, with the error text | **Experiments** filtered to **Failed** |
+| Running runs | Runs whose status is **Running**: experiment, start time, duration, creator | **Experiments** filtered to **Running** |
+| Runs that failed in the last 24 hours | Runs that ended as failed in the last 24 hours, newest end time first, with the error text (long text is cut at two lines) | **Experiments** filtered to **Failed** |
 | Recently registered model versions | The newest versions across all models of the Project, with the model family and the aliases that point to the version | **Models** |
 | Recently updated reports | The most recently updated reports. Archived reports are not listed | **Reports** |
 
 Press a Run name to open the Run, or an experiment name to open **Experiments** with that experiment selected. Model versions and reports also open from their names.
 
-The two Run lists reload every 5 seconds while the page is open. Model versions and reports reload when the page opens and when you press **Reload** at the top right.
+The running list reloads every 5 seconds while the page is open. The failed list reloads at the same interval while any Run is running. Model versions and reports reload when the page opens and when you press **Reload** at the top right.
 
 ## A Project without experiments
 
