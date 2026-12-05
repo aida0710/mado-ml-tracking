@@ -20,7 +20,7 @@ export const hooksText = localized({
   hookList: 'フック',
   hookExecutions: '実行履歴',
   newHook: 'フックを作成',
-  noHooks: 'フックはまだありません',
+  noHooks: 'フックはまだありません。［フックを作成］で、Runの終了やモデルの登録などをきっかけにJobを起動できます。',
   noHookExecutions: '実行履歴はまだありません',
   hookTrigger: 'きっかけ',
   hookOwner: '所有者',
@@ -81,6 +81,7 @@ export const hooksText = localized({
   hookAllHooks: 'すべてのフック',
   hookShowExecutions: '実行履歴を見る',
   hookViewFilter: '表示するフック',
+  hookFilters: 'フックの絞り込み',
   hookNameError: 'フックの名前を入力してください。',
   hookTriggerError: 'きっかけを選択してください。',
   hookTargetError: '選択したコードバージョンのRuntimeに対応する有効な実行先を選択してください。',
@@ -126,7 +127,8 @@ export const hookWebhookSignatureHints: Record<HookWebhookSignature, string> = l
 
 export const hookExecutionStatusLabels: Record<HookExecutionStatus, string> = localized({
   pending: 'Runの終了待ち',
-  queued: 'Jobを登録',
+  // モデルの自動実行履歴（automationOutcomeLabels）と同じ言い方にする。
+  queued: '起動済み',
   skipped: '起動せず',
   failed: '起動に失敗',
 }, english.hookExecutionStatusLabels);
@@ -171,5 +173,5 @@ export const hooksTextTemplates = localized({
   hookCheckpointEveryK: (every: number) => `${every}個ごと`,
   hookCopyName: (name: string) => `${name}（複製）`,
   hookStarted: (outcome: string) =>
-    `起動を受け付けました（${outcome}）。その後の結果は実行履歴で確認できます。`,
+    `起動を受け付けました（結果: ${outcome}）。その後の状態は実行履歴で確認できます。`,
 }, english.hooksTextTemplates);

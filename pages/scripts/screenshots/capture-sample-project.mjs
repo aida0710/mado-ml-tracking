@@ -134,11 +134,10 @@ const captures = {
     await scrollToHeading(label.comments, 40);
   },
   'tracking-notes': () => open(`${projectPath}/runs/${secondTrainingRun}?tab=details`),
+  // 比較表は図より上にあるので、開いたままの画面に基準との差が写る。
   'tracking-compare': async () => {
     const runs = [...finishedSweepRuns, ...otherSweepRuns.slice(0, 2)];
     await open(`${projectPath}/compare?runs=${runs.join(',')}&baseline=${finishedSweepRuns[0]}`);
-    await page.mouse.wheel(0, 380);
-    await page.waitForTimeout(SHORT_SETTLE_MS);
   },
   'tracking-compare-analysis': () =>
     open(`${projectPath}/compare?runs=${sweepRuns.map((run) => run.id).join(',')}&tab=analysis`),
@@ -251,6 +250,10 @@ const captures = {
   },
   'admin-audit': async () => {
     await open(`${projectPath}/settings`);
+    // プロジェクト設定の監査ログは畳んであるので、開いてから撮る。
+    await page.getByText(label.projectAuditEventsShow, { exact: true }).click();
+    // 開いてから行を読む。行が出る前に寄せると、ページの終わりで止まって見出しが下に残る。
+    await page.locator('.project-audit-events tbody tr').first().waitFor();
     await scrollToHeading(label.auditEvents, 72);
   },
 };

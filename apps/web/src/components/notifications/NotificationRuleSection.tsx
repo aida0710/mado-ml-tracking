@@ -5,18 +5,20 @@ import { useAuth } from '../../hooks/useAuth';
 import { useMutation } from '../../hooks/useMutation';
 import type { NotificationSettingsState } from '../../hooks/useNotificationSettings';
 import { isGlobalAdmin } from '../../lib/permissions';
-import { buildRuleCreate, describeRuleFilter } from '../../lib/notificationInput';
+import { buildRuleSettings, describeRuleFilter } from '../../lib/notificationInput';
 import { defaultRuleChannelId } from '../../lib/notificationChannelReadiness';
 import { getFieldValue } from '../../lib/formValues';
 import type { FormField } from '../../types/form';
 import { ResponsiveTable } from '../ResponsiveTable';
 import { ErrorNotice, Resource } from '../Feedback';
 import { FormDialog } from '../FormDialog';
+import { NotificationRuleStateBadge } from './NotificationStateBadge';
 import { useLocale } from '../../i18n/useLocale';
 import { text, textTemplates } from '../../i18n/catalog';
 import {
   notificationChannelKindLabels,
   notificationEventTypeLabels,
+  notificationsTextTemplates,
 } from '../../i18n/notifications';
 import { formatList } from '../../i18n/textJoining';
 
@@ -25,12 +27,13 @@ const runKindLabel = (kind: RunKind) => text[kind];
 
 /**
  * Projectの通知ルール。ルールには通知先が要り、通知先を追加できるのは全体管理者だけなので、
- * 通知先が無いときはボタンを無効のままにし、誰に頼めばよいかを伝える。
+ * 通知先が無いときはボタンを無効のままにし、誰に頼めばよいかを伝える。作ったルールは同じ
+ * フォームで変えられる。
  */
 export function NotificationRuleSection({ settings }: { settings: NotificationSettingsState }) {
   useLocale();
   const { user } = useAuth();
-  const [isCreating, setIsCreating] = useState(false);
+  const [editing, setEditing] = useState<NotificationRule | 'new' | null>(null);
   const toggle = useMutation();
   const channels = settings.channels.value;
   const hasNoChannel = channels !== undefined && channels.length === 0;
@@ -38,7 +41,7 @@ export function NotificationRuleSection({ settings }: { settings: NotificationSe
     channels?.find((channel) => channel.id === channelId)?.name ?? channelId;
   const setEnabled = (rule: NotificationRule) =>
     void toggle
-      .run(() => settings.setRuleEnabled(rule.id, !rule.enabled))
+      .run(() => settings.updateRule(rule.id, { enabled: !rule.enabled }))
       .then((updated) => updated && settings.rules.reload());
   return (
     <>
@@ -47,7 +50,7 @@ export function NotificationRuleSection({ settings }: { settings: NotificationSe
         <button
           className="button small"
           disabled={channels === undefined || hasNoChannel}
-          onClick={() => setIsCreating(true)}
+          onClick={() => setEditing('new')}
         >
           {text.newNotificationRule}
         </button>
@@ -59,7 +62,6 @@ export function NotificationRuleSection({ settings }: { settings: NotificationSe
             : text.notificationRuleNeedsChannel}
         </p>
       )}
-      <p className="muted">{text.notificationRuleFixedSettings}</p>
       <ErrorNotice message={toggle.error} />
       <Resource query={settings.rules}>
         {(rules) => (
@@ -91,30 +93,55 @@ export function NotificationRuleSection({ settings }: { settings: NotificationSe
                 key: 'enabled',
                 priority: 'primary',
                 header: text.status,
-                render: (rule) => (rule.enabled ? text.enabled : text.disabled),
+                render: (rule) => (
+                  <NotificationRuleStateBadge
+                    rule={rule}
+                    channel={channels?.find((channel) => channel.id === rule.channelId)}
+                  />
+                ),
               },
               {
                 key: 'actions',
                 priority: 'secondary',
                 header: text.actions,
                 render: (rule) => (
-                  <button
-                    className="button small"
-                    disabled={toggle.pending}
-                    onClick={() => setEnabled(rule)}
-                  >
-                    {rule.enabled ? text.notificationDisable : text.notificationEnable}
-                  </button>
+                  <div className="access-actions">
+                    <button
+                      className="button small"
+                      aria-label={notificationsTextTemplates.editNotificationRuleFor(
+                        channelName(rule.channelId),
+                      )}
+                      disabled={channels === undefined}
+                      onClick={() => setEditing(rule)}
+                    >
+                      {text.edit}
+                    </button>
+                    <button
+                      className="button small"
+                      aria-label={notificationsTextTemplates.toggleNotificationRuleFor(
+                        channelName(rule.channelId),
+                        rule.enabled ? text.notificationDisable : text.notificationEnable,
+                      )}
+                      disabled={toggle.pending}
+                      onClick={() => setEnabled(rule)}
+                    >
+                      {rule.enabled ? text.notificationDisable : text.notificationEnable}
+                    </button>
+                  </div>
                 ),
               },
             ]}
           />
         )}
       </Resource>
-      {isCreating && channels && (
+      {editing && channels && (
         <FormDialog
-          title={text.newNotificationRule}
-          fields={ruleFields(settings, channels)}
+          title={editing === 'new' ? text.newNotificationRule : text.editNotificationRule}
+          fields={ruleFields({
+            settings,
+            channels,
+            rule: editing === 'new' ? undefined : editing,
+          })}
           notice={(values) =>
             channels.find((channel) => channel.id === getFieldValue(values, 'channelId'))
               ?.configured === false && (
@@ -123,13 +150,17 @@ export function NotificationRuleSection({ settings }: { settings: NotificationSe
               </p>
             )
           }
-          onSubmit={(values) => settings.createRule(buildRuleCreate(values))}
+          onSubmit={(values) =>
+            editing === 'new'
+              ? settings.createRule(buildRuleSettings(values))
+              : settings.updateRule(editing.id, buildRuleSettings(values))
+          }
           onSaved={() => {
-            setIsCreating(false);
+            setEditing(null);
             settings.rules.reload();
           }}
-          onClose={() => setIsCreating(false)}
-          submitLabel={text.create}
+          onClose={() => setEditing(null)}
+          submitLabel={editing === 'new' ? text.create : text.save}
         />
       )}
     </>
@@ -144,17 +175,23 @@ function channelChoiceLabel(channel: NotificationChannel): string {
     : textTemplates.notificationChannelChoiceUnconfigured(channel.name, kind);
 }
 
-function ruleFields(
-  settings: NotificationSettingsState,
-  channels: NotificationChannel[],
-): FormField[] {
+/** ルールのフォームの欄。`rule`を渡すと、その設定を初期値にする（変更のとき）。 */
+function ruleFields({
+  settings,
+  channels,
+  rule,
+}: {
+  settings: NotificationSettingsState;
+  channels: NotificationChannel[];
+  rule?: NotificationRule;
+}): FormField[] {
   return [
     {
       name: 'channelId',
       label: text.notificationRuleChannel,
       type: 'select',
       required: true,
-      defaultValue: defaultRuleChannelId(channels),
+      defaultValue: rule?.channelId ?? defaultRuleChannelId(channels),
       options: channels.map((channel) => ({
         value: channel.id,
         label: channelChoiceLabel(channel),
@@ -165,7 +202,7 @@ function ruleFields(
       label: text.notificationRuleEvents,
       type: 'checkboxes',
       required: true,
-      defaultValue: ['run.failed'],
+      defaultValue: rule?.eventTypes ?? ['run.failed'],
       options: NOTIFICATION_EVENT_TYPES.map((type) => ({
         value: type,
         label: notificationEventTypeLabels[type],
@@ -175,17 +212,24 @@ function ruleFields(
       name: 'runKinds',
       label: text.notificationRuleRunKinds,
       type: 'checkboxes',
+      defaultValue: rule?.filter.runKinds ?? [],
       options: RUN_KINDS.map((kind) => ({ value: kind, label: runKindLabel(kind) })),
     },
     {
       name: 'experimentIds',
       label: text.notificationRuleExperiments,
       type: 'checkboxes',
+      defaultValue: rule?.filter.experimentIds ?? [],
       options: (settings.experiments.value ?? []).map((experiment) => ({
         value: experiment.id,
         label: experiment.name,
       })),
     },
-    { name: 'automationOnly', label: text.notificationRuleAutomationOnly, type: 'checkbox' },
+    {
+      name: 'automationOnly',
+      label: text.notificationRuleAutomationOnly,
+      type: 'checkbox',
+      defaultValue: String(rule?.filter.automationOnly ?? false),
+    },
   ];
 }

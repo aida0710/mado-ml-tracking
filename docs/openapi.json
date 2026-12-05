@@ -1583,6 +1583,34 @@
             }
           },
           {
+            "name": "actor",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 200
+            }
+          },
+          {
+            "name": "occurredFrom",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "date-time"
+            }
+          },
+          {
+            "name": "occurredTo",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "date-time"
+            }
+          },
+          {
             "name": "hideSignIns",
             "in": "query",
             "required": false,
@@ -1761,6 +1789,34 @@
               "type": "string",
               "minLength": 1,
               "maxLength": 200
+            }
+          },
+          {
+            "name": "actor",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 200
+            }
+          },
+          {
+            "name": "occurredFrom",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "date-time"
+            }
+          },
+          {
+            "name": "occurredTo",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "date-time"
             }
           },
           {
@@ -41207,6 +41263,16 @@
                 "false"
               ]
             }
+          },
+          {
+            "name": "search",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 300
+            }
           }
         ],
         "responses": {
@@ -53224,13 +53290,65 @@
               "schema": {
                 "type": "object",
                 "properties": {
+                  "channelId": {
+                    "type": "string",
+                    "format": "uuid"
+                  },
+                  "eventTypes": {
+                    "minItems": 1,
+                    "maxItems": 8,
+                    "type": "array",
+                    "items": {
+                      "type": "string",
+                      "enum": [
+                        "run.failed",
+                        "run.canceled",
+                        "run.finished",
+                        "automation.failed",
+                        "job.heartbeat_stale",
+                        "job.heartbeat_recovered",
+                        "worker.offline",
+                        "plugin.delivery_stalled"
+                      ]
+                    }
+                  },
+                  "filter": {
+                    "type": "object",
+                    "properties": {
+                      "runKinds": {
+                        "minItems": 1,
+                        "maxItems": 5,
+                        "type": "array",
+                        "items": {
+                          "type": "string",
+                          "enum": [
+                            "inference",
+                            "evaluation",
+                            "training",
+                            "finetuning",
+                            "processing"
+                          ]
+                        }
+                      },
+                      "experimentIds": {
+                        "minItems": 1,
+                        "maxItems": 100,
+                        "type": "array",
+                        "items": {
+                          "type": "string",
+                          "format": "uuid"
+                        }
+                      },
+                      "automationOnly": {
+                        "type": "boolean"
+                      }
+                    },
+                    "additionalProperties": false
+                  },
                   "enabled": {
                     "type": "boolean"
                   }
                 },
-                "required": [
-                  "enabled"
-                ],
                 "additionalProperties": false
               }
             }
@@ -58846,6 +58964,12 @@
               "null"
             ]
           },
+          "resourceName": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
           "projectId": {
             "anyOf": [
               {
@@ -58865,6 +58989,15 @@
           },
           "details": {
             "$ref": "#/components/schemas/JsonObject"
+          },
+          "detailNames": {
+            "type": "object",
+            "propertyNames": {
+              "type": "string"
+            },
+            "additionalProperties": {
+              "type": "string"
+            }
           },
           "ipAddress": {
             "type": [
@@ -58890,9 +59023,11 @@
           "outcome",
           "resourceType",
           "resourceId",
+          "resourceName",
           "projectId",
           "projectName",
           "details",
+          "detailNames",
           "ipAddress",
           "userAgent"
         ],

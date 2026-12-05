@@ -8,18 +8,20 @@ import {
   type JobPhase,
   type LogEntry,
 } from '@mmt/contracts';
+import type { JobOriginKind } from '../lib/jobOrigin';
 
 // Jobの一覧とRunのログ。siteのJobの詳細（段階、スケジューラ、array、起動元）も含む。
 export const jobsText = localized({
   jobColumn: 'Job',
   jobRunColumn: 'Run',
-  jobActions: '操作',
+  jobOpenRun: 'Runを開く',
+  jobTarget: '実行先',
   logLevelAll: 'すべてのレベル',
   jobPhase: '段階',
   jobLauncherWaiting: '待機中（ランチャーの投入待ち）',
   jobEndReason: '終了の理由',
-  jobWhere: '実行場所',
   jobOrigin: '起動元',
+  jobWorkflowOrigin: 'ワークフローの実行',
   schedulerJobId: 'スケジューラのジョブID',
   schedulerJobIdShort: 'ジョブID',
   jobSubmittedAt: '投入',
@@ -69,6 +71,13 @@ export const jobsText = localized({
   jobRetryEffect:
     '元のRunとJobはそのまま残ります。同じ設定で新しいRunとJobを作って実行し、作ったRunの画面へ移ります。',
   logsSearch: 'ログを検索',
+  logsFilters: 'ログの絞り込み',
+  jobFilters: 'Jobの絞り込み',
+  jobSearch: 'Run名・Task・Job IDで検索',
+  jobOriginAll: 'すべての起動元',
+  jobTargetAll: 'すべての実行先',
+  jobsEmpty: 'Jobはまだありません。［ジョブを起動］でRunを動かすと、ここに並びます。',
+  jobsNoMatch: '条件に合うJobはありません。絞り込みを変えてください。',
   logsSearchPlaceholder: '探す語（例: Error）',
   logsOrder: '並び順',
   logsOldestFirst: '古い順',
@@ -80,7 +89,6 @@ export const jobsText = localized({
   logsReadNewLines: '新しい行を読み込む',
   logsFollowLatest: '自動で更新する表示に戻る',
   logsNoMatch: '条件に合う行はありません',
-  jobDetailClose: '詳細を閉じる',
   runOpenJob: 'Jobを見る',
   launchClearedCodeVersion:
     '選んでいたコードバージョンは、実行種別・モデルバージョンに合わないので外しました。選び直してください。',
@@ -103,6 +111,16 @@ export const jobPhaseLabels: Record<JobPhase, string> = localized({
   waiting_resources: '準備・GPU待ち',
   running: '実行中',
 }, english.jobPhaseLabels);
+
+// 絞り込みの選択肢と、詳細の「起動元」。manualは人が［ジョブを起動］かTaskから始めたJob。
+export const jobOriginKindLabels: Record<JobOriginKind, string> = localized({
+  manual: 'ユーザーが起動',
+  sweep: 'Sweep',
+  automation: '自動実行',
+  workflow: 'ワークフロー',
+  hook: 'フック',
+  parentJob: '親Job',
+}, english.jobOriginKindLabels);
 
 export const jobEndReasonLabels: Record<JobEndReason, string> = localized({
   timed_out: '時間切れ',

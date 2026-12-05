@@ -42,7 +42,7 @@ const headerTexts = (html: string) =>
   [...html.matchAll(/<th[^>]*>(.*?)<\/th>/g)].map((match) => match[1]!.replace(/<[^>]+>/g, ''));
 
 describe('Sweepの試行表の幅による切り替え', () => {
-  it('広い幅では、parameter・Run・Jobを含む全ての列を並べる', () => {
+  it('広い幅では、試行の番号・parameter・目的値・状態の列を並べ、試行の番号がRunへのリンクになる', () => {
     const html = render(false);
     expect(headerTexts(html)).toEqual([
       text.sweepTrialIndex,
@@ -50,13 +50,14 @@ describe('Sweepの試行表の幅による切り替え', () => {
       'lr',
       `${text.sweepObjectiveValue}（val_loss）`,
       text.status,
-      text.sweepTrialRun,
-      text.sweepTrialJob,
     ]);
-    expect(html).toContain('href="/projects/project/runs/run-1"');
+    expect(html).toMatch(/href="\/projects\/project\/runs\/run-1"[^>]*>#1<\/a>/);
+    // 行ごとに同じ「開く」のリンクを並べない。
+    expect(html).not.toContain(`>${text.automationRun}<`);
+    expect(html).not.toContain('jobs?job=');
   });
 
-  it('狭い幅では、試行番号・目的値・状態だけを行に残し、残りは行を開くボタンの先に回す', () => {
+  it('狭い幅では、試行番号・目的値・状態だけを行に残し、parameterは行を開くボタンの先に回す', () => {
     const html = render(true);
     expect(headerTexts(html)).toEqual([
       text.sweepTrialIndex,
@@ -64,9 +65,27 @@ describe('Sweepの試行表の幅による切り替え', () => {
       text.status,
       text.showRowDetails,
     ]);
-    // 行は閉じた状態で始まる。Runのリンクには行を開いてたどり着く。
-    expect(html).not.toContain('href="/projects/project/runs/run-1"');
+    // 試行の番号は行に残るので、Runへは行を開かずにたどり着ける。
+    expect(html).toContain('href="/projects/project/runs/run-1"');
     expect(html.match(/aria-expanded="false"/g)).toHaveLength(trials.length);
+  });
+
+  it('Jobに停止を要求した実行中の試行は状態の欄にそのことを添え、早期打ち切りの試行には添えない', () => {
+    const renderTrial = (state: SweepTrial['state']) => {
+      const stopping: SweepTrial = { ...trial(2, null), state, jobCancelRequested: true };
+      return renderToStaticMarkup(
+        <MemoryRouter>
+          <ResponsiveTableView
+            columns={sweepTrialColumns({ projectId: 'project', trials: [stopping], objective, bestTrialId: null })}
+            rows={[stopping]}
+            rowKey={(row) => row.id}
+            isNarrow={false}
+          />
+        </MemoryRouter>,
+      );
+    };
+    expect(renderTrial('running')).toContain(text.cancelRequested);
+    expect(renderTrial('early_stopped')).not.toContain(text.cancelRequested);
   });
 
   it('最良の試行は、狭い幅でも残る目的値の欄で示す', () => {

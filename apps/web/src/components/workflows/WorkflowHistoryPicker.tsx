@@ -53,7 +53,6 @@ export function WorkflowHistoryPicker({
         <ChoiceField
           label={labels.workflowExecution}
           value={shownId}
-          placeholder={labels.workflowChoose}
           onChange={onShow}
           options={withChosen(page.items, shown).map((item) => ({
             value: item.id,
@@ -68,7 +67,6 @@ export function WorkflowHistoryPicker({
         <ChoiceField
           label={labels.workflowCompare}
           value={comparedId}
-          placeholder={labels.workflowChoose}
           onChange={onCompare}
           options={[
             { value: '', label: labels.workflowNoComparison },

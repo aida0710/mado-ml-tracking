@@ -11,12 +11,12 @@ mado S3 Data Catalog browses S3 storage and measures its capacity. ML Tracking r
 
 ## Open the page
 
-Open **Workflows** under Execution in the left sidebar. Choose a workflow's name in the list to open its page.
+Open **Workflows** under Execution in the left sidebar. Choose a workflow's name in the list to open its page. While there are no workflows, the list is replaced with a note on how to create one.
 
 A workflow's page shows, from the top:
 
-- The version choice and **Start workflow**. The newest 20 versions can be chosen; **Load older versions** adds the earlier ones.
-- The steps of the chosen version (task, inputs, conditions to continue)
+- **Start workflow** and **Create new version** beside the title. Start workflow runs the version chosen under **Steps**.
+- **Steps**, with the version choice beside it. The newest 20 versions can be chosen; **Load older versions** adds the earlier ones. The steps of the chosen version (task, code version, input model, input data, conditions to continue) are shown expanded.
 - The execution history: the execution to show and another one to compare it with. Turning to **Older executions** keeps the shown execution.
 - Each step of the shown execution: its status, links to its run and job, its preprocessing report and its output versions
 
@@ -54,7 +54,7 @@ A failed or canceled execution shows **Resume in a new execution**. After the co
 
 To stop a running execution, choose **Stop workflow**. The confirmation names the execution, its version and its creator. **Stop** asks the running job to stop and starts no further steps. The status is “Stop requested” until the job stops, then “Canceled”.
 
-A job of a workflow step cannot be rerun on its own from the Jobs page. Its actions column shows **Resume from the workflow** for a failed or canceled job and **Open workflow** for a finished one; both open the execution's page.
+A job of a workflow step cannot be rerun on its own from the Jobs page. When you select it on the Jobs page, its details show **Resume from the workflow** for a failed or canceled job and **Open workflow** for a finished one; both open the execution's page.
 
 For a manually submitted site, each job waits until it is [submitted to the site](/en/compute/sites).
 

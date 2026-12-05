@@ -6,7 +6,7 @@ import { text } from './catalog';
 
 export const automationOutcomeLabels: Record<ModelAutomationExecution['status'], string> = localized({
   pending: '学習完了待ち',
-  get queued() { return text.automationQueued; },
+  queued: '起動済み',
   get failed() { return text.automationFailed; },
   get skipped() { return text.automationSkipped; },
 }, english.automationOutcomeLabels);
@@ -24,8 +24,8 @@ export const automationTriggerLabels: Record<ModelAutomationRule['trigger'], str
 }, english.automationTriggerLabels);
 
 export const automationText = localized({
-  sourceRun: '学習Runを開く',
-  triggerRun: '上流のRunを開く',
+  sourceRun: '学習Run',
+  triggerRun: '上流のRun',
   pendingHint: '学習Runが成功すると、その時点で有効なルールで起動します。',
   trigger: 'トリガー',
   upstreamRule: '上流rule',
@@ -84,6 +84,7 @@ export const automationText = localized({
   jobLabel: 'Job',
   manageAdminOnly: '自動実行ルールの作成・変更・適用は、Project adminと全体管理者が行います。',
   historyAllRules: 'すべてのルール',
+  historyFilters: '自動実行履歴の絞り込み',
   historyAllVersions: 'すべてのバージョン',
   historyLoadMore: 'さらに表示',
   historyShownCount: (count: number) => `新しい順に${count}件を表示しています。`,

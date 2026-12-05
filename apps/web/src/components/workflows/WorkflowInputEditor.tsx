@@ -1,6 +1,7 @@
 import { DATASET_USAGE_ROLES } from '@mmt/contracts';
 import type { WorkflowInputDraft } from '../../lib/workflowDraft';
 import { ChoiceField, type ChoiceOption } from '../ChoiceField';
+import { RequiredMark } from '../RequiredMark';
 import { MissingStepReferenceNotice } from './MissingStepReferenceNotice';
 import { text } from '../../i18n/catalog';
 import { workflowsText as labels } from '../../i18n/workflows';
@@ -32,7 +33,6 @@ export function WorkflowInputEditor({
         <ChoiceField
           label={labels.workflowSource}
           value={source.kind}
-          placeholder={labels.workflowChoose}
           options={[
             { value: 'dataset', label: labels.workflowFixedDataset },
             { value: 'step', label: labels.workflowStepDataset },
@@ -50,7 +50,6 @@ export function WorkflowInputEditor({
           <ChoiceField
             label={labels.workflowDatasetVersion}
             value={source.datasetVersionId}
-            placeholder={labels.workflowChoose}
             options={datasets}
             onChange={(datasetVersionId) => update({ source: { ...source, datasetVersionId } })}
           />
@@ -60,7 +59,6 @@ export function WorkflowInputEditor({
               <ChoiceField
                 label={labels.workflowSourceStep}
                 value={source.stepKey}
-                placeholder={labels.workflowChoose}
                 options={earlierSteps}
                 onChange={(stepKey) => update({ source: { ...source, stepKey } })}
               />
@@ -80,7 +78,6 @@ export function WorkflowInputEditor({
         <ChoiceField
           label={labels.workflowRole}
           value={binding.role}
-          placeholder={labels.workflowChoose}
           options={DATASET_USAGE_ROLES.map((role) => ({
             value: role,
             label: datasetRoleLabel(role),
@@ -91,7 +88,10 @@ export function WorkflowInputEditor({
           }}
         />
         <label className="field">
-          <span>{labels.workflowWeight}</span>
+          <span>
+            {labels.workflowWeight}
+            <RequiredMark />
+          </span>
           {/* 0以下の重みは、ステップと入力を名指しする保存時の検査（lib/workflowDraftSave）に任せる。
               minを付けるとブラウザ自身のメッセージが先に出る。 */}
           <input

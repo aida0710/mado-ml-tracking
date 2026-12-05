@@ -11,6 +11,7 @@ import {
   type WorkflowStepDraft,
 } from '../../lib/workflowDraft';
 import { ChoiceField, type ChoiceOption } from '../ChoiceField';
+import { RequiredMark } from '../RequiredMark';
 import { WorkflowInputEditor } from './WorkflowInputEditor';
 import { WorkflowGateEditor } from './WorkflowGateEditor';
 import { MissingStepReferenceNotice } from './MissingStepReferenceNotice';
@@ -48,7 +49,10 @@ export function WorkflowStepEditor({
       <legend>{step.name || labels.workflowSteps}</legend>
       <div className="workflow-fields">
         <label className="field">
-          <span>{labels.workflowStepName}</span>
+          <span>
+            {labels.workflowStepName}
+            <RequiredMark />
+          </span>
           <input
             value={step.name}
             required
@@ -57,7 +61,10 @@ export function WorkflowStepEditor({
         </label>
         <div>
           <label className="field">
-            <span>{labels.workflowStepKey}</span>
+            <span>
+              {labels.workflowStepKey}
+              <RequiredMark />
+            </span>
             <input
               value={step.key}
               required
@@ -81,7 +88,7 @@ export function WorkflowStepEditor({
         <ChoiceField
           label={labels.workflowTask}
           value={step.taskId}
-          placeholder={labels.workflowChoose}
+          required
           options={tasks.map((task) => ({
             value: task.id,
             label: joinLabels([
@@ -103,7 +110,6 @@ export function WorkflowStepEditor({
           <ChoiceField
             label={labels.workflowModelSource}
             value={step.modelFromStepKey ?? ''}
-            placeholder={labels.workflowChoose}
             options={[{ value: '', label: labels.workflowTaskModel }, ...earlierSteps]}
             onChange={(modelFromStepKey) => update({ modelFromStepKey: modelFromStepKey || null })}
           />

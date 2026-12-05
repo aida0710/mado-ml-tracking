@@ -1,5 +1,6 @@
 import type { WorkflowQualityGate } from '@mmt/contracts';
 import { ChoiceField } from '../ChoiceField';
+import { RequiredMark } from '../RequiredMark';
 import { QUALITY_GATE_OPERATOR_SYMBOLS, RETAINED_INPUT_RATIO_METRIC } from '../../lib/workflowDraft';
 import { text } from '../../i18n/catalog';
 import { workflowsText as labels } from '../../i18n/workflows';
@@ -20,7 +21,10 @@ export function WorkflowGateEditor({
   return (
     <div className="workflow-gate workflow-fields">
       <label className="field">
-        <span>{labels.workflowMetric}</span>
+        <span>
+          {labels.workflowMetric}
+          <RequiredMark />
+        </span>
         <input
           value={gate.metric}
           placeholder={RETAINED_INPUT_RATIO_METRIC}
@@ -31,7 +35,6 @@ export function WorkflowGateEditor({
       <ChoiceField
         label={labels.workflowOperator}
         value={gate.operator}
-        placeholder={labels.workflowChoose}
         options={OPERATORS.map((operator) => ({
           value: operator,
           label: QUALITY_GATE_OPERATOR_SYMBOLS[operator],
@@ -42,7 +45,10 @@ export function WorkflowGateEditor({
         }}
       />
       <label className="field">
-        <span>{labels.workflowThreshold}</span>
+        <span>
+          {labels.workflowThreshold}
+          <RequiredMark />
+        </span>
         <input
           type="number"
           step="any"

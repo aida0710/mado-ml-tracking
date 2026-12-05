@@ -2,6 +2,8 @@ import { useLocale } from '../i18n/useLocale';
 import { Link } from 'react-router-dom';
 import type { ArtifactReferences } from '@mmt/contracts';
 import { modelVersionPath } from '../lib/modelVersionPath';
+import { displayDatasetVersionName } from '../lib/datasetVersionLabel';
+import { useDatasetVersionRunNames } from '../hooks/useDatasetVersionRunNames';
 import { text } from '../i18n/catalog';
 import { artifactsTextTemplates } from '../i18n/artifacts';
 import { workflowsText } from '../i18n/workflows';
@@ -19,6 +21,10 @@ export function ArtifactReferenceLinks({
   references: ArtifactReferences;
 }) {
   useLocale();
+  const runNames = useDatasetVersionRunNames(
+    projectId,
+    references.datasetVersions.map((version) => version.version),
+  );
   const base = `/projects/${encodeURIComponent(projectId)}`;
   return (
     <ul className="artifact-reference-links" data-testid="artifact-reference-links">
@@ -34,7 +40,7 @@ export function ArtifactReferenceLinks({
         <li key={`dataset:${version.id}:${version.path}`}>
           <span className="muted">{text.artifactUsedByDatasetVersion}</span>{' '}
           <Link to={`${base}/datasets?id=${version.datasetId}&version=${version.id}`}>
-            {version.datasetName} / {version.version}
+            {version.datasetName} / {displayDatasetVersionName(version.version, runNames)}
           </Link>{' '}
           <span className="mono muted break-word">{version.path}</span>
         </li>

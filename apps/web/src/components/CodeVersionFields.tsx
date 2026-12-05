@@ -6,7 +6,7 @@ import type { ArtifactUploadPurpose } from '../types/codeVersionForm';
 import { getFieldValue } from '../lib/formValues';
 import { RUN_KINDS } from '../lib/executionValidation';
 import { EXECUTION_RUNTIME_KINDS, isSifArtifact } from '../lib/runtimeValidation';
-import { withEmptyOption } from '../lib/catalogOptions';
+import { withSelectPrompt } from '../lib/requiredSelect';
 import { ARTIFACT_SEARCH_MAX_LENGTH } from '../lib/artifactCatalog';
 import { useLocale } from '../i18n/useLocale';
 import { runtimeLabels } from '../i18n/runtime';
@@ -62,7 +62,7 @@ export function CodeVersionFields({
       label: text.sifArtifact,
       type: 'select',
       required: true,
-      options: withEmptyOption(
+      options: withSelectPrompt(
         artifacts.filter(isSifArtifact).map((artifact) => ({
           value: artifact.id,
           label: `${artifact.path} · ${artifact.id}`,
@@ -107,7 +107,7 @@ export function CodeVersionFields({
       label: text.artifactId,
       type: 'select',
       required: true,
-      options: withEmptyOption(artifactOptions),
+      options: withSelectPrompt(artifactOptions),
       visible: () => sourceKind === 'artifact',
     },
   ];

@@ -61,4 +61,8 @@ export const projectAccessTextTemplates = {
     `Group “${group}” already has the ${role} role. Use “Change” in the list to update it.`,
   removeGroupBindingConfirm: (group: string) =>
     `Remove permissions for group “${group}”? Users whose only role comes from this group will lose project access.`,
+  editMemberFor: (name: string) => `Change member “${name}”`,
+  removeMemberFor: (name: string) => `Remove member “${name}”`,
+  editGroupBindingFor: (group: string) => `Change group “${group}”`,
+  removeGroupBindingFor: (group: string) => `Remove group “${group}”`,
 };

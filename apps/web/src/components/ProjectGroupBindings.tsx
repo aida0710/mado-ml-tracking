@@ -93,6 +93,8 @@ export function ProjectGroupBindings({
                       render: (binding: ProjectGroupBinding) => (
                         <AccessGrantActions
                           isLastAdmin={isLastAdmin(binding)}
+                          editAriaLabel={projectAccessTextTemplates.editGroupBindingFor(binding.group)}
+                          removeAriaLabel={projectAccessTextTemplates.removeGroupBindingFor(binding.group)}
                           onEdit={() => setEditing(binding)}
                           onRemove={() => setRemoving(binding)}
                         />

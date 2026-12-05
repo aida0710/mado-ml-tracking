@@ -46,11 +46,15 @@ Once a Run executed by a worker (a Run with a Job) has finished, metrics, params
 
 Select **All experiments** or an Experiment on the left to list its Runs, newest first.
 
+- Select the **Experiments** heading of the list to fold the Experiment list away and give the table more room. The browser remembers that you folded it. Below 900px the list starts closed and closes when you choose an Experiment
+- Long params, metrics, and tags column names take two lines. A name that does not fit keeps its start and end and shortens the middle to "…" (`evaluation.…match_rate`); hover the header to read the whole name. A column you resized shortens the name to fit its width
+- Above the list, the first row holds the saved views with **Visible columns**, **Export search results to CSV**, and **Show charts**; the second row holds the search box with **Status**, **Run kind**, and **Sort by**. A list with no Runs yet shows none of these, only what to do next
+- On a phone, **Status**, **Run kind**, and **Sort by** fold into one **Status, run kind, and sort** button that shows how many of them you changed. With the charts open, **Jump to Runs** takes you past the charts to the list
 - Filter by **Status** and **Run kind**
 - **Sort by** offers creation time, name, and ascending or descending order of any metric
-- **Visible columns** chooses which params, metrics, and tags appear. Drag a column edge to resize it; focus a header and press Alt+←/→ to move it
+- **Visible columns** chooses which params, metrics, and tags appear. Drag a column edge to resize it; focus a header and press Alt+←/→ to move it. Metrics, params, and tags used in the filter appear in the table while that filter is active, even if you have not chosen them
 - Selecting rows shows a selection bar above the table. With two or more Runs selected, **Compare** opens the [comparison page](/en/tracking/compare). Editors can tag the selected Runs at once with **Add tag**
-- Click a Run name to open its details (**Metrics**, **Media**, **Artifacts**, **System metrics**, **Logs**, and more)
+- Click a Run name to open its details (**Metrics**, **Media**, **Artifacts**, **System metrics**, **Logs**, and more). Each tab shows how many items it holds, so empty tabs are visible without opening them. The **Metrics** tab starts with a table of each metric's latest value and its step
 
 ## Search the whole history
 

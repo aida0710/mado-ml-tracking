@@ -125,12 +125,12 @@ A wait closed by failure or expiry does not start later even if the training Run
 
 | Outcome | Meaning |
 | --- | --- |
-| **Job created** | A Run and a Job were created. Follow them in **Run and job status** |
+| **Launched** | A Run and a Job were created. Open them from **Run** and **Job** in **Run and job status** |
 | **Waiting for training to finish** | Waiting for the training Run to succeed |
 | **Not launched** | Conditions were not met. The reason is shown |
 | **Launch failed** | The Run could not be created, for example because the rule owner lost access or the target is disabled. The reason is shown under the outcome. The registered version is kept |
 
-Chained runs are shown as stage 1, stage 2, and so on. **Open training run** and **Open upstream run** lead to the Run that triggered them. The **Automation** section of a version page shows the same history for that version.
+Chained runs are shown as stage 1, stage 2, and so on. When the upstream run's row is not in the table, for example because of a filter, **Upstream run** under the stage leads to the Run that triggered it. Rows waiting for training, and rows not launched because of the training run, show **Training run** under the outcome. The **Automation** section of a version page shows the same history for that version.
 
 To be notified of start failures, select `automation.failed` in a Project notification rule ([Notifications](/en/admin/notifications)).
 

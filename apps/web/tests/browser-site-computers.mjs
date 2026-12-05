@@ -1,6 +1,7 @@
 // Webで足すコンピュータ（siteの設定、job shell、鍵と接続確認、各人の設定、ランチャー）を、分離した
 // モックのAPIでブラウザから確かめる。ほかのブラウザテストと同じく、開発サーバーをMMT_WEB_URLで
 // 動かして実行する。MMT_SCREENSHOT_DIRを設定すると、そこへスクリーンショットを保存する。
+import { backToList } from './registryList.mjs';
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
@@ -238,7 +239,7 @@ await page.goto(`${base}/settings/launchers`);
 await page.getByText('ランチャーはまだ登録されていません。').waitFor();
 await page.getByRole('button', { name: 'ランチャーを登録', exact: true }).click();
 await fill('名前', 'main');
-await dialog().getByRole('button', { name: '作成', exact: true }).click();
+await dialog().getByRole('button', { name: '登録', exact: true }).click();
 const tokenField = dialog().getByLabel('ランチャーのtoken', { exact: true });
 await tokenField.waitFor();
 const token = await tokenField.inputValue();
@@ -285,7 +286,7 @@ await fill('共用アカウント名', 'mmt-launcher');
 await fill(workDirectoryLabel, '/shared/mmt');
 await fill('変数（NAME=VALUEを1行に1つ。job shellにはMMT_VAR_NAMEで渡ります）', 'ACCOUNT=lab-a');
 await screenshot('site-computers-target-dialog');
-await dialog().getByRole('button', { name: '保存', exact: true }).click();
+await dialog().getByRole('button', { name: '追加', exact: true }).click();
 await page.getByRole('dialog').waitFor({ state: 'hidden' });
 const createdSlurm = lastCall('POST', /^\/targets$/).body;
 assert.equal(createdSlurm.visibility, 'public');
@@ -305,7 +306,8 @@ const slurm = api.state.targets.find((target) => target.name === 'Slurm cluster'
 
 console.log('Site computers: the new site shows its job shell, shared key and login checks');
 const details = page.getByTestId('site-computer-details');
-await details.getByRole('heading', { name: 'Slurm cluster' }).waitFor();
+// 名前は、横に開いた詳細の見出しにある（siteの詳細の外）。
+await page.getByRole('heading', { name: 'Slurm cluster', level: 2 }).waitFor();
 await details.getByText('バージョン1を表示しています').waitFor();
 await details.getByText('自分の設定はありません', { exact: false }).waitFor();
 // siteと一緒に要求した鍵は、ランチャーが作ると（次のポーリングで）表示される。
@@ -351,7 +353,7 @@ assert.equal(await dialog().getByLabel('ランチャー').count(), 0);
 await fill('名前', 'Alice PC');
 await fill(workDirectoryLabel, '/home/ui/mmt');
 await screenshot('site-computers-add-dialog');
-await dialog().getByRole('button', { name: '保存', exact: true }).click();
+await dialog().getByRole('button', { name: '追加', exact: true }).click();
 await page.getByRole('dialog').waitFor({ state: 'hidden' });
 const createdPc = lastCall('POST', /^\/targets$/).body;
 assert.equal(createdPc.executor, 'site');
@@ -361,11 +363,14 @@ assert.equal(createdPc.site.connection, null);
 assert.equal(createdPc.site.gpuAssignment, 'lease');
 assert.equal(createdPc.jobShell, exampleJobShell('direct-docker'));
 const pc = api.state.targets.find((target) => target.name === 'Alice PC');
+// 保存したコンピュータの詳細が開いているので、一覧へ戻って行を確かめる。
+await backToList(page);
 await computerRow('Alice PC').getByText('Private').waitFor();
+await page.getByTestId(`target-details-${pc.id}`).click();
 
 console.log('Site computers: its owner waits with --watch, takes everyone\'s Jobs with --all');
 const pcDetails = page.getByTestId('site-computer-details');
-await pcDetails.getByRole('heading', { name: 'Alice PC' }).waitFor();
+await page.getByRole('heading', { name: 'Alice PC', level: 2 }).waitFor();
 await pcDetails.getByText(`mado-tracking submit --site ${pc.id} --watch`, { exact: true }).waitFor();
 await pcDetails.getByText(`mado-tracking submit --site ${pc.id} --watch --all`, { exact: true }).waitFor();
 assert.equal(await pcDetails.getByLabel('あなたのアカウント名').count(), 0);
@@ -384,6 +389,7 @@ await personalList.getByText('GROUP=lab').waitFor();
 await screenshot('site-computers-owned-pc');
 
 console.log('Site computers: the owner opens the PC to everyone; the edit PATCHes its visibility');
+// 編集は、開いている詳細の見出しにある。
 await page.getByTestId(`target-edit-${pc.id}`).click();
 assert.equal(await dialog().getByLabel('Executor').count(), 0);
 await visibilityChoice('Public').check();
@@ -391,6 +397,7 @@ await dialog().getByRole('button', { name: '保存', exact: true }).click();
 await page.getByRole('dialog').waitFor({ state: 'hidden' });
 assert.equal(lastCall('PATCH', /^\/targets\/[^/]+$/).path, `/targets/${pc.id}`);
 assert.equal(lastCall('PATCH', /^\/targets\/[^/]+$/).body.visibility, 'public');
+await backToList(page);
 await computerRow('Alice PC').getByText('Public').waitFor();
 
 console.log("Site computers: someone else's private computer is listed, but neither opened nor described");
@@ -417,6 +424,8 @@ console.log("Site computers: a global administrator manages someone else's priva
 api.state.user.isAdmin = true;
 await page.goto(computersPage);
 await computerRow('Bob PC').getByText('使えない').waitFor();
+// 編集は、一覧で選んで開いた詳細の見出しにある。
+await page.getByTestId(`target-details-${bobPc.id}`).click();
 await page.getByTestId(`target-edit-${bobPc.id}`).click();
 assert.equal(await visibilityChoice('Private').isChecked(), true);
 await dialog().getByRole('button', { name: 'キャンセル', exact: true }).click();
@@ -522,6 +531,8 @@ await page.getByRole('row').filter({ hasText: 'main' }).getByText('失効', { ex
 assert.equal(await page.getByRole('button', { name: 'tokenを作り直す', exact: true }).count(), 0);
 await page.goto(computersPage);
 await computerRow('Slurm cluster').getByText('ランチャーは失効').waitFor();
+// 編集は、一覧で選んで横に開いた詳細の見出しにある。
+await page.getByTestId(`target-details-${slurm.id}`).click();
 await page.getByTestId(`target-edit-${slurm.id}`).click();
 const launcherSelect = dialog().getByLabel('ランチャー');
 assert.equal(await launcherSelect.inputValue(), mainLauncher.id);

@@ -1,7 +1,8 @@
 import { useState } from 'react';
-import { Columns3, Download, Search } from 'lucide-react';
+import { Search } from 'lucide-react';
 import type { RunKind, RunStatus } from '@mmt/contracts';
 import { ErrorNotice } from '../Feedback';
+import { ListFilterBar, ListFilterFold, ListFilterSelect, type ListFilterOption } from '../ListFilters';
 import {
   findRunFilterSyntaxError,
   metricRunSort,
@@ -9,8 +10,8 @@ import {
   toRunSearchConditions,
 } from '../../lib/runFilter';
 import { suggestRunFilter } from '../../lib/runFilterSuggestion';
+import { changedRunListChoiceCount } from '../../lib/runListChoiceCount';
 import { RUN_KINDS } from '../../lib/runListUrl';
-import { detailsPopoverHandlers } from '../../lib/detailsPopover';
 import { useLocale } from '../../i18n/useLocale';
 import { text, textTemplates } from '../../i18n/catalog';
 import { joinLabels } from '../../i18n/textJoining';
@@ -19,6 +20,12 @@ const runStatuses: RunStatus[] = ['queued', 'running', 'finished', 'failed', 'ca
 // selectで選ぶ種類は1つ。APIで複数を指定して保存したビューは、それを1つの選択肢として残す。
 const KIND_OPTION_SEPARATOR = ',';
 
+/**
+ * Runの一覧の絞り込みの帯。検索欄、状態、実行種別、並び順を1つの帯に並べる。検索欄は検索式を
+ * 確かめてから送るので、入力したそばから絞り込む共通の検索欄（ListFilterSearch）ではなく、
+ * ［絞り込み］で送るフォームにする。スマートフォンでは、最初の画面にRunの行が入るよう、3つの
+ * 選択欄を1つのボタンの中へ畳む。
+ */
 export function RunToolbar({
   searchText,
   filterRejection,
@@ -26,15 +33,11 @@ export function RunToolbar({
   kinds,
   sort,
   metricNames,
-  columnNames,
-  isColumnVisible,
+  isPhone,
   onSearch,
   onStatusChange,
   onKindsChange,
   onSortChange,
-  onColumnToggle,
-  exportingCsv,
-  onExportCsv,
 }: {
   searchText: string;
   /** 検索したフィルタをAPIが拒んだ理由。構文エラーと同じように出し、再試行は付けない。 */
@@ -43,16 +46,12 @@ export function RunToolbar({
   kinds: RunKind[];
   sort: string;
   metricNames: string[];
-  columnNames: string[];
-  isColumnVisible: (name: string) => boolean;
+  /** スマートフォン（640px未満）なら、状態・実行種別・並び順を1つのボタンに畳む。 */
+  isPhone: boolean;
   onSearch: (searchText: string) => void;
   onStatusChange: (status: string) => void;
   onKindsChange: (kinds: RunKind[]) => void;
   onSortChange: (sort: string) => void;
-  onColumnToggle: (name: string) => void;
-  exportingCsv: boolean;
-  /** 出ているページだけでなく、今の検索のRunをすべて書き出す。 */
-  onExportCsv: () => void;
 }) {
   useLocale();
   const [searchInput, setSearchInput] = useState(searchText);
@@ -74,6 +73,27 @@ export function RunToolbar({
       ? [sortedMetric.key, ...metricNames]
       : metricNames;
 
+  const statusOptions: ListFilterOption<string>[] = [
+    { value: '', label: text.allStatus },
+    ...runStatuses.map((value) => ({ value, label: text[value] })),
+  ];
+  const kindOptions: ListFilterOption<string>[] = [
+    { value: '', label: text.allKinds },
+    ...(kinds.length > 1 ? [{ value: kindValue, label: joinLabels(kinds.map((kind) => text[kind])) }] : []),
+    ...RUN_KINDS.map((value) => ({ value, label: text[value] })),
+  ];
+  const sortOptions: ListFilterOption<string>[] = [
+    { value: 'newest', label: text.newest },
+    { value: 'oldest', label: text.oldest },
+    { value: 'name', label: text.byName },
+    ...sortMetricNames.flatMap((name) => [
+      { value: metricRunSort(name, 'desc'), label: textTemplates.metricDescending(`metrics.${name}`) },
+      { value: metricRunSort(name, 'asc'), label: textTemplates.metricAscending(`metrics.${name}`) },
+    ]),
+  ];
+
+  const changedCount = changedRunListChoiceCount({ status, kinds, sort });
+
   const syntaxError = rejectedFilter === null ? null : findRunFilterSyntaxError(rejectedFilter);
   const filterError = syntaxError ?? filterRejection;
   // `loss < 0.2`のような比較をRunの名前として検索したなら、たぶんメトリクスのつもりだった。
@@ -89,7 +109,7 @@ export function RunToolbar({
 
   return (
     <>
-      <div className="toolbar">
+      <ListFilterBar label={text.runFilters} className="run-filter-bar">
         <form
           className="toolbar-search"
           onSubmit={(event) => {
@@ -109,93 +129,24 @@ export function RunToolbar({
             {text.filter}
           </button>
         </form>
-        <label className="toolbar-item">
-          <span>{text.status}</span>
-          <select
-            aria-label={text.status}
-            value={status}
-            onChange={(event) => onStatusChange(event.target.value)}
-          >
-            <option value="">{text.allStatus}</option>
-            {runStatuses.map((value) => (
-              <option key={value} value={value}>
-                {text[value]}
-              </option>
-            ))}
-          </select>
-        </label>
-        <label className="toolbar-item">
-          <span>{text.kind}</span>
-          <select
-            aria-label={text.kind}
-            value={kindValue}
-            onChange={(event) =>
-              onKindsChange(
-                event.target.value
-                  ? (event.target.value.split(KIND_OPTION_SEPARATOR) as RunKind[])
-                  : [],
-              )
-            }
-          >
-            <option value="">{text.allKinds}</option>
-            {kinds.length > 1 && (
-              <option value={kindValue}>{joinLabels(kinds.map((kind) => text[kind]))}</option>
-            )}
-            {RUN_KINDS.map((value) => (
-              <option key={value} value={value}>
-                {text[value]}
-              </option>
-            ))}
-          </select>
-        </label>
-        <details className="column-menu" {...detailsPopoverHandlers}>
-          <summary>
-            <Columns3 size={15} />
-            {text.columns}
-          </summary>
-          <div className="popover">
-            {columnNames.map((name) => (
-              <label key={name}>
-                <input
-                  type="checkbox"
-                  checked={isColumnVisible(name)}
-                  onChange={() => onColumnToggle(name)}
-                />
-                {name in text ? text[name as keyof typeof text] : name}
-              </label>
-            ))}
-          </div>
-        </details>
-        <label className="toolbar-item">
-          <span>{text.sort}</span>
-          <select
-            aria-label={text.sort}
-            value={sort}
-            onChange={(event) => onSortChange(event.target.value)}
-          >
-            <option value="newest">{text.newest}</option>
-            <option value="oldest">{text.oldest}</option>
-            <option value="name">{text.byName}</option>
-            {sortMetricNames.flatMap((name) => [
-              <option key={`${name}:desc`} value={metricRunSort(name, 'desc')}>
-                {textTemplates.metricDescending(`metrics.${name}`)}
-              </option>,
-              <option key={`${name}:asc`} value={metricRunSort(name, 'asc')}>
-                {textTemplates.metricAscending(`metrics.${name}`)}
-              </option>,
-            ])}
-          </select>
-        </label>
-        <button
-          className="button small"
-          type="button"
-          disabled={exportingCsv}
-          onClick={onExportCsv}
+        <ListFilterFold
+          label={text.runListChoices}
+          changedCount={changedCount}
+          changedCountLabel={textTemplates.changedRunListChoices(changedCount)}
+          folded={isPhone}
         >
-          <Download size={15} />
-          {exportingCsv ? text.exportingRunsCsv : text.exportRunsCsv}
-        </button>
-      </div>
+          <ListFilterSelect label={text.status} value={status} options={statusOptions} onChange={onStatusChange} />
+          <ListFilterSelect
+            label={text.kind}
+            value={kindValue}
+            options={kindOptions}
+            onChange={(value) =>
+              onKindsChange(value ? (value.split(KIND_OPTION_SEPARATOR) as RunKind[]) : [])
+            }
+          />
+          <ListFilterSelect label={text.sort} value={sort} options={sortOptions} onChange={onSortChange} />
+        </ListFilterFold>
+      </ListFilterBar>
       <ErrorNotice message={filterError} />
       {suggestedFilter && !filterError && (
         <p className="notice action-notice" role="status">

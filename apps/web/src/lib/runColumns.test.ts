@@ -2,12 +2,14 @@ import { describe, expect, it } from 'vitest';
 import {
   defaultRunColumns,
   descriptionSummary,
+  filterColumnKeys,
   MAX_COLUMN_WIDTH,
   MIN_COLUMN_WIDTH,
   moveColumn,
   resizeColumn,
   shiftColumn,
   toggleColumn,
+  withFilterColumns,
 } from './runColumns';
 
 const keys = (columns: { key: string }[]) => columns.map((column) => column.key);
@@ -51,5 +53,36 @@ describe('Run一覧の列', () => {
     expect(descriptionSummary('\n\n## 学習条件\n\n詳細')).toBe('学習条件');
     expect(descriptionSummary('- lr を下げた')).toBe('lr を下げた');
     expect(descriptionSummary('')).toBe('');
+  });
+});
+
+describe('絞り込みに使った列', () => {
+  it('メトリクス・パラメータ・タグの比較を、その列の名前にする。属性の比較は含めない', () => {
+    expect(
+      filterColumnKeys([
+        ['metrics', 'val', 'cer'],
+        ['params', 'lr'],
+        ['tag', 'stage'],
+        ['status'],
+        ['metrics', 'val', 'cer'],
+      ]),
+    ).toEqual(['metrics.val.cer', 'params.lr', 'tags.stage']);
+  });
+
+  it('まだ無い列だけを、選んだメトリクス・パラメータ・タグの列の手前に足す', () => {
+    expect(
+      withFilterColumns(
+        [{ key: 'status' }, { key: 'metrics.loss', width: 120 }, { key: 'user' }],
+        ['metrics.loss', 'params.lr'],
+      ),
+    ).toEqual([{ key: 'status' }, { key: 'params.lr' }, { key: 'metrics.loss', width: 120 }, { key: 'user' }]);
+  });
+
+  it('メトリクス・パラメータ・タグの列を選んでいなければ、末尾に足す', () => {
+    expect(withFilterColumns([{ key: 'status' }, { key: 'user' }], ['params.lr'])).toEqual([
+      { key: 'status' },
+      { key: 'user' },
+      { key: 'params.lr' },
+    ]);
   });
 });

@@ -125,7 +125,8 @@ try {
 
   await page.goto(`${WEB_URL}/projects/${project.id}/datasets`);
   await page.getByRole('button', { name: 'speech', exact: true }).click();
-  await page.getByRole('button', { name: 'フォルダから作る' }).click();
+  await page.getByRole('button', { name: 'バージョンを作成', exact: true }).click();
+  await page.getByRole('menuitem', { name: 'フォルダから作る', exact: true }).click();
   const dialog = page.getByRole('dialog');
   await dialog.getByLabel('フォルダを選ぶ').setInputFiles(folder);
   await dialog.getByText('3件のファイル').waitFor();
@@ -164,7 +165,8 @@ try {
     await route.continue().catch(() => undefined);
   });
   async function uploadAndCancelLarge() {
-    await page.getByRole('button', { name: 'フォルダから作る' }).click();
+    await page.getByRole('button', { name: 'バージョンを作成', exact: true }).click();
+    await page.getByRole('menuitem', { name: 'フォルダから作る', exact: true }).click();
     const folderDialog = page.getByRole('dialog');
     await folderDialog.getByLabel('フォルダを選ぶ').setInputFiles(largeFolder);
     await folderDialog.getByText('2件のファイル').waitFor();

@@ -1,6 +1,7 @@
 // ブラウザでの確認。フォームのダイアログ、独自のダイアログ、確認のダイアログのどれでも、閉じたとき
 // （Esc、×、取消のボタン）に、開いたボタンへフォーカスが戻る。ダイアログのフォームの中にある長い
 // チェックボックスの一覧で、絞り込み欄でEnterを押すと、送信せずに一覧を絞り込む。
+import { openFirstListItem } from './registryList.mjs';
 import assert from 'node:assert/strict';
 import { randomUUID } from 'node:crypto';
 import { pathToFileURL } from 'node:url';
@@ -84,7 +85,9 @@ try {
       if (isVersionCreation(request)) versionCreations.push(request.url());
     });
     await page.goto(`${projectBase}/datasets`);
+    await openFirstListItem(page);
     await page.getByRole('button', { name: 'バージョンを作成', exact: true }).click();
+    await page.getByRole('menuitem', { name: 'URIから作る', exact: true }).click();
     await openDialog.waitFor();
     await openDialog.getByRole('textbox', { name: /^バージョン/ }).fill('v-enter');
     await openDialog.getByRole('textbox', { name: /^URI/ }).fill('s3://bucket/enter/');
@@ -93,7 +96,7 @@ try {
     await filter.fill('v1');
     await filter.press('Enter');
     assert.equal(await openDialog.count(), 1, 'the dialog stays open');
-    // バージョンを作るのは保存のボタンだけ。その前に押したEnterでは何も送っていない。
+    // バージョンを作るのは作成のボタンだけ。その前に押したEnterでは何も送っていない。
     const created = page.waitForRequest(isVersionCreation);
     await openDialog.locator('footer button.primary').click();
     await created;

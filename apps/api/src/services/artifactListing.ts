@@ -1,3 +1,4 @@
+import { escapeLikePattern } from '../db/likePattern.js';
 import type {
   Artifact,
   ArtifactDirectoryEntry,
@@ -76,10 +77,6 @@ function decodeCursor<K extends ListingCursor['kind']>(
   )
     invalidCursor();
   return cursor as Extract<ListingCursor, { kind: K }>;
-}
-
-function escapeLikePattern(value: string): string {
-  return value.replace(/[\\%_]/g, (character) => `\\${character}`);
 }
 
 /** prefixで始まるパスのLIKEパターン。C照合順序なので、PostgreSQLは範囲として走査できる。 */

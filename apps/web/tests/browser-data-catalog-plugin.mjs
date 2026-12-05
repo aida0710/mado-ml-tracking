@@ -1,3 +1,4 @@
+import { openFirstListItem } from './registryList.mjs';
 import assert from 'node:assert/strict';
 import { mkdir } from 'node:fs/promises';
 import { pathToFileURL } from 'node:url';
@@ -196,6 +197,7 @@ try {
   datasetVersion.uri = 's3://corpus/ja/train 1/';
   datasetVersion.dataCatalogStorageConnectionId = 'onprem01';
   await page.goto(`${base}/projects/${projectId}/datasets`);
+  await openFirstListItem(page);
   const openInDataCatalog = page.getByRole('link', { name: 'mado S3 Data Catalogで開く', exact: true });
   await page.getByText('s3://corpus/ja/train 1/', { exact: true }).first().waitFor();
   await openInDataCatalog.first().waitFor();
@@ -321,9 +323,11 @@ try {
   modelVersion.dataCatalogStorageConnectionId = null;
   datasetVersion.dataCatalogStorageConnectionId = null;
   await page.goto(`${base}/projects/${projectId}/datasets`);
+  await openFirstListItem(page);
 
   console.log('Registration: an s3:// URI offers a storage connection, and it is optional');
   await page.getByRole('button', { name: 'バージョンを作成', exact: true }).click();
+  await page.getByRole('menuitem', { name: 'URIから作る', exact: true }).click();
   const uriField = dialog().getByLabel('URI', { exact: false }).first();
   const storageConnectionField = dialog().getByLabel('ストレージ接続', { exact: false });
   await uriField.fill('file:///data/corpus');
@@ -348,7 +352,7 @@ try {
   assert.equal(await suggestion.count(), 0);
   await dialog().getByLabel('バージョン', { exact: false }).first().fill('v2');
   await dialog().getByLabel('Digest', { exact: false }).fill(`sha256:${'0'.repeat(64)}`);
-  await dialog().getByRole('button', { name: '保存', exact: true }).click();
+  await dialog().getByRole('button', { name: '作成', exact: true }).click();
   await page.getByRole('dialog').waitFor({ state: 'hidden' });
   const created = api.state.calls.filter((call) => call.method === 'POST' && call.path.endsWith('/versions')).at(-1);
   assert.equal(created.body.uri, 's3://corpus/ja/a b.wav');
@@ -356,6 +360,7 @@ try {
 
   console.log('Registration: a model version with s3:// weights can be saved with or without a storage connection');
   await page.goto(`${base}/projects/${projectId}/models`);
+  await openFirstListItem(page);
   await page.getByRole('button', { name: 'バージョンを作成', exact: true }).click();
   await dialog().getByLabel('バージョン', { exact: false }).first().fill('v2');
   const weightsUriField = dialog().getByLabel('重みのURI', { exact: false });
@@ -364,7 +369,7 @@ try {
   await weightsStorageConnection.waitFor();
   const modelVersionCalls = () =>
     api.state.calls.filter((call) => call.method === 'POST' && /\/models\/[^/]+\/versions$/.test(call.path));
-  await dialog().getByRole('button', { name: '保存', exact: true }).click();
+  await dialog().getByRole('button', { name: '作成', exact: true }).click();
   await page.getByRole('dialog').waitFor({ state: 'hidden' });
   // 選ばずに保存すると、項目ごと送らない。
   assert.equal(modelVersionCalls().at(-1).body.weightsUri, 's3://models/v2.bin');
@@ -380,7 +385,7 @@ try {
   await dialog().getByRole('button', { name: 'S3のURIに直す', exact: true }).click();
   assert.equal(await weightsStorageConnection.inputValue(), 'onprem01');
   await screenshot('model-storage-connection-ja');
-  await dialog().getByRole('button', { name: '保存', exact: true }).click();
+  await dialog().getByRole('button', { name: '作成', exact: true }).click();
   await page.getByRole('dialog').waitFor({ state: 'hidden' });
   assert.deepEqual(
     (({ weightsUri, dataCatalogStorageConnectionId }) => ({ weightsUri, dataCatalogStorageConnectionId }))(
@@ -392,7 +397,9 @@ try {
   console.log('Registration: when the storage connections cannot be read, the form says so and can retry');
   dataCatalog.failReference = true;
   await page.goto(`${base}/projects/${projectId}/datasets`);
+  await openFirstListItem(page);
   await page.getByRole('button', { name: 'バージョンを作成', exact: true }).click();
+  await page.getByRole('menuitem', { name: 'URIから作る', exact: true }).click();
   await dialog().getByRole('button', { name: '再試行', exact: true }).waitFor();
   dataCatalog.failReference = false;
   await dialog().getByRole('button', { name: '再試行', exact: true }).click();

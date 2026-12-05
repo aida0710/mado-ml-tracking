@@ -7,8 +7,10 @@ import { ChartDescription } from './ChartDescription';
 import { ChartLegend } from './ChartLegend';
 import { ChartPlotLayer, type ChartHoverPosition } from './ChartPlotLayer';
 import { ChartTooltip } from './ChartTooltip';
+import { MetricValueBars } from './MetricValueBars';
 import { Empty } from '../Feedback';
 import { CHART_MARGIN, Y_AXIS_WIDTH } from '../../lib/chartFrame';
+import { chartOperationHintFor } from '../../lib/chartOperationHint';
 import { paddedDomain, xExtent } from '../../lib/chartScale';
 import {
   chartCursorStops,
@@ -20,6 +22,7 @@ import {
 } from '../../lib/chartKeyboard';
 import { formatXTick, formatXValue } from '../../lib/chartXAxis';
 import { formatChartTick } from '../../lib/chartTicks';
+import { singleValueRows } from '../../lib/chartSingleValues';
 import { tooltipPositionAt } from '../../lib/chartTooltipPosition';
 import { formatNumber, formatPercent } from '../../lib/format';
 import { prepareChartLines, valuesAtX, type ChartLine } from '../../lib/metricSeries';
@@ -36,7 +39,7 @@ const TOOLTIP_MAX_ROWS = 10;
  * 軽く保つ。軸とグリッドはrechartsが描く。ホバーでxの値を出し、ドラッグでxをズームする。
  * キーボードではプロットはフォーカスの止まる場所1つで、矢印キーでカーソルを動かしてその値を
  * ツールチップに出し、+と-でカーソルを中心にズームする。スクリーンリーダーは各線の最後の値と
- * 範囲を読む。
+ * 範囲を読む。どの線も点が1つなら、横軸に意味が無いので系列ごとの値を棒で並べる。
  */
 export function MetricsChart({
   series,
@@ -141,7 +144,19 @@ export function MetricsChart({
     });
   }
 
-  const legend = (
+  // ズームしている間は、範囲の中の点が1つずつになっても折れ線のままにし、［ズームを戻す］を残す。
+  const singleValues = zoomRange ? null : singleValueRows(lines);
+  if (singleValues)
+    return (
+      <div className="metrics-chart">
+        <MetricValueBars rows={singleValues} formatValue={formatValue} height={height} />
+      </div>
+    );
+
+  // 線が1本なら、隠したり見比べたりする相手が無いので凡例を出さない。どの系列の線かは、値の表示と
+  // 読み上げの要約が名前で伝える。
+  const isLegendShown = lines.length > 1;
+  const legend = isLegendShown && (
     <ChartLegend
       lines={lines}
       hiddenIds={hiddenIds}
@@ -160,6 +175,11 @@ export function MetricsChart({
 
   const tooltip =
     hover && valuesAtX(visibleLines, hover.x, { highlightedId, maxRows: TOOLTIP_MAX_ROWS });
+  const operationHint = chartOperationHintFor({
+    isFocused,
+    isHovered: hover !== null,
+    isZoomed: zoomRange !== null,
+  });
   // 定義域の2つの角を渡し、rechartsの軸に測るデータを与える。系列は自分で描く。
   const domainCorners = [
     { x: xDomain[0], y: yDomain[0] },
@@ -238,6 +258,13 @@ export function MetricsChart({
             position={tooltipPositionAt(hover)}
           />
         )}
+        {/* 操作の説明は横軸の目盛りの下の余白に重ね、出し入れで図の高さを変えない。キーの説明は
+            aria-describedbyでも読み上げるので、ここは読み上げない。 */}
+        {operationHint && (
+          <p className="chart-operation-hint" aria-hidden>
+            {operationHint === 'keyboard' ? text.chartKeyboardHint : text.chartZoomHint}
+          </p>
+        )}
       </div>
       <ChartDescription
         lines={visibleLines}
@@ -246,21 +273,19 @@ export function MetricsChart({
         summaryId={summaryId}
         keyboardHintId={keyboardHintId}
       />
-      <div className="metrics-chart-footer">
-        {excludedCount > 0 && (
-          <span className="chart-note">{textTemplates.chartLogExcluded(excludedCount)}</span>
-        )}
-        {zoomRange && (
-          <button type="button" className="button small" onClick={() => changeZoomFromPointer(null)}>
-            {text.chartResetZoom}
-          </button>
-        )}
-        {isFocused ? (
-          <span className="chart-note">{text.chartKeyboardHint}</span>
-        ) : (
-          !zoomRange && <span className="chart-note">{text.chartZoomHint}</span>
-        )}
-      </div>
+      {/* 書くことが無ければ行ごと出さず、図の下を空けない。パネルの中では、その分だけ図が高くなる。 */}
+      {(excludedCount > 0 || zoomRange) && (
+        <div className="metrics-chart-footer">
+          {excludedCount > 0 && (
+            <span className="chart-note">{textTemplates.chartLogExcluded(excludedCount)}</span>
+          )}
+          {zoomRange && (
+            <button type="button" className="button small" onClick={() => changeZoomFromPointer(null)}>
+              {text.chartResetZoom}
+            </button>
+          )}
+        </div>
+      )}
     </div>
   );
 }

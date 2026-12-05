@@ -8,7 +8,13 @@ export const modelsText = {
   aliasReason: 'Reason',
   aliasReasonPlaceholder: 'e.g. WER improved in evaluation',
   removeAlias: 'Remove alias',
+  modelsEmpty: 'No models yet.',
+  modelFilters: 'Model filters',
+  modelSearch: 'Search by name or family',
+  modelsEmptyCanRegister: 'No models yet. Use Register model to add one.',
+  aliasesHeading: 'Aliases',
   aliasesEmpty: 'No aliases assigned yet',
+  versionsHeading: 'Versions',
   aliasHistory: 'Alias history',
   aliasHistoryEmpty: 'No alias changes yet',
   aliasHistoryLoadMore: 'Load more',
@@ -25,6 +31,7 @@ export const modelsText = {
   modelVersionArtifactOpen: 'Open in Artifacts',
   modelVersionWeightsArtifact: 'Weights artifact',
   modelVersionSummary: 'Overview',
+  modelVersionContents: 'Model version sections',
   modelVersionLineage: 'Datasets → Training run → Version → Inference / Evaluation runs',
   modelVersionLineageTruncated: 'Shows up to 20 inference/evaluation runs, newest first.',
   modelVersionAliases: 'Aliases for this version',
@@ -61,9 +68,12 @@ export const modelsText = {
   versionAutoNumberHint: 'Leave blank to number it automatically.',
   sourceRunHint:
     "Only training and fine-tuning runs can be selected. Selecting one lets you choose weights from that run's artifacts.",
-  weightsArtifactHintRun: 'Showing artifacts from the source run. Filter by storage path.',
+  weightsArtifactHintRun:
+    'Showing artifacts from the source run, likely weight files (such as .pt or .safetensors) first. Filter by storage path.',
   weightsArtifactHintProject:
-    'Showing project artifacts, newest first. Search by storage path, or paste an ID or an artifact://… URI.',
+    'Showing likely weight files (such as .pt or .safetensors) in the project, newest first. For other files, search by storage path, or paste an ID or an artifact://… URI.',
+  weightsArtifactNoneLikely:
+    'No artifacts look like model weights. Choose a source run, or search by storage path.',
   weightsArtifactUnchosen:
     'Select “Weights artifact” from the list. Searching alone does not select it (clear the field if you do not use one).',
   weightsUriHint:

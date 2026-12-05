@@ -1,5 +1,6 @@
 import { useEffect, useState, type CSSProperties } from 'react';
-import { Navigate, Outlet, useLocation, useNavigate, useParams } from 'react-router-dom';
+import { Navigate, useLocation, useNavigate, useParams } from 'react-router-dom';
+import { PageOutlet } from './PageOutlet';
 import type { Project } from '@mmt/contracts';
 import { administrationApi } from '../api/administration';
 import { useAuth } from '../hooks/useAuth';
@@ -84,7 +85,7 @@ export function AppShell() {
                   value={{ project, projects: items, reloadProjects: projects.reload }}
                 >
                   <main id="content" className="workspace" key={project.id}>
-                    <Outlet />
+                    <PageOutlet />
                   </main>
                 </ProjectContext.Provider>
               ) : (

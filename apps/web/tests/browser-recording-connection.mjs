@@ -1,7 +1,8 @@
 // Python SDKから記録するための案内を、モックのAPIで確かめる。Projectの設定画面では
 // ProjectのIDを、Experimentsの画面では選んだExperimentのIDも載せる（見出しのコピーボタン、
-// MMT_EXPERIMENT_ID）。コピーボタンはクリップボードへ値を正確に入れ、
-// tokenのダイアログは記録用のscopeを選んだ状態で開き、viewerにはtokenのボタンが出ない。
+// MMT_EXPERIMENT_ID）。コピーボタンはクリップボードへ値を正確に入れる。設定画面の案内は
+// tokenの発行を「自分のAPI token」の欄へ任せて設定例を畳み、Experimentsの案内のtokenの
+// ダイアログは記録用のscopeを選んだ状態で開き、viewerにはそのボタンが出ない。
 import assert from 'node:assert/strict';
 import { mkdir } from 'node:fs/promises';
 import { pathToFileURL } from 'node:url';
@@ -71,6 +72,16 @@ try {
   const guide = await guideOf(page);
   assert.equal(await copyValueOf(page, guide, 'プロジェクトID'), projectId);
   assert.equal(await guide.locator('.connection-values > div', { hasText: '実験ID' }).count(), 0);
+  // tokenを発行する所は「自分のAPI token」の欄の1つだけ。案内からはそこへのリンクを出す。
+  assert.equal(await guide.getByRole('button', { name: 'このProject用のAPI tokenを発行' }).count(), 0);
+  assert.equal(
+    await guide.getByRole('link', { name: '自分のAPI token', exact: true }).getAttribute('href'),
+    '#settings-tokens',
+  );
+  // 設定例は畳んである。開くとコピーできる。
+  const examples = guide.locator('details.recording-connection-examples');
+  assert.equal(await examples.evaluate((element) => element.open), false);
+  await examples.getByText('設定例（インストール・環境変数・Python）', { exact: true }).click();
   const sdkEnvironment = await copySnippet(page, guide, '環境変数');
   assert.match(sdkEnvironment, new RegExp(`^export MMT_API_URL=${base}\n`));
   assert.match(sdkEnvironment, new RegExp(`export MMT_PROJECT_ID=${projectId}\n`));
@@ -89,28 +100,6 @@ try {
   assert.equal(await guide.getByRole('tab').count(), 0);
   assert.doesNotMatch(await guide.textContent(), /MLFLOW_|MLflow/);
   if (outputDirectory) await guide.screenshot({ path: `${outputDirectory}/01-settings-sdk.png` });
-
-  await guide.getByRole('button', { name: 'このProject用のAPI tokenを発行' }).click();
-  const dialog = page.getByRole('dialog');
-  await dialog.waitFor();
-  // 案内のボタンは、記録の用途とそのscopeにチェックを入れた状態でダイアログを開く。
-  assert.equal(
-    await dialog.getByRole('radio', { name: 'SDKから記録する' }).isChecked(),
-    true,
-  );
-  const selected = await dialog
-    .locator('.checkbox-list input[type=checkbox]:checked')
-    .evaluateAll((elements) =>
-      elements.map((element) => element.closest('label').textContent.split(' — ')[0].trim()),
-    );
-  assert.deepEqual(selected.sort(), RECORDING_SCOPES);
-  await dialog.getByLabel('名前').fill('recording-sdk');
-  await dialog.getByRole('button', { name: '保存' }).click();
-  await dialog.getByText('API tokenは一度だけ表示されます', { exact: false }).waitFor();
-  const created = api.state.tokens.at(-1);
-  assert.deepEqual([...created.scopes].sort(), RECORDING_SCOPES);
-  assert.equal(created.projectId, projectId);
-  await dialog.getByRole('button', { name: '閉じる' }).last().click();
   await context.close();
 
   // Experimentsの画面: 選んだExperimentのIDが見出しと例に入る。
@@ -134,12 +123,35 @@ try {
   );
   if (outputDirectory)
     await experimentPage.page.screenshot({ path: `${outputDirectory}/02-experiment-guide.png` });
+
+  await experimentGuide.getByRole('button', { name: 'このProject用のAPI tokenを発行' }).click();
+  const dialog = experimentPage.page.getByRole('dialog');
+  await dialog.waitFor();
+  // 案内のボタンは、記録の用途とそのscopeにチェックを入れた状態でダイアログを開く。
+  assert.equal(
+    await dialog.getByRole('radio', { name: 'SDKから記録する' }).isChecked(),
+    true,
+  );
+  const selected = await dialog
+    .locator('.checkbox-list input[type=checkbox]:checked')
+    .evaluateAll((elements) =>
+      elements.map((element) => element.closest('label').textContent.split(' — ')[0].trim()),
+    );
+  assert.deepEqual(selected.sort(), RECORDING_SCOPES);
+  await dialog.getByLabel('名前').fill('recording-sdk');
+  await dialog.getByRole('button', { name: '発行' }).click();
+  await dialog.getByText('API tokenは一度だけ表示されます', { exact: false }).waitFor();
+  const created = experimentPage.api.state.tokens.at(-1);
+  assert.deepEqual([...created.scopes].sort(), RECORDING_SCOPES);
+  assert.equal(created.projectId, experimentPage.api.state.project.id);
+  await dialog.getByRole('button', { name: '閉じる' }).last().click();
   await toggle.click();
   assert.equal(await experimentPage.page.locator('section.recording-connection').count(), 0);
   await experimentPage.context.close();
 
-  // viewerは案内を読めるが、書き込みのscopeを持てないので、tokenのボタンが出ない。
-  const viewer = await openPage('viewer', () => '/settings');
+  // viewerは案内を読めるが、書き込みのscopeを持てないので、記録用のtokenのボタンが出ない。
+  const viewer = await openPage('viewer', (api) => `/experiments?experiment=${api.state.experiments[0].id}`);
+  await viewer.page.locator('header.page-header').getByRole('button', { name: 'SDKで記録' }).click();
   const viewerGuide = await guideOf(viewer.page);
   assert.equal(
     await viewerGuide.getByRole('button', { name: 'このProject用のAPI tokenを発行' }).count(),

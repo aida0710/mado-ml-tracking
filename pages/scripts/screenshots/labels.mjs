@@ -32,8 +32,6 @@ const JAPANESE = {
   // computerSetup.ts
   checkAndContinue: '接続を確認して次へ',
   checkReached: '接続を確認しました',
-  // connection.ts
-  recordingConnectionIssueToken: 'このProject用のAPI tokenを発行',
   // media.ts: mediaCompareEvenly(count)は`均等に${count}列`。
   mediaCompareEvenly: /^均等に\d+列$/,
   // models.ts
@@ -42,6 +40,7 @@ const JAPANESE = {
   // notifications.ts
   notifications: '通知',
   // projects.ts
+  projectAuditEventsShow: '監査ログを表示',
   projectDescriptionOptional: '説明（任意）',
   projectIncludeArchived: 'アーカイブ済みも表示',
   private: 'Private',
@@ -51,10 +50,12 @@ const JAPANESE = {
   // runs.ts
   editChart: '図を設定',
   showCharts: '図を表示',
+  chartAreaExpand: 'すべての図を表示',
   chartTarget: '図にするRun',
   // serviceAccounts.ts
   serviceAccounts: 'Service Accounts',
   issueToken: 'API tokenを発行',
+  issueProjectToken: 'このProject用のAPI tokenを発行',
 };
 
 const ENGLISH = {
@@ -82,12 +83,12 @@ const ENGLISH = {
   targetCheck: 'Connection check',
   checkAndContinue: 'Check connection and continue',
   checkReached: 'Connection verified',
-  recordingConnectionIssueToken: 'Issue API token for this project',
   // mediaCompareEvenly(count)は'1 column'か`${count} equal columns`。
   mediaCompareEvenly: /^(1 column|\d+ equal columns)$/,
   modelVersionLineage: 'Datasets → Training run → Version → Inference / Evaluation runs',
   evaluationResults: 'Evaluation results',
   notifications: 'Notifications',
+  projectAuditEventsShow: 'Show audit log',
   projectDescriptionOptional: 'Description (optional)',
   projectIncludeArchived: 'Include archived projects',
   private: 'Private',
@@ -95,9 +96,11 @@ const ENGLISH = {
   promotionPolicies: 'Promotion policies',
   editChart: 'Configure chart',
   showCharts: 'Show charts',
+  chartAreaExpand: 'Show all charts',
   chartTarget: 'Runs to chart',
   serviceAccounts: 'Service accounts',
   issueToken: 'Issue API token',
+  issueProjectToken: 'Issue API token for this project',
 };
 
 const LABELS = { ja: JAPANESE, en: ENGLISH };

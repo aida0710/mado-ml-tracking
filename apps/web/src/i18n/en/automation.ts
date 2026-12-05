@@ -6,7 +6,7 @@ import { text } from './catalog';
 
 export const automationOutcomeLabels: Record<ModelAutomationExecution['status'], string> = {
   pending: 'Waiting for training to finish',
-  queued: text.automationQueued,
+  queued: 'Launched',
   failed: text.automationFailed,
   skipped: text.automationSkipped,
 };
@@ -24,8 +24,8 @@ export const automationTriggerLabels: Record<ModelAutomationRule['trigger'], str
 };
 
 export const automationText = {
-  sourceRun: 'Open training run',
-  triggerRun: 'Open upstream run',
+  sourceRun: 'Training run',
+  triggerRun: 'Upstream run',
   pendingHint: 'When the training run succeeds, rules enabled at that time will launch.',
   trigger: 'Trigger',
   upstreamRule: 'Upstream rule',
@@ -85,6 +85,7 @@ export const automationText = {
   manageAdminOnly:
     'Only project administrators and global administrators can create, change, or apply automation rules.',
   historyAllRules: 'All rules',
+  historyFilters: 'Automation history filters',
   historyAllVersions: 'All versions',
   historyLoadMore: 'Show more',
   historyShownCount: (count: number) => `Showing ${formatEnglishCount(count, 'execution')}, newest first.`,

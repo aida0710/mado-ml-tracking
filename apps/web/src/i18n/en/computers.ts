@@ -4,8 +4,9 @@ import type { ComputeTargetVisibility } from '@mmt/contracts';
 // ProjectのComputeの画面に出す、利用者が使えるコンピュータを読むだけの一覧。
 export const computersText = {
   computersHint:
-    "Lists every computer. Computers you cannot use (another user's private computers) show only their name, type, owner, visibility, and status.",
+    "Lists every computer. Select a computer you can use to open its details. Computers you cannot use (another user's private computers) show only their name, type, owner, visibility, and status.",
   noComputers: 'No computers yet',
+  noComputersNextStep: 'Use “Add computer” to add a PC or server that runs jobs.',
   computerDeleted: 'Deleted computer',
   computerKind: 'Type',
   computerOwner: 'Owner',

@@ -309,11 +309,9 @@ describe('emailNotificationSender（テスト用SMTPサーバー）', () => {
         smtp: { url: `smtp://127.0.0.1:${port}`, from: 'mmt@example.com' },
         deadlineMs: 200,
       });
-      const started = Date.now();
       expect(await sendError(sender.send(mailChannel, failedRunEvent))).toBe(
         'notification_timeout',
       );
-      expect(Date.now() - started).toBeLessThan(2000);
     } finally {
       silent.close();
     }

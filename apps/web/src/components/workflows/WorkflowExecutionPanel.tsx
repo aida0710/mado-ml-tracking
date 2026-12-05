@@ -1,6 +1,8 @@
 import type { WorkflowExecution } from '@mmt/contracts';
 import { Link } from 'react-router-dom';
 import { ErrorNotice } from '../Feedback';
+import { DatasetVersionNameLinks } from '../DatasetVersionNameLinks';
+import { ModelVersionNameLink } from '../ModelVersionNameLink';
 import { DatasetUsagePanel } from './DatasetUsagePanel';
 import { PreprocessingReportSummary } from './PreprocessingReportSummary';
 import { WorkflowStatusBadge } from './WorkflowStatusBadge';
@@ -51,16 +53,12 @@ export function WorkflowExecutionPanel({ execution }: { execution: WorkflowExecu
                 <ul>
                   {step.outputDatasetVersionIds.map((id) => (
                     <li key={id}>
-                      <Link className="mono" to={`${base}/datasets?version=${id}`}>
-                        {id}
-                      </Link>
+                      <DatasetVersionNameLinks projectId={execution.projectId} versionIds={[id]} />
                     </li>
                   ))}
                   {step.outputModelVersionIds.map((id) => (
                     <li key={id}>
-                      <Link className="mono" to={`${base}/models?version=${id}`}>
-                        {id}
-                      </Link>
+                      <ModelVersionNameLink projectId={execution.projectId} versionId={id} />
                     </li>
                   ))}
                 </ul>

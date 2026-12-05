@@ -34,7 +34,9 @@ export const storageText = localized({
   storageMultipartEnabled: 'Multipart uploadを使う（使わない場合は1件5GiBまで）',
   storagePartSize: 'Multipartのpartサイズ（MiB）',
   storageAccessKeyId: 'Access key ID（任意）',
-  storageSecretAccessKey: 'Secret access key',
+  storageSecretAccessKey: 'Secret access key（任意）',
+  storageSecretAccessKeyHint:
+    'Access key IDと組で入れます。両方を空欄にすると、API serverの環境にある認証情報を使います。',
   storageSecretConfigured: '設定済み（空欄のままなら変更しません）',
   storageEnabled: '有効（無効にしても既存のArtifactは読めます）',
   storageTest: '接続テスト',

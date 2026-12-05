@@ -56,6 +56,8 @@ function tokenize(filter: string): Token[] {
  * 400で知らせる。
  */
 class FilterGrammar {
+  /** 比較に出てきた項目。書いた順で、名前を囲む引用符は外してある。 */
+  readonly fieldPaths: string[][] = [];
   private offset = 0;
   constructor(
     private readonly tokens: Token[],
@@ -96,6 +98,7 @@ class FilterGrammar {
   private comparison(): void {
     const fieldPath = [this.name().value];
     while (this.accept('.')) fieldPath.push(this.name().value);
+    this.fieldPaths.push(fieldPath.map(unquoteName));
     if (this.accept('IS')) {
       this.accept('NOT');
       if (!this.accept('NULL')) this.fail();
@@ -125,6 +128,23 @@ class FilterGrammar {
       value: { kind: value.kind, text: value.value },
     });
     if (kindError) throw new FilterSyntaxError(kindError);
+  }
+}
+
+const unquoteName = (name: string) => (/^[`'"]/.test(name) ? name.slice(1, -1) : name);
+
+/**
+ * 絞り込みの比較に使った項目を、点で分けた形で返す（`metrics.val.cer < 0.03`なら
+ * `['metrics','val','cer']`）。文法に合わない絞り込みは、項目が決まらないので空。
+ */
+export function listRunFilterFieldPaths(filter: string): string[][] {
+  try {
+    const grammar = new FilterGrammar(tokenize(filter), filter.length);
+    grammar.check();
+    return grammar.fieldPaths;
+  } catch (error) {
+    if (error instanceof FilterSyntaxError) return [];
+    throw error;
   }
 }
 

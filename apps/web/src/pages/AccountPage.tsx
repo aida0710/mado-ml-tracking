@@ -3,9 +3,9 @@ import type { Account, TokenSummary } from '@mmt/contracts';
 import { administrationApi } from '../api/administration';
 import { useAccount } from '../hooks/useAccount';
 import { ConfirmDialog } from '../components/ConfirmDialog';
-import { DataTable } from '../components/DataTable';
 import { Resource } from '../components/Feedback';
 import { PasswordChangeForm } from '../components/PasswordChangeForm';
+import { PersonalTokensTable } from '../components/PersonalTokensTable';
 import { SettingsPageHeader } from '../components/SettingsPageHeader';
 import { AccountTokenDialog } from '../dialogs/AccountTokenDialog';
 import { formatDate } from '../lib/format';
@@ -13,7 +13,7 @@ import { isSsoUser, userAuthSourceLabels } from '../lib/adminUserDisplay';
 import { canChangeOwnPassword } from '../lib/permissions';
 import { useLocale } from '../i18n/useLocale';
 import { text, textTemplates } from '../i18n/catalog';
-import { formatList } from '../i18n/textJoining';
+import { joinSentences } from '../i18n/textJoining';
 
 function AccountProfile({ account }: { account: Account }) {
   useLocale();
@@ -74,56 +74,6 @@ function AccountGroups({ account }: { account: Account }) {
   );
 }
 
-function AccountTokens({
-  tokens,
-  projectNames,
-  onRevoke,
-}: {
-  tokens: TokenSummary[];
-  projectNames: Map<string, string>;
-  onRevoke: (token: TokenSummary) => void;
-}) {
-  useLocale();
-  return (
-    <DataTable
-      items={tokens}
-      rowKey={(token) => token.id}
-      columns={[
-        { key: 'name', label: text.name, render: (token) => token.name },
-        {
-          key: 'project',
-          label: text.accountTokenProject,
-          render: (token) =>
-            token.projectId
-              ? (projectNames.get(token.projectId) ?? token.projectId)
-              : text.accountTokenAllProjects,
-        },
-        {
-          key: 'scopes',
-          label: text.scopes,
-          className: 'mono',
-          render: (token) => formatList(token.scopes),
-        },
-        {
-          key: 'expires',
-          label: text.expiry,
-          render: (token) => (token.expiresAt ? formatDate(token.expiresAt) : text.noExpiry),
-        },
-        { key: 'lastUsed', label: text.lastUsed, render: (token) => formatDate(token.lastUsedAt) },
-        {
-          key: 'revoke',
-          label: text.revoke,
-          render: (token) => (
-            <button className="button small danger" onClick={() => onRevoke(token)}>
-              {text.revoke}
-            </button>
-          ),
-        },
-      ]}
-    />
-  );
-}
-
 /**
  * 全体設定 → アカウント（/settings/account）。ログインしている本人のプロフィール、SSOのgroup、
  * パスワード、API token。
@@ -154,9 +104,12 @@ export function AccountPage() {
                   {text.newToken}
                 </button>
               </div>
+              <p className="muted">
+                {joinSentences([text.personalTokensScope, text.accountAllProjectTokensApiOnly])}
+              </p>
               <Resource query={tokens}>
                 {(items) => (
-                  <AccountTokens
+                  <PersonalTokensTable
                     tokens={items}
                     projectNames={projectNames}
                     onRevoke={setRevokingToken}

@@ -1,3 +1,4 @@
+import { isNotFoundError, isUnauthorizedError } from '@mado/design-system/http';
 import { useQuery as useDesignSystemQuery } from '@mado/design-system/react';
 import { formatErrorMessage } from '../lib/errorMessage';
 import { useLocale } from '../i18n/useLocale';
@@ -7,7 +8,19 @@ export interface QueryState<T> {
   loading: boolean;
   /** 最後の読み込みの失敗を今の表示言語の文にしたもの。失敗していなければnull。 */
   error: string | null;
+  /**
+   * 読み直しても直らない失敗の種類。セッション切れ（401）はログインし直す、対象が無い（404）は一覧へ戻る、
+   * と次の操作が違うので分ける。ほかの失敗と、失敗していないときは付かない。
+   */
+  errorKind?: QueryErrorKind;
   reload: () => void;
+}
+export type QueryErrorKind = 'unauthorized' | 'notFound';
+
+function queryErrorKind(failure: unknown): QueryErrorKind | undefined {
+  if (isUnauthorizedError(failure)) return 'unauthorized';
+  if (isNotFoundError(failure)) return 'notFound';
+  return undefined;
 }
 // 動いているRunとJobの画面を最新に保ちつつ、動きの無いレジストリの画面にはポーリングさせない。
 export const EXECUTION_POLL_MS = 5000;
@@ -27,5 +40,10 @@ export function useQuery<T>({
 }): QueryState<T> {
   useLocale();
   const query = useDesignSystemQuery({ key, load, pollMs });
-  return { ...query, error: query.error === null ? null : formatErrorMessage(query.error) };
+  if (query.error === null) return { ...query, error: null };
+  return {
+    ...query,
+    error: formatErrorMessage(query.error),
+    errorKind: queryErrorKind(query.error),
+  };
 }

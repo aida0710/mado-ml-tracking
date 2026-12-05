@@ -7,6 +7,7 @@ import {
   formatComparisonValue,
   isComparableRunCount,
   parseComparedRunIds,
+  sectionComparisonRows,
 } from './comparisonRows';
 
 function run(id: string, overrides: Partial<Run> = {}): Run {
@@ -112,13 +113,95 @@ describe('比較表の行', () => {
   });
 });
 
+describe('推論の出力を評価データセットにした比較', () => {
+  const inferenceRunIds = ['873a0928-6e2d-4288-9ee6-d8fcecc1e58e', 'a422fc09-73e1-4849-954a-18d7cf4fa1c0'];
+  const outputs: RunComparison = {
+    ...comparison,
+    runs: [
+      run('a', { modelVersionId: 'mv1', inputDatasetVersionIds: ['out1'] }),
+      run('b', { modelVersionId: 'mv1', inputDatasetVersionIds: ['out2'] }),
+    ],
+    datasetVersions: inferenceRunIds.map((runId, index) => ({
+      id: `out${index + 1}`,
+      datasetId: 'outputs',
+      namespace: 'voice',
+      name: '推論出力の音声',
+      version: `run-${runId}`,
+      digest: 'x',
+    })),
+    rows: [],
+  };
+
+  it('run-<Run id>のバージョンは、それを作ったRunの名前で呼ぶ', () => {
+    const runNames = new Map([
+      [inferenceRunIds[0]!, '登録時に推論: 1'],
+      [inferenceRunIds[1]!, '登録時に推論: 2'],
+    ]);
+    const [, datasetRow] = buildComparisonTableRows(outputs, runNames);
+    expect(datasetRow!.values).toEqual(['voice/推論出力の音声@Run「登録時に推論: 1」', 'voice/推論出力の音声@Run「登録時に推論: 2」']);
+  });
+
+  it('Runの名前が同じでも、別のバージョンなら差のある行として残す', () => {
+    const sameName = new Map(inferenceRunIds.map((runId) => [runId, '登録時に推論']));
+    const [, datasetRow] = buildComparisonTableRows(outputs, sameName);
+    expect(datasetRow!.values[0]).toBe(datasetRow!.values[1]);
+    expect(datasetRow!.differs).toBe(true);
+  });
+});
+
+describe('システムメトリクスと内部のタグのまとまり', () => {
+  const withMachineRows: RunComparison = {
+    ...comparison,
+    baselineRunId: null,
+    rows: [
+      { namespace: 'params', key: 'lr', values: [0.1, 0.2] },
+      { namespace: 'metrics', key: 'system.cpu.percent', values: [10, 20] },
+      { namespace: 'metrics', key: 'val_loss', values: [0.3, 0.2] },
+      { namespace: 'metrics', key: 'wer', values: [0.15, 0.2] },
+      { namespace: 'tags', key: 'mmt.sweepId', values: ['s', 's'] },
+      { namespace: 'tags', key: 'team', values: ['asr', null] },
+    ],
+  };
+
+  it('system.*のメトリクスは学習のメトリクスの後ろ、mmt.のタグはタグの後ろにまとまる', () => {
+    const rows = buildComparisonTableRows(withMachineRows);
+    expect(rows.map((row) => [row.id, row.group])).toEqual([
+      ['modelVersion', 'modelVersion'],
+      ['datasetVersions', 'datasetVersions'],
+      ['params.lr', 'params'],
+      ['metrics.val_loss', 'metrics'],
+      ['metrics.wer', 'metrics'],
+      ['metrics.system.cpu.percent', 'systemMetrics'],
+      ['tags.team', 'tags'],
+      ['tags.mmt.sweepId', 'internalTags'],
+    ]);
+  });
+
+  it('畳むまとまりはそれぞれ1つの区切りになり、間の行は開いた区切りになる', () => {
+    const sections = sectionComparisonRows(buildComparisonTableRows(withMachineRows));
+    expect(sections.map((section) => [section.collapsibleGroup, section.rows.length])).toEqual([
+      [null, 5],
+      ['systemMetrics', 1],
+      [null, 1],
+      ['internalTags', 1],
+    ]);
+  });
+
+  it('システムメトリクスのバイト数は2進の単位で書く', () => {
+    expect(formatComparisonValue({ group: 'systemMetrics', key: 'system.disk.used_bytes' }, 13_600_000_000)).toBe(
+      formatComparisonValue({ group: 'metrics', key: 'system.disk.used_bytes' }, 13_600_000_000),
+    );
+    expect(formatComparisonValue({ group: 'systemMetrics', key: 'system.disk.used_bytes' }, 13_600_000_000)).toMatch(/GiB/);
+  });
+});
+
 describe('比較表のセルの表記', () => {
   it('metricの数値は差の列と同じ6桁に丸め、paramとtagは記録どおりに出す', () => {
-    expect(formatComparisonValue('metrics', 0.9209516501760575)).toBe('0.920952');
-    expect(formatComparisonValue('metrics', 24503275520)).toBe('24,503,300,000');
-    expect(formatComparisonValue('params', 0.9209516501760575)).toBe('0.9209516501760575');
-    expect(formatComparisonValue('metrics', null)).toBe('—');
-    expect(formatComparisonValue('metrics', 'NaN')).toBe('NaN');
+    expect(formatComparisonValue({ group: 'metrics', key: 'val_loss' }, 0.9209516501760575)).toBe('0.920952');
+    expect(formatComparisonValue({ group: 'metrics', key: 'tokens' }, 24503275520)).toBe('24,503,300,000');
+    expect(formatComparisonValue({ group: 'params', key: 'lr' }, 0.9209516501760575)).toBe('0.9209516501760575');
+    expect(formatComparisonValue({ group: 'metrics', key: 'val_loss' }, null)).toBe('—');
+    expect(formatComparisonValue({ group: 'metrics', key: 'val_loss' }, 'NaN')).toBe('NaN');
   });
 });
 

@@ -176,6 +176,7 @@ export function PromotionEvaluationTable({
           key: 'createdAt',
           priority: 'primary',
           header: text.promotionEvaluatedAt,
+          className: 'nowrap',
           render: (evaluation) => formatDate(evaluation.createdAt),
         },
         {
@@ -212,6 +213,7 @@ export function PromotionEvaluationTable({
           key: 'runs',
           priority: 'secondary',
           header: text.promotionEvaluationRuns,
+          className: 'promotion-evaluation-runs',
           render: (evaluation) => (
             <>
               <RunLink

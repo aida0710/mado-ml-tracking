@@ -17,9 +17,10 @@ import type { FieldSuggestions, FormField, FormValues } from '../../types/form';
 import { ResponsiveTable } from '../ResponsiveTable';
 import { ErrorNotice, Resource } from '../Feedback';
 import { FormDialog } from '../FormDialog';
+import { NotificationChannelStateBadge } from './NotificationStateBadge';
 import { useLocale } from '../../i18n/useLocale';
 import { text, textTemplates } from '../../i18n/catalog';
-import { notificationChannelKindLabels } from '../../i18n/notifications';
+import { notificationChannelKindLabels, notificationsTextTemplates } from '../../i18n/notifications';
 import { formatList, joinSentences } from '../../i18n/textJoining';
 
 /**
@@ -126,7 +127,7 @@ export function NotificationChannelSection({
                 key: 'enabled',
                 priority: 'primary',
                 header: text.status,
-                render: (channel) => (channel.enabled ? text.enabled : text.disabled),
+                render: (channel) => <NotificationChannelStateBadge channel={channel} />,
               },
               ...(canEditChannels
                 ? [
@@ -136,12 +137,17 @@ export function NotificationChannelSection({
                       header: text.actions,
                       render: (channel: NotificationChannel) => (
                         <div className="access-actions">
-                          <button className="button small" onClick={() => setEditing(channel)}>
+                          <button
+                            className="button small"
+                            aria-label={notificationsTextTemplates.editNotificationChannelFor(channel.name)}
+                            onClick={() => setEditing(channel)}
+                          >
                             {text.edit}
                           </button>
                           <button
                             className="button small"
                             disabled={test.pending}
+                            aria-label={notificationsTextTemplates.testNotificationChannelFor(channel.name)}
                             onClick={() => runTest(channel)}
                           >
                             {text.notificationTest}
@@ -158,6 +164,7 @@ export function NotificationChannelSection({
       {editing && (
         <FormDialog
           title={editing === 'new' ? text.newNotificationChannel : text.editNotificationChannel}
+          submitLabel={editing === 'new' ? text.add : text.save}
           fields={channelFields({
             channel: editing === 'new' ? undefined : editing,
             environmentNames: environmentNames.value,

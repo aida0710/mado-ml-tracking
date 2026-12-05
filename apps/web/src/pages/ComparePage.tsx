@@ -1,39 +1,21 @@
-import { useMemo, useState } from 'react';
-import { Link, useSearchParams } from 'react-router-dom';
-import { Download } from 'lucide-react';
-import {
-  RUN_COMPARISON_MAX_RUNS,
-  RUN_COMPARISON_MIN_RUNS,
-  type Run,
-  type RunComparison,
-} from '@mmt/contracts';
+import { useState } from 'react';
+import { useSearchParams } from 'react-router-dom';
+import { Download, Plus } from 'lucide-react';
+import { RUN_COMPARISON_MAX_RUNS, RUN_COMPARISON_MIN_RUNS } from '@mmt/contracts';
 import { useProject } from '../hooks/useProject';
 import { useRunComparison } from '../hooks/useRunComparison';
 import { trackingApi } from '../api/tracking';
-import { Empty, Loading, Resource } from '../components/Feedback';
+import { Empty, Resource } from '../components/Feedback';
 import { PageHeader } from '../components/PageHeader';
 import { ProjectBreadcrumb } from '../components/ProjectBreadcrumb';
-import { ChartPanelGrid } from '../components/charts/ChartPanelGrid';
 import { MediaCompare } from '../components/media/MediaCompare';
 import { RunAnalysisPanel } from '../components/analysis/RunAnalysisPanel';
-import { useChartDistributionOptions } from '../hooks/useChartDistributionOptions';
-import { useChartPanelLayout } from '../hooks/useChartPanelLayout';
-import { createDefaultLayout } from '../lib/chartPanelLayout';
-import { getRunChartKeys } from '../lib/runChartKeys';
 import { ArtifactCompare } from '../components/ArtifactCompare';
+import { AddComparisonRunsDialog } from '../components/comparison/AddComparisonRunsDialog';
+import { ComparisonDetails } from '../components/comparison/ComparisonDetails';
 import { Tabs } from '../components/Tabs';
-import { RunStatusBadge } from '../components/runs/RunStatusBadge';
-import { formatValue } from '../lib/format';
-import { formatDelta, formatRelativeDelta } from '../lib/evaluationComparisonDisplay';
-import {
-  buildComparisonTableRows,
-  chooseBaselineRunId,
-  filterComparisonRows,
-  formatComparisonValue,
-  isComparableRunCount,
-  parseComparedRunIds,
-  type ComparisonTableRow,
-} from '../lib/comparisonRows';
+import { chooseBaselineRunId, isComparableRunCount, parseComparedRunIds } from '../lib/comparisonRows';
+import { remainingComparisonSlots, withComparedRuns, withoutComparedRun } from '../lib/comparisonRunSelection';
 import { useLocale } from '../i18n/useLocale';
 import { text, textTemplates } from '../i18n/catalog';
 
@@ -50,19 +32,12 @@ const compareTabLabels: Record<CompareTab, string> = {
   get analysis() { return text.analysisTab; },
 };
 
-const rowGroupLabels: Record<ComparisonTableRow['group'], string> = {
-  get modelVersion() { return text.comparisonModelVersion; },
-  get datasetVersions() { return text.comparisonDatasetVersions; },
-  get params() { return text.parameters; },
-  get metrics() { return text.metrics; },
-  get tags() { return text.tags; },
-};
-
 export function ComparePage() {
   useLocale();
   const { project } = useProject();
   const [params, setParams] = useSearchParams();
   const [onlyDifferences, setOnlyDifferences] = useState(false);
+  const [isAddingRuns, setAddingRuns] = useState(false);
   const tab = compareTabs.find((key) => key === params.get(TAB_PARAM)) ?? 'details';
   const runIds = parseComparedRunIds(params.get(RUNS_PARAM));
   const baselineRunId = chooseBaselineRunId(runIds, params.get(BASELINE_PARAM));
@@ -71,6 +46,9 @@ export function ComparePage() {
     runIds,
     baselineRunId,
   });
+  const experimentIds = [...new Set(comparison.value?.runs.map((run) => run.experimentId) ?? [])];
+  const canAddRuns = remainingComparisonSlots(runIds.length) > 0;
+
   function updateParam(name: string, value: string | null) {
     setParams(
       (previous) => {
@@ -82,25 +60,47 @@ export function ComparePage() {
       { replace: true },
     );
   }
+  // 比べるRunの組を変えるのは別の比較を開くことなので、履歴に残して［戻る］で元の組に戻れるようにする。
+  function changeComparedRuns(nextRunIds: string[]) {
+    setParams((previous) => {
+      const next = new URLSearchParams(previous);
+      next.set(RUNS_PARAM, nextRunIds.join(','));
+      if (!chooseBaselineRunId(nextRunIds, previous.get(BASELINE_PARAM))) next.delete(BASELINE_PARAM);
+      return next;
+    });
+  }
+
   return (
     <section className="page">
       <PageHeader
         title={text.compare}
         eyebrow={<ProjectBreadcrumb parents={[{ to: `/projects/${project.id}/experiments`, label: text.experiments }]} />}
         actions={
-          isComparableRunCount(runIds.length) && (
-            <a
+          <>
+            <button
+              type="button"
               className="button"
-              href={trackingApi.runComparisonCsvUrl(project.id, {
-                runIds,
-                baselineRunId,
-              })}
-              download
+              disabled={!canAddRuns}
+              title={canAddRuns ? undefined : textTemplates.comparisonRunLimit(0, RUN_COMPARISON_MAX_RUNS)}
+              onClick={() => setAddingRuns(true)}
             >
-              <Download size={15} />
-              {text.comparisonDownloadCsv}
-            </a>
-          )
+              <Plus size={15} aria-hidden />
+              {text.comparisonAddRuns}
+            </button>
+            {isComparableRunCount(runIds.length) && (
+              <a
+                className="button"
+                href={trackingApi.runComparisonCsvUrl(project.id, {
+                  runIds,
+                  baselineRunId,
+                })}
+                download
+              >
+                <Download size={15} aria-hidden />
+                {text.comparisonDownloadCsv}
+              </a>
+            )}
+          </>
         }
       />
       <Tabs
@@ -133,158 +133,25 @@ export function ComparePage() {
                   onlyDifferences={onlyDifferences}
                   onOnlyDifferencesChange={setOnlyDifferences}
                   onBaselineChange={(runId) => updateParam(BASELINE_PARAM, runId)}
+                  onRemoveRun={(runId) => changeComparedRuns(withoutComparedRun(runIds, runId))}
                 />
               )
             }
           </Resource>
         )}
       </div>
+      {isAddingRuns && (
+        <AddComparisonRunsDialog
+          projectId={project.id}
+          comparedRunIds={runIds}
+          experimentIds={experimentIds}
+          onClose={() => setAddingRuns(false)}
+          onAdd={(addedRunIds) => {
+            setAddingRuns(false);
+            changeComparedRuns(withComparedRuns(runIds, addedRunIds));
+          }}
+        />
+      )}
     </section>
-  );
-}
-
-function ComparisonDetails({
-  projectId,
-  comparison,
-  onlyDifferences,
-  onOnlyDifferencesChange,
-  onBaselineChange,
-}: {
-  projectId: string;
-  comparison: RunComparison;
-  onlyDifferences: boolean;
-  onOnlyDifferencesChange: (onlyDifferences: boolean) => void;
-  onBaselineChange: (runId: string | null) => void;
-}) {
-  useLocale();
-  const { runs, baselineRunId } = comparison;
-  const rows = filterComparisonRows(buildComparisonTableRows(comparison), onlyDifferences);
-  return (
-    <>
-      <ComparisonCharts projectId={projectId} runs={runs} />
-      <div className="toolbar">
-        <label className="toolbar-item">
-          <span>{text.comparisonBaselineRun}</span>
-          <select
-            aria-label={text.comparisonBaselineRun}
-            value={baselineRunId ?? ''}
-            onChange={(event) => onBaselineChange(event.target.value || null)}
-          >
-            <option value="">{text.comparisonNoBaseline}</option>
-            {runs.map((run) => (
-              <option key={run.id} value={run.id}>
-                {run.name}
-              </option>
-            ))}
-          </select>
-        </label>
-        <label className="toolbar-item">
-          <input
-            type="checkbox"
-            checked={onlyDifferences}
-            onChange={(event) => onOnlyDifferencesChange(event.target.checked)}
-          />
-          <span>{text.comparisonOnlyDifferences}</span>
-        </label>
-      </div>
-      <div className="table-scroll">
-        <table className="comparison-table">
-          <thead>
-            <tr>
-              <th>{text.details}</th>
-              {runs.map((run) => (
-                <th key={run.id}>
-                  <Link to={`/projects/${projectId}/runs/${run.id}`}>{run.name}</Link>
-                  {run.id === baselineRunId && <small>{text.comparisonBaselineMarker}</small>}
-                </th>
-              ))}
-            </tr>
-          </thead>
-          <tbody>
-            <StatusRow runs={runs} />
-            {rows.map((row) => (
-              <tr key={row.id}>
-                <th>
-                  <small>{rowGroupLabels[row.group]}</small>
-                  {row.key}
-                </th>
-                {row.values.map((value, index) => (
-                  <td key={runs[index]!.id} className="mono" title={formatValue(value)}>
-                    {formatComparisonValue(row.group, value)}
-                    {row.deltas && runs[index]!.id !== baselineRunId && (
-                      <small>
-                        {formatDelta(row.deltas[index]!.delta)} (
-                        {formatRelativeDelta(row.deltas[index]!.relativeDelta)})
-                      </small>
-                    )}
-                  </td>
-                ))}
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
-      {onlyDifferences && !rows.length && <Empty>{text.comparisonNoDifferences}</Empty>}
-    </>
-  );
-}
-
-function StatusRow({ runs }: { runs: Run[] }) {
-  useLocale();
-  return (
-    <tr>
-      <th>{text.status}</th>
-      {runs.map((run) => (
-        <td key={run.id}>
-          <RunStatusBadge run={run} />
-        </td>
-      ))}
-    </tr>
-  );
-}
-
-/**
- * 比べるすべてのRunをパネルごとに重ねて描く。パネルごとにRunをグループにできる。分布はRunごとの
- * 棒を並べ、分布のkeyが届くまでは既定の配置を作らない。
- */
-function ComparisonCharts({ projectId, runs }: { projectId: string; runs: Run[] }) {
-  useLocale();
-  const keys = useMemo(() => getRunChartKeys(runs), [runs]);
-  const selection = useMemo(() => ({ runIds: runs.map((run) => run.id) }), [runs]);
-  const live = runs.some((run) => run.status === 'running');
-  const { distributions, distributionKeys, isLoading } = useChartDistributionOptions({
-    projectId,
-    selection,
-    defaultCombine: 'none',
-    live,
-  });
-  const defaultLayout = useMemo(
-    () =>
-      createDefaultLayout({
-        metricKeys: keys.metricKeys,
-        distributionKeys,
-        createId: (index) => `default-${index}`,
-      }),
-    [keys.metricKeys, distributionKeys],
-  );
-  const { layout, isCustomized, updateLayout, resetLayout } = useChartPanelLayout(
-    projectId,
-    'compare',
-    defaultLayout,
-  );
-  if (isLoading && !isCustomized) return <Loading />;
-  return (
-    <ChartPanelGrid
-      projectId={projectId}
-      layout={layout}
-      source={selection}
-      runLabels={Object.fromEntries(runs.map((run) => [run.id, run.name]))}
-      live={live}
-      metricKeys={keys.metricKeys}
-      distributions={distributions}
-      grouping={keys}
-      onLayoutChange={updateLayout}
-      {...(isCustomized ? { onResetLayout: resetLayout } : {})}
-    />
   );
 }

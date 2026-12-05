@@ -75,9 +75,11 @@ export function LaunchForm({
   onSaved: (job: Job) => void;
 }) {
   useLocale();
+  const options = buildCatalogOptions(catalog);
   const form = useLaunchForm({
     existingRun,
     continuation,
+    options,
     candidates: {
       codeVersions: catalog.codeVersions,
       modelVersions: catalog.modelVersions,
@@ -92,7 +94,6 @@ export function LaunchForm({
     },
   });
   const { values, choices, step } = form;
-  const options = buildCatalogOptions(catalog);
   const coverageOf = (target: ComputeTargetDetails) =>
     workers && jobWorkerCoverage(target, workers);
   const targetCoverage = choices.target && coverageOf(choices.target);

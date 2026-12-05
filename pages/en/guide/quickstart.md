@@ -28,7 +28,7 @@ The Project is ready when its **Experiments** page opens. The creator becomes an
 
 ## 2. Create an experiment
 
-In a Project without experiments, the **Experiments** page shows **Create first experiment** at the top right. Press it, enter `whisper-small-finetune` as the name, and press **Save**. Later experiments are created with **Create experiment** (the + button) at the right end of the **Experiments** heading of the experiment list on the left.
+In a Project without experiments, the **Experiments** page shows **Create first experiment** at the top right. Press it, enter `whisper-small-finetune` as the name, and press **Create**. Later experiments are created with **Create experiment** (the + button) at the right end of the **Experiments** heading of the experiment list on the left.
 
 The new experiment is selected, and its **Experiment ID** appears below the name with **Copy**. For an experiment without Runs, the **Connect from SDK** guide is already open: it lists the environment variables and code examples with the IDs of this Project and experiment, each with **Copy**. After closing it, **Record with SDK** beside the heading opens it again.
 
@@ -38,12 +38,12 @@ The new experiment is selected, and its **Experiment ID** appears below the name
 
 The SDKs record with an API token instead of your sign-in password.
 
-1. In **Connect from SDK**, opened with **Record with SDK** on the experiment page or in **Project settings**, press **Issue API token for this project**.
+1. In **Connect from SDK**, opened with **Record with SDK** on the experiment page, press **Issue API token for this project**.
 2. Enter a name that tells its purpose, such as `laptop-sdk`.
 3. The purpose **Record from SDK** is chosen, and the scopes `read`, `runs:write`, `registry:write`, and `artifacts:write` are checked. Keep them.
-4. Choose the expiry and press **Save**.
+4. Choose the expiry and press **Issue**.
 
-**Issue API token** under **My API tokens** in the **Project settings**, or on **Account**, opens the same dialog, also starting from the recording purpose.
+**Issue API token for this project** under **My API tokens** in the **Project settings**, or **Issue API token** on **Account**, opens the same dialog, also starting from the recording purpose.
 
 ![The API token dialog with name, purpose, scopes, and expiry](/images/en/guide-token-dialog.png)
 
@@ -127,7 +127,7 @@ Select the experiment in **Experiments** to list the recorded Runs with the late
 
 ![The whisper-small-finetune list with two Runs](/images/en/guide-quickstart-runs.png)
 
-Press **Show charts** to chart the metrics of the listed Runs. The `train.loss` of the two Runs is overlaid, and the parallel coordinates below the charts show how params relate to results. A value logged once (such as a final evaluation) shows as a dot instead of a line.
+Press **Show charts** to chart the metrics of the listed Runs. The `train.loss` of the two Runs is overlaid. Press **Show all charts** to expand the chart area; the parallel coordinates below the charts show how params relate to results. A value logged once (such as a final evaluation) shows as a horizontal bar per Run instead of a line.
 
 ![The train.loss of two Runs overlaid, and parallel coordinates](/images/en/guide-quickstart-chart.png)
 

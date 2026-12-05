@@ -4,6 +4,7 @@ import { useProject } from '../hooks/useProject';
 import { QueryDialog } from '../components/QueryDialog';
 import { FormDialog } from '../components/FormDialog';
 import { buildCatalogOptions, withEmptyOption } from '../lib/catalogOptions';
+import { withSelectPrompt } from '../lib/requiredSelect';
 import {
   getFieldValue,
   parseJsonObject,
@@ -47,7 +48,7 @@ export function RunDialog({
                 type: 'select',
                 required: true,
                 defaultValue: experimentId ?? '',
-                options: withEmptyOption(options.experiments),
+                options: withSelectPrompt(options.experiments),
               },
               {
                 name: 'kind',
@@ -73,7 +74,7 @@ export function RunDialog({
               {
                 name: 'inputDatasetVersionIds',
                 label: text.inputDatasets,
-                type: 'multiselect',
+                type: 'checkboxes',
                 options: options.datasets,
               },
               {

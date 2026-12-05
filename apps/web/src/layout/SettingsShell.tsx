@@ -1,5 +1,5 @@
 import type { CSSProperties } from 'react';
-import { Outlet } from 'react-router-dom';
+import { PageOutlet } from './PageOutlet';
 import { useNavigation } from '../hooks/useNavigation';
 import { NavigationSidebar } from './NavigationSidebar';
 import { TopBar } from './TopBar';
@@ -25,7 +25,7 @@ export function SettingsShell() {
         <main id="content" className="page app-content">
           <SettingsReturnLink />
           <AdminOnlyRedirectNotice />
-          <Outlet />
+          <PageOutlet />
         </main>
       </div>
     </div>

@@ -45,10 +45,10 @@ Issuing and revoking API tokens, Service Accounts, the global audit log and user
 
 ## Errors
 
-Errors have this shape. `error` is a human-readable English message; `code` is for programs. Use `code` in your checks. Values that appear in the message (the missing scope, a parameter name, a limit, and so on) are also set as fields next to `error` and `code`. The screens build their Japanese text from `code` and those fields.
+Errors have this shape. `error` is a human-readable English message; `code` is for programs. Use `code` in your checks. Values that appear in the message (the missing scope, a parameter name, a limit, and so on) are also set as fields next to `error` and `code`. The screens show the `error` message as it is.
 
 ```json
-{"error": "the API token lacks the scope runs:write required for this operation; issue a new token with the purpose \"Record from SDK\" (scopes: read, runs:write, registry:write, artifacts:write) from Issue API token in Project settings", "code": "scope_required", "scope": "runs:write", "purpose": "recording"}
+{"error": "the API token lacks the scope runs:write required for this operation; issue a new token with the purpose \"Record from SDK\" (scopes: read, runs:write, registry:write, artifacts:write) from \"Issue API token for this project\" under \"My API tokens\" in Project settings", "code": "scope_required", "scope": "runs:write", "purpose": "recording"}
 ```
 
 | Status | Common `code` | Meaning |

@@ -9,6 +9,13 @@ export const runsText = {
   charts: 'Charts',
   showCharts: 'Show charts',
   hideCharts: 'Hide charts',
+  chartAreaExpand: 'Show all charts',
+  chartAreaCollapse: 'Shrink the chart area',
+  jumpToRunList: 'Jump to Runs',
+  runList: 'Run list',
+  runFilters: 'Filter Runs',
+  runListChoices: 'Status, run kind, and sort',
+  exportRunsCsvShort: 'Export CSV',
   addChart: 'Add chart',
   resetChartLayout: 'Reset to default layout',
   noChartPanels: 'No charts. Create one with “Add chart”.',
@@ -41,6 +48,9 @@ export const runsText = {
   chartGroupingAppliesToAll: "All charts show each group's average and range.",
   systemMetricsEmpty:
     'No system metrics yet. Record CPU, GPU, and memory usage with start_run(..., system_metrics=True) in the SDK.',
+  latestMetrics: 'Latest values',
+  latestMetricKey: 'Metric',
+  latestMetricValue: 'Value',
   resumeTimeline: 'Execution segments',
   resumeSegmentRunning: 'Running',
   resumeSegmentStart: 'Start',
@@ -58,12 +68,15 @@ export const runsText = {
     'No experiments yet. An experiment groups runs with the same purpose (e.g. whisper-small-finetune). Create one with “Create first experiment”, or pass a name to experiment_name in the SDK; the experiment is created when recording starts.',
   experimentsNoneForViewer: 'No experiments yet.',
   experimentSidebarEmpty: 'No experiments yet. Create one with the + button at the top right.',
+  experimentListCollapse: 'Collapse the experiment list',
+  experimentListExpand: 'Expand the experiment list',
   experimentSidebarNoMatch: 'No matching experiments.',
   newFirstExperiment: 'Create first experiment',
   experimentNameHint: 'Use a name that groups runs with the same purpose (e.g. whisper-small-finetune).',
   experimentNameTaken: 'An experiment with this name already exists.',
   openExistingExperiment: 'Open that experiment',
   runIdLabel: 'Run ID',
+  runValuesNotRecorded: 'Nothing recorded.',
   manualRunNotice:
     "Runs created here start as “Queued” and do not progress on their own. If you select a code version, you can run it after creation with “Launch job” on the run's details. To record metrics from training code, use the “Record with SDK” example instead of this form (the run is created when recording starts).",
 } as const;
@@ -92,6 +105,7 @@ export const systemMetricUnitLabels = {
 // 値を埋め込む文言。catalogのtextTemplatesにまとめる。
 export const runsTextTemplates = {
   runExecutionMode: (mode: string) => `Execution mode: ${mode}`,
+  runHeaderItem: (label: string, value: string) => `${label}: ${value}`,
   filterUnexpectedAt: (position: number) =>
     `Check character ${position} in the search expression. Join comparisons of metrics, params, or tags with AND and quote strings (e.g. metrics.loss < 0.1 AND params.lr = '0.01').`,
   // 項目に合わない比較。その項目が持つ値の種類と、直した比較を示す。
@@ -116,10 +130,13 @@ export const runsTextTemplates = {
   metricAscending: (name: string) => `${name} (ascending)`,
   metricDescending: (name: string) => `${name} (descending)`,
   pageNumber: (page: number) => `Page ${page}`,
+  changedRunListChoices: (count: number) => ` (${count} specified)`,
   chartMetricKeysSelected: (count: number, limit: number) => `${count} / ${limit} selected`,
   chartTopRuns: (count: number) => `Top ${count} search results`,
   chartSelectedRuns: (count: number) => `${count} selected`,
   systemMetricPanelTitle: (category: string, unit: string, gpuIndex: number | null) =>
     gpuIndex === null ? `${category} (${unit})` : `${category} ${gpuIndex} (${unit})`,
+  latestMetricCount: (count: number) => `Latest values (${count})`,
+  latestSystemMetricCount: (count: number) => `Latest system metric values (${count})`,
   resumeSegmentLabel: (index: number) => (index === 0 ? 'First execution' : `Resume ${index}`),
 };

@@ -35,7 +35,9 @@
   padding: 8px 10px;
   box-sizing: border-box;
 }
+/* ［配置］のメニューの位置の基準。 */
 .chart-panel-header {
+  position: relative;
   display: flex;
   align-items: center;
   gap: 8px;
@@ -43,20 +45,23 @@
 }
 .chart-panel-header h3 {
   flex: 1;
+  min-width: 0;
   margin: 0;
   font-size: var(--font-size-base);
   font-weight: 600;
+  /* 先頭が同じ長いメトリクス名（evaluation.duration_…）を見分けられるよう、1行で切らずに区切り
+     （BreakableKey）で2行まで折り返す。全文はtitleに置く。 */
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
   overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  overflow-wrap: anywhere;
 }
 .chart-panel-actions {
   display: flex;
   align-items: center;
   gap: 2px;
-}
-.chart-panel-placement {
-  position: relative;
 }
 .chart-panel-placement > summary {
   list-style: none;
@@ -77,7 +82,10 @@
   border: 1px solid var(--border);
   border-radius: var(--radius-sm);
   box-shadow: var(--shadow-drag);
+  /* 見出しの右端にそろえ、見出しより広くしない（入りきらないボタンは折り返す）。ボタンの右端から内容の
+     幅で左へ開くと、左の列のパネルや英語の長い名前では、パネルの左へはみ出して図の領域の端で切れる。 */
   width: max-content;
+  max-width: 100%;
 }
 .chart-move-buttons,
 .chart-size-buttons {
@@ -92,6 +100,14 @@
 .chart-panel > .notice,
 .chart-panel > .state-message {
   flex: 1;
+}
+/* 図の高さ（ChartPanel.tsxのPANEL_CHROME_PX）は凡例と図の下の注記の行を見込んでいる。凡例（線が1本の
+   図）や注記（除いた値もズームも無い図）を出さない図では、その分だけ図を高くしてパネルの下を空けない。 */
+.chart-panel > .metrics-chart {
+  flex: 1 1 auto;
+}
+.chart-panel > .metrics-chart > :is(.metrics-chart-canvas, .metric-value-bars) {
+  flex: 1 0 auto;
 }
 
 /* 編集のダイアログ */
@@ -135,8 +151,18 @@
 }
 
 /* Runの一覧。図の横に分析を置く。分析の列は空なら閉じる。 */
-.run-chart-toggle {
-  margin-bottom: 8px;
+/* 図を開いてもRunの表が最初の画面に残るよう、図の領域は図の帯と1段のパネル（高さ2行で300px）と
+   次の段の見出しまでにし、中でスクロールする。［すべての図を表示］で高さの上限を外す。 */
+.run-list-visuals.limited {
+  /* 読み上げ用の要約（.sr-only）などの絶対位置の要素も、ページでなくこの領域を基準にして中に収める。
+     基準が無いと、スクロールで隠れた位置のままページの高さを伸ばす。 */
+  position: relative;
+  max-height: 420px;
+  overflow-y: auto;
+}
+.run-list-visuals-toggle {
+  display: flex;
+  margin: 8px auto 16px;
 }
 .run-list-visuals {
   display: flex;
@@ -180,6 +206,11 @@
 
 /* 狭い画面では1行に1パネル。保存した配置は広い画面のために残しておく。 */
 @media (width < 900px) {
+  /* 操作のボタンはデザインシステムが--tap-targetの大きさにする。中の印も、押せる場所と分かる大きさにする。 */
+  .chart-panel-actions svg {
+    width: 18px;
+    height: 18px;
+  }
   .chart-panel-grid {
     grid-template-columns: minmax(0, 1fr);
     grid-auto-rows: auto;

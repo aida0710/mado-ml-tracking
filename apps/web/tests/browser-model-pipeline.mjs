@@ -257,7 +257,7 @@ const versionPage = page.locator('.model-version-page');
 const automation = () => page.getByRole('region', { name: '自動実行' });
 // 処理が進行中の間、画面は5秒ごとにポーリングする。
 const POLL_TIMEOUT_MS = 20000;
-// グラフの選択と移動は読み取りだけ。ドメインの操作はグラフの外に置く。
+// グラフの選択と移動、表の行の開閉は読み取りだけ。ドメインの操作はグラフと行の開閉の外に置く。
 const VIEW_ONLY_BUTTONS = ['再読み込み'];
 
 try {
@@ -310,7 +310,9 @@ try {
   await versionPage.getByRole('heading', { name: `${model.name} / ${version.version}` }).waitFor();
   await results.getByText('自動評価（評価rule）').waitFor();
   const labels = await versionPage.getByRole('button').evaluateAll((elements) =>
-    elements.filter((element) => !element.closest('.lineage-graph'))
+    elements.filter(
+      (element) => !element.closest('.lineage-graph') && !element.closest('.responsive-table-toggle'),
+    )
       .map((element) => element.getAttribute('aria-label') ?? element.textContent),
   );
   assert.deepEqual(labels, VIEW_ONLY_BUTTONS, `unexpected buttons: ${labels.join(', ')}`);

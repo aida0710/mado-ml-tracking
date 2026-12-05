@@ -150,13 +150,18 @@ try {
   const workerless = page.locator('section.worker-missing');
   await workerless.getByText(`${gpuHost.name}: 待機中 1件`, { exact: true }).waitFor();
   await screenshot(page, '02-jobs-workerless-notice');
-  await page.getByRole('button', { name: job.id.slice(0, 8), exact: true }).click();
+  await page
+    .getByRole('row')
+    .filter({ hasText: job.id.slice(0, 8) })
+    .getByRole('button', { name: 'long-log', exact: true })
+    .click();
   const heading = page.getByRole('heading', { name: 'long-log', exact: true, level: 2 });
   await heading.waitFor();
+  // 詳細は一覧に代わって出て、見出しがフォーカスを受け取る。
   await page.waitForFunction(() => {
     const element = document.getElementById('job-detail-heading');
     const box = element?.getBoundingClientRect();
-    return Boolean(box && box.top >= 0 && box.top < innerHeight / 2 && document.activeElement === element);
+    return Boolean(box && box.top >= 0 && box.bottom <= innerHeight && document.activeElement === element);
   });
   const detail = page.locator('section.job-detail');
   await detail.getByText(`「${gpuHost.name}」を担当するworkerがいません`, { exact: false }).waitFor();
@@ -209,11 +214,10 @@ try {
 
   console.log('Retry: a Job at its maximum attempts is retried by the person who started it');
   await page.goto(`${projectBase}/jobs?job=${job.id}`);
-  const jobRow = page.getByRole('row').filter({ hasText: job.id.slice(0, 8) });
-  await jobRow.getByRole('button', { name: '停止を要求', exact: true }).click();
+  await detail.getByRole('button', { name: '停止を要求', exact: true }).click();
   await page.getByRole('dialog').getByRole('button', { name: '停止する', exact: true }).click();
-  await jobRow.getByText('1 / 1', { exact: true }).waitFor();
-  await jobRow.getByRole('button', { name: '新しいRunで再実行', exact: true }).click();
+  await detail.getByText('1 / 1', { exact: true }).waitFor();
+  await detail.getByRole('button', { name: '新しいRunで再実行', exact: true }).click();
   await page.getByRole('dialog').getByRole('button', { name: '再実行する', exact: true }).click();
   await page.waitForURL(new RegExp(`/projects/${project.id}/runs/(?!${run.id})`));
   await page.getByRole('heading', { name: 'long-log (retry 2)', exact: true }).waitFor();
@@ -223,8 +227,8 @@ try {
   assert.equal(retried.attempt, 2);
   await page.goto(`${projectBase}/runs/${run.id}`);
   await page.getByRole('link', { name: 'Jobを見る', exact: true }).waitFor();
-  await page.goto(`${projectBase}/jobs`);
-  await page.getByText('2（自動の再実行は1回目まで）', { exact: true }).waitFor();
+  await page.goto(`${projectBase}/jobs?job=${retried.id}`);
+  await detail.getByText('2（自動の再実行は1回目まで）', { exact: true }).waitFor();
 
   console.log('Launch: the computer is marked, and a refused Job leaves no Run');
   await page.getByRole('button', { name: 'ジョブを起動', exact: true }).click();

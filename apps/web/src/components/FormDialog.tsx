@@ -2,6 +2,7 @@ import { useState, type ReactNode } from 'react';
 import { Dialog } from './Dialog';
 import { FormFields } from './FormFields';
 import { createInitialValues } from '../lib/formValues';
+import { selectSoleCandidates } from '../lib/requiredSelect';
 import type { FormField } from '../types/form';
 import { ErrorNotice } from './Feedback';
 import { useMutation } from '../hooks/useMutation';
@@ -24,6 +25,10 @@ export function FormDialog<T>({
   onSubmit: (values: FormValues) => Promise<T>;
   onSaved: (value: T) => void;
   onClose: () => void;
+  /**
+   * 確定のボタンの名前。既定の［保存］は既にあるものを変えるダイアログのもの。新しく作る・登録する・
+   * 発行する・追加するダイアログは、題と同じ動詞（［作成］［登録］［発行］［追加］）を渡す。
+   */
   submitLabel?: string;
   /** 欄の上に出す、フォームの目的と保存した後に起きること。 */
   description?: ReactNode;
@@ -31,7 +36,9 @@ export function FormDialog<T>({
   notice?: (values: FormValues) => ReactNode;
 }) {
   useLocale();
-  const [values, setValues] = useState(() => createInitialValues(fields));
+  const [values, setValues] = useState(() =>
+    selectSoleCandidates(fields, createInitialValues(fields)),
+  );
   const mutation = useMutation();
   return (
     <Dialog title={title} onClose={onClose} dismissible={!mutation.pending}>
@@ -47,7 +54,11 @@ export function FormDialog<T>({
       >
         {description && <p className="notice">{description}</p>}
         <fieldset disabled={mutation.pending}>
-          <FormFields fields={fields} values={values} onChange={setValues} />
+          <FormFields
+            fields={fields}
+            values={values}
+            onChange={(next) => setValues(selectSoleCandidates(fields, next))}
+          />
         </fieldset>
         {notice?.(values)}
         <ErrorNotice message={mutation.error} />

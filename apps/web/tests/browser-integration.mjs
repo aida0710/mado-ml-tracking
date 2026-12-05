@@ -65,7 +65,8 @@ try {
     const demoRuns = await searchRuns(demo.id);
     const training = demoRuns.find((run) => run.name === 'CPU linear regression');
     await page.goto(`${base}/projects/${demo.id}/runs/${training.id}`);
-    await page.getByLabel('メトリクス名', { exact: true }).waitFor();
+    // Metricsのタブは、記録したメトリクスごとに図を1つ出す。線が描けたら図が出ている。
+    await page.locator('.chart-panel .chart-line').first().waitFor();
     await screenshot('run-real-detail');
     const audio = demoRuns.find((run) => run.name === 'Generated audio sample');
     await page.goto(`${base}/projects/${demo.id}/runs/${audio.id}?tab=artifacts`);
@@ -87,7 +88,7 @@ try {
   const projectBase = `${base}/projects/${projectId}`;
   await page.getByRole('button', { name: '実験を作成', exact: true }).click();
   await fill('名前', 'UI登録・起動検証');
-  await submit();
+  await submit('作成');
   await page.getByRole('heading', { name: 'UI登録・起動検証', exact: true }).waitFor();
   const experimentId = (await json(`/projects/${projectId}/experiments`)).items[0].id;
   await page.getByRole('button', { name: 'Runを作成', exact: true }).click();
@@ -117,7 +118,7 @@ try {
   await page.goto(`${projectBase}/codes`);
   await page.getByRole('button', { name: 'コードを登録', exact: true }).click();
   await fill('名前', 'UI linear training');
-  await submit();
+  await submit('登録');
   await page.getByRole('button', { name: 'バージョンを作成', exact: true }).click();
   await fill('バージョン', 'v1');
   await select('ソース形式', 'inline');
@@ -142,14 +143,14 @@ try {
   await page.getByRole('button', { name: 'モデルを登録', exact: true }).click();
   await fill('名前', 'UI linear model');
   await fill('モデル系列', 'ui-linear');
-  await submit();
+  await submit('登録');
   await page.getByRole('button', { name: 'バージョンを作成', exact: true }).click();
   // 'バージョン'は'既定のコードバージョン'の一部でもあるので、accessible nameの完全一致で欄を選ぶ。
   await page.getByRole('dialog').getByRole('textbox', { name: 'バージョン', exact: true }).fill('v1');
   // 重みのArtifactはidを貼り付けて選ぶ。選んだファイルが検索欄に置き換わる。
   await page.getByRole('dialog').getByRole('searchbox', { name: '重みのArtifact' }).fill(weightsArtifact.id);
   await page.getByRole('dialog').getByRole('button', { name: '選び直す', exact: true }).waitFor();
-  await submit();
+  await submit('作成');
   // モデルの各バージョンは、それぞれのページへのリンクになっている。
   await page.getByRole('link', { name: 'v1', exact: true }).waitFor();
   await page.getByRole('button', { name: 'Aliasを設定', exact: true }).click();
@@ -164,13 +165,14 @@ try {
   await page.getByRole('button', { name: 'データセットを登録', exact: true }).click();
   await fill('名前', 'UI linear points');
   await fill('Namespace', 'verification');
-  await submit();
+  await submit('登録');
   await page.getByRole('button', { name: 'バージョンを作成', exact: true }).click();
+  await page.getByRole('menuitem', { name: 'URIから作る', exact: true }).click();
   await fill('バージョン', 'v1');
   await fill('URI', `artifact://${pointsArtifact.id}`);
   await fill('Digest', `sha256:${pointsArtifact.sha256}`);
   await select('生成元Run', preparationRun.id);
-  await submit();
+  await submit('作成');
   await page.getByRole('button', { name: 'v1', exact: true }).waitFor();
   const dataset = (await json(`/projects/${projectId}/datasets`)).items[0];
   const datasetVersion = (await json(`/projects/${projectId}/datasets/${dataset.id}/versions`))
@@ -212,7 +214,9 @@ try {
       (await json(`/projects/${projectId}/runs/${job.runId}`)).inputDatasetVersionIds,
       [datasetVersion.id],
     );
+  // 停止は選んだJobの詳細から。
   await page.goto(`${projectBase}/jobs`);
+  await page.getByRole('button', { name: 'UI training enqueue (retry 2)', exact: true }).click();
   await page.getByRole('button', { name: '停止を要求', exact: true }).click();
   await submit('停止する');
 
@@ -227,11 +231,11 @@ try {
   await page.getByLabel('説明', { exact: true }).fill('ブラウザで保存したプロジェクト設定');
   await page.getByRole('button', { name: '保存', exact: true }).first().click();
   await page.getByText('プロジェクト設定を保存しました', { exact: true }).waitFor();
-  await page.getByRole('button', { name: 'API tokenを発行', exact: true }).click();
+  await page.getByRole('button', { name: 'このProject用のAPI tokenを発行', exact: true }).click();
   // 開発用のアプリには前の実行のtokenが残るので、この実行のtokenを名前で見分ける。
   const tokenName = `UI verification token ${new Date().toISOString()}`;
   await fill('名前', tokenName);
-  await page.getByRole('dialog').getByRole('button', { name: '保存', exact: true }).click();
+  await page.getByRole('dialog').getByRole('button', { name: '発行', exact: true }).click();
   await page.getByText(/API tokenは一度だけ表示/).waitFor();
   await page
     .getByRole('dialog')
@@ -242,7 +246,7 @@ try {
   await page
     .getByRole('row')
     .filter({ hasText: tokenName })
-    .getByRole('button', { name: '失効', exact: true })
+    .getByRole('button', { name: `「${tokenName}」を失効`, exact: true })
     .first()
     .click();
   await submit('失効');

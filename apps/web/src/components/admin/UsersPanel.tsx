@@ -6,16 +6,21 @@ import { authApi } from '../../api/auth';
 import { useAdminUsers } from '../../hooks/useAdminUsers';
 import { useAuth } from '../../hooks/useAuth';
 import { useQuery } from '../../hooks/useQuery';
+import { useSettledValue } from '../../hooks/useSettledValue';
 import { findLastActiveGlobalAdminId } from '../../lib/globalAdminGuard';
 import { ConfirmDialog } from '../ConfirmDialog';
 import { Dialog } from '../Dialog';
 import { Resource } from '../Feedback';
+import { ListFilterBar, ListFilterSearch, ListFilterSelect } from '../ListFilters';
 import { SettingsPageHeader } from '../SettingsPageHeader';
 import { LocalUserDialog } from './LocalUserDialog';
 import { TemporaryPasswordNotice } from './TemporaryPasswordNotice';
 import { UsersTable, type UserAction } from './UsersTable';
 import { useLocale } from '../../i18n/useLocale';
 import { text, textTemplates } from '../../i18n/catalog';
+
+// 名前やメールアドレスの入力が止まってから検索するまでの間。打ち終わる前に毎回問い合わせない。
+const SEARCH_SETTLE_MS = 300;
 
 interface PendingAction {
   user: AdminUser;
@@ -87,6 +92,10 @@ export function UsersPanel() {
   // 設定を読むまでは、IdPが決める側として扱う。APIが422で拒む操作を一瞬でも出さないため。
   const ssoManagesGlobalRole = authConfig.value?.methods.oidc?.managesGlobalRole ?? true;
   const [searchText, setSearchText] = useState('');
+  // 打つたびに問い合わせず、入力が止まってから探す。
+  const { settled: settledSearchText } = useSettledValue(searchText.trim(), SEARCH_SETTLE_MS);
+  if ((filter.query ?? '') !== settledSearchText)
+    setFilter({ ...filter, query: settledSearchText || undefined });
   const [isCreating, setIsCreating] = useState(false);
   const [pendingAction, setPendingAction] = useState<PendingAction | null>(null);
   const [temporaryPassword, setTemporaryPassword] = useState<string | null>(null);
@@ -108,37 +117,24 @@ export function UsersPanel() {
           </>
         }
       />
-      <form
-        className="admin-users-filter"
-        role="search"
-        onSubmit={(event) => {
-          event.preventDefault();
-          setFilter({ ...filter, query: searchText.trim() || undefined });
-        }}
-      >
-        <input
-          type="search"
-          aria-label={text.userSearch}
+      <ListFilterBar label={text.userFilters}>
+        <ListFilterSearch
+          label={text.userSearch}
           placeholder={text.adminUserSearchPlaceholder}
           value={searchText}
-          onChange={(event) => setSearchText(event.target.value)}
+          onChange={setSearchText}
         />
-        <button className="button">{text.search}</button>
-        <select
-          aria-label={text.status}
+        <ListFilterSelect<NonNullable<AdminUserQuery['status']>>
+          label={text.status}
           value={filter.status ?? ''}
-          onChange={(event) =>
-            setFilter({
-              ...filter,
-              status: (event.target.value || undefined) as AdminUserQuery['status'],
-            })
-          }
-        >
-          <option value="">{text.userStatusAll}</option>
-          <option value="active">{text.userStatusActive}</option>
-          <option value="disabled">{text.userStatusDisabled}</option>
-        </select>
-      </form>
+          options={[
+            { value: '', label: text.userStatusAll },
+            { value: 'active', label: text.userStatusActive },
+            { value: 'disabled', label: text.userStatusDisabled },
+          ]}
+          onChange={(status) => setFilter({ ...filter, status: status || undefined })}
+        />
+      </ListFilterBar>
       <Resource query={users}>
         {(items) => (
           <UsersTable

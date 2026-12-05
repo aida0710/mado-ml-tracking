@@ -1,4 +1,33 @@
-/* Job。選んだJobの見出し、Jobが待っている理由、ログの帯（Jobsの画面、RunのLogsのタブ）。 */
+/* Job。Jobsの一覧のセル、選んだJobの詳細、Jobが待っている理由、ログの帯（Jobsの画面、RunのLogsの
+   タブ）。 */
+.job-run-cell {
+  min-width: 180px;
+}
+/* Jobsの1つのセルに並べる短い情報。Run名と種別、起動元と作成者、コンピュータとGPUと動く場所。 */
+.job-cell-lines {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+}
+.job-detail > .details-list {
+  max-width: 640px;
+}
+/* ログの枠のすぐ下に続く実行snapshotは、見出しの上を空けてログの続きに見えないようにする。 */
+.job-detail > .execution-snapshot {
+  margin-top: 28px;
+}
+/* 停止・再実行と、Runを開くリンク。詳細の見出しのすぐ下に置く。 */
+.job-detail-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin: 12px 0 16px;
+}
+.job-control-reason {
+  margin: 0;
+}
 .job-detail-heading {
   display: flex;
   flex-wrap: wrap;
@@ -26,20 +55,9 @@
   margin: 0;
   padding-left: 18px;
 }
+/* ログの絞り込みの帯（ListFilterBar）は、すぐ下の行の状態の表示と詰めて置く。 */
 .log-toolbar {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 8px 16px;
   margin: 4px 0 8px;
-}
-.log-toolbar .chart-selector {
-  margin: 0;
-}
-.log-search {
-  flex: 1 1 200px;
-  min-width: 0;
-  max-width: 360px;
 }
 .log-status {
   display: flex;

@@ -1,6 +1,12 @@
 import { z } from 'zod';
 import type { AuditEvent, AuditEventPage } from '../audit.js';
-import { cursorPageOf, idSchema, jsonObjectSchema, timestampSchema } from './primitives.js';
+import {
+  cursorPageOf,
+  idSchema,
+  jsonObjectSchema,
+  stringMapSchema,
+  timestampSchema,
+} from './primitives.js';
 import { namedContractSchema } from './schemaRegistry.js';
 import type { Expect, MutuallyAssignable } from './typeAssertions.js';
 
@@ -17,9 +23,11 @@ export const auditEventSchema = namedContractSchema(
     outcome: z.enum(['success', 'denied', 'failure']),
     resourceType: z.string(),
     resourceId: z.string().nullable(),
+    resourceName: z.string().nullable(),
     projectId: idSchema.nullable(),
     projectName: z.string().nullable(),
     details: jsonObjectSchema,
+    detailNames: stringMapSchema,
     ipAddress: z.string().nullable(),
     userAgent: z.string().nullable(),
   }),

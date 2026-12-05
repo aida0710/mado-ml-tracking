@@ -7,18 +7,20 @@ import {
   type JobPhase,
   type LogEntry,
 } from '@mmt/contracts';
+import type { JobOriginKind } from '../../lib/jobOrigin';
 
 // Jobの一覧とRunのログ。siteのJobの詳細（段階、スケジューラ、array、起動元）も含む。
 export const jobsText = {
   jobColumn: 'Job',
   jobRunColumn: 'Run',
-  jobActions: 'Actions',
+  jobOpenRun: 'Open run',
+  jobTarget: 'Runs on',
   logLevelAll: 'All levels',
   jobPhase: 'Phase',
   jobLauncherWaiting: 'Queued (waiting for launcher submission)',
   jobEndReason: 'End reason',
-  jobWhere: 'Execution location',
   jobOrigin: 'Launch source',
+  jobWorkflowOrigin: 'Workflow execution',
   schedulerJobId: 'Scheduler job ID',
   schedulerJobIdShort: 'Job ID',
   jobSubmittedAt: 'Submitted',
@@ -66,6 +68,13 @@ export const jobsText = {
   jobRetryEffect:
     'The original run and job are kept. A new run and job are created and executed with the same settings, and you are taken to the new run.',
   logsSearch: 'Search logs',
+  logsFilters: 'Log filters',
+  jobFilters: 'Job filters',
+  jobSearch: 'Search by run name, task, or job ID',
+  jobOriginAll: 'All launch sources',
+  jobTargetAll: 'All computers',
+  jobsEmpty: 'No jobs yet. Start a run with Launch job and its job appears here.',
+  jobsNoMatch: 'No jobs match the filters. Change the filters to see more.',
   logsSearchPlaceholder: 'Search term (e.g. Error)',
   logsOrder: 'Sort by',
   logsOldestFirst: 'Oldest first',
@@ -77,7 +86,6 @@ export const jobsText = {
   logsReadNewLines: 'Load new lines',
   logsFollowLatest: 'Resume automatic updates',
   logsNoMatch: 'No matching lines',
-  jobDetailClose: 'Hide details',
   runOpenJob: 'View job',
   launchClearedCodeVersion:
     'The selected code version does not match the run kind or model version, so it was cleared. Select a code version again.',
@@ -98,6 +106,15 @@ export const jobPhaseLabels: Record<JobPhase, string> = {
   submitted: 'In scheduler queue',
   waiting_resources: 'Preparing / Waiting for GPU',
   running: 'Running',
+};
+
+export const jobOriginKindLabels: Record<JobOriginKind, string> = {
+  manual: 'Launched by a user',
+  sweep: 'Sweep',
+  automation: 'Automation',
+  workflow: 'Workflow',
+  hook: 'Hook',
+  parentJob: 'Parent job',
 };
 
 export const jobEndReasonLabels: Record<JobEndReason, string> = {

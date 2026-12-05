@@ -93,10 +93,11 @@ export interface NotificationRuleCreate {
   filter?: NotificationRuleFilter;
   enabled?: boolean;
 }
-/** 設定は作成後に変えられない。切り替えられるのはenabledだけ。 */
-export interface NotificationRulePatch {
-  enabled: boolean;
-}
+/**
+ * 送った項目だけを変える。filterは丸ごと置き換える（{}で条件を外す）。通知先の変更は、これから
+ * 起きるイベントから効く。
+ */
+export type NotificationRulePatch = Partial<NotificationRuleCreate>;
 
 export interface NotificationRunSummary {
   id: string;

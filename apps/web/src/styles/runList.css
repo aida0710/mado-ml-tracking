@@ -1,4 +1,22 @@
-/* Experimentsの画面のRunの一覧。行の選択、狭い画面での一覧と帯のメニュー。 */
+/* Experimentsの画面のRunの一覧。一覧の上の操作の並び、行の選択、狭い画面での一覧と帯のメニュー。 */
+
+/* 1行目に保存ビュー（左）と見せ方の操作（右）、2行目に絞り込みの帯（RunToolbar）を置く。 */
+.run-list-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 12px;
+}
+.run-list-bar > .saved-views-bar {
+  margin-bottom: 0;
+}
+.run-list-view-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-left: auto;
+}
 
 /* Runの行の選択のチェックボックス。狭い（タッチの）画面ではラベルをタップの対象にする。 */
 .run-select-target {
@@ -7,7 +25,7 @@
   justify-content: center;
 }
 
-/* 640px未満のRunの一覧（NarrowRunTable）。名前は広い表の180pxの列幅を保たずに折り返し、
+/* 640px未満のRunの一覧（NarrowRunTable）。名前は広い表の150pxの列幅を保たずに折り返し、
    選択・名前・状態・開くボタンが320pxのスマートフォンに収まるようにする。 */
 .narrow-run-table .responsive-table :is(th, td):is(.run-select-cell, .run-name-cell) {
   min-width: 0;
@@ -29,22 +47,42 @@
     min-height: var(--tap-target);
     margin: -10px -8px;
   }
-  /* 帯は折り返すので、列のメニューは行のどこからでも始まりうる。一覧はメニューの右端からでなく帯の幅
-     いっぱいに開き、画面の外にはみ出さない。 */
+  /* 操作の行と一覧の上の帯は折り返すので、中のメニューは行のどこからでも始まりうる。列の一覧は
+     メニューの右端からでなく行の幅いっぱいに開き、画面の外にはみ出さない。 */
+  .run-list-bar,
   .toolbar {
     position: relative;
   }
-  .toolbar .column-menu {
+  .run-list-bar .column-menu {
     position: static;
   }
-  .toolbar .column-menu > .popover {
+  .run-list-bar .column-menu > .popover {
     left: 0;
     right: 0;
     min-width: 0;
   }
+  /* 帯の幅に収めたメニューでは、長いメトリクス名（evaluation.duration_mean_abs_error_seconds）を
+     折り返す。広い画面のメニューは名前の長さまで広がるので、折り返さない。 */
+  .run-list-bar .popover > label {
+    overflow-wrap: anywhere;
+  }
+  /* 一覧の上の帯（Jobs・監査ログなどの.toolbarも）の項目は、指で押せる高さにする。 */
+  .run-list-bar .popover > label,
+  .run-list-bar .column-menu > summary,
   .toolbar .popover > label,
-  .toolbar .column-menu > summary,
   .toolbar .toolbar-item {
     min-height: var(--tap-target);
   }
+}
+/* スマートフォンでは、保存ビューと見せ方の操作を1つの並びとして折り返す。それぞれの塊で折り返すと、
+   英語の長い名前では操作だけで2行を取り、Runの行が最初の画面から押し出される。 */
+@media (width < 640px) {
+  .run-list-bar > :is(.saved-views-bar, .run-list-view-actions) {
+    display: contents;
+  }
+}
+/* ［Runの一覧へ］（RunListJumpButton）で移った先の一覧は、フォーカスの枠を出さない。押したのはボタンで、
+   一覧そのものは操作の対象ではない。 */
+.run-list-results:focus {
+  outline: none;
 }

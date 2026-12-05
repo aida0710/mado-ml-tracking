@@ -1,3 +1,4 @@
+import { openFirstListItem } from './registryList.mjs';
 import assert from 'node:assert/strict';
 import { mkdir } from 'node:fs/promises';
 import { pathToFileURL } from 'node:url';
@@ -149,11 +150,12 @@ try {
   await sourceRow.getByText('artifact://' + sourceArtifact.id, { exact: true }).waitFor();
   await closeUploadDialog(standaloneUploadDialog);
   await page.goto(`${projectBase}/models`);
+  await openFirstListItem(page);
   await page.getByRole('button', { name: 'バージョンを作成', exact: true }).click();
   // 'バージョン'は'親のバージョン'と'既定のコードバージョン'にも含まれるので、アクセシブルネームの
   // 完全一致でその欄を選ぶ。
   await page.getByRole('dialog').getByRole('textbox', { name: 'バージョン', exact: true }).fill('v2');
-  await page.getByRole('dialog').getByRole('button', { name: '保存', exact: true }).click();
+  await page.getByRole('dialog').getByRole('button', { name: '作成', exact: true }).click();
   // 一覧の各バージョンは、それぞれのページへのリンクになっている。
   await page.getByRole('link', { name: 'v2', exact: true }).waitFor();
   await page.getByRole('button', { name: 'Aliasを設定' }).click();
@@ -174,9 +176,9 @@ try {
   await page.keyboard.press('Escape');
   await switcher.waitFor({ state: 'detached' });
   await page.getByRole('heading', { name: '監査ログ', exact: true }).waitFor();
-  await page.getByRole('button', { name: 'API tokenを発行', exact: true }).click();
+  await page.getByRole('button', { name: 'このProject用のAPI tokenを発行', exact: true }).click();
   await page.getByRole('dialog').getByLabel('名前').fill('browser-test-token');
-  await page.getByRole('dialog').getByRole('button', { name: '保存', exact: true }).click();
+  await page.getByRole('dialog').getByRole('button', { name: '発行', exact: true }).click();
   await page.getByText(/API tokenは一度だけ表示/).waitFor();
   await page
     .getByRole('dialog')
@@ -193,7 +195,8 @@ try {
   const projectTokens = tokenSection('Projectのtoken一覧');
   const issuedToken = (section) => section.getByText('browser-test-token', { exact: true });
   await issuedToken(projectTokens).waitFor();
-  await personalTokens.getByRole('button', { name: '失効', exact: true }).click();
+  // 同じ「失効」のボタンが行ごとに並ぶので、読み上げの名前にtokenの名前を入れている。
+  await personalTokens.getByRole('button', { name: '「browser-test-token」を失効', exact: true }).click();
   await page.getByRole('dialog').getByText(/browser-test-token.*失効/).waitFor();
   await page.getByRole('dialog').getByRole('button', { name: '失効', exact: true }).click();
   await issuedToken(personalTokens).waitFor({ state: 'hidden' });
@@ -234,8 +237,7 @@ try {
   assert.equal(api.state.jobs[0].gpuIds.length, 0, 'CPU selection must remain empty');
   await page.getByRole('button', { name: '停止を要求', exact: true }).click();
   await page.getByRole('dialog', { name: 'Jobの停止' }).getByRole('button', { name: '停止する', exact: true }).click();
-  // 起動するとJobの詳細が開くので、その行と詳細の両方に停止の要求が出る。
-  await page.getByRole('cell').getByText('停止要求済み', { exact: true }).waitFor();
+  // 起動するとJobの詳細が開くので、詳細に停止の要求が出る。
   await page.locator('.job-detail').getByText('停止要求済み', { exact: true }).waitFor();
 
   console.log('Browser check: errors/theme/mobile');

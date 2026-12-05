@@ -5,6 +5,7 @@ import { buildPreprocessingReportInput } from '../lib/preprocessingReportInput';
 import { useMutation } from '../hooks/useMutation';
 import { Dialog } from '../components/Dialog';
 import { ErrorNotice } from '../components/Feedback';
+import { RequiredMark } from '../components/RequiredMark';
 import { workflowsText as labels } from '../i18n/workflows';
 import { text } from '../i18n/catalog';
 import { useLocale } from '../i18n/useLocale';
@@ -77,7 +78,10 @@ export function PreprocessingReportDialog({
         <div className="workflow-fields">
           {(Object.keys(counts) as Array<keyof typeof counts>).map((key) => (
             <label className="field" key={key}>
-              <span>{countLabels[key]}</span>
+              <span>
+                {countLabels[key]}
+                <RequiredMark />
+              </span>
               <input
                 type="number"
                 min="0"
@@ -125,8 +129,11 @@ export function PreprocessingReportDialog({
         </label>
         <ErrorNotice message={mutation.error} />
         <footer>
+          <button type="button" className="button" disabled={mutation.pending} onClick={onClose}>
+            {text.cancel}
+          </button>
           <button className="button primary" disabled={mutation.pending}>
-            {text.save}
+            {mutation.pending ? text.loading : text.save}
           </button>
         </footer>
       </form>

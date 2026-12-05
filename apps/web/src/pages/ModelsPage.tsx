@@ -46,25 +46,29 @@ export function ModelsPage() {
   };
   return (
     <section className="page models-page">
+      {/* 見出しの操作はモデルとバージョンのタブのもの。ほかのタブは作成と再読み込みのボタンを自分の
+          見出しに持つので、ここに出すと主ボタンと再読み込みが2つずつ並ぶ。 */}
       <PageHeader
         title={text.models}
         eyebrow={project.name}
         actions={
-          <>
-            {canEdit && (
-              <button className="button primary" onClick={() => setDialog('model')}>
-                <Plus size={15} />
-                {text.newModel}
+          shownView === 'registry' && (
+            <>
+              {canEdit && (
+                <button className="button primary" onClick={() => setDialog('model')}>
+                  <Plus size={15} />
+                  {text.newModel}
+                </button>
+              )}
+              <button
+                className="icon-button"
+                aria-label={text.refresh}
+                onClick={reloadRegistryAndAliasHistory}
+              >
+                <RefreshCw size={17} />
               </button>
-            )}
-            <button
-              className="icon-button"
-              aria-label={text.refresh}
-              onClick={reloadRegistryAndAliasHistory}
-            >
-              <RefreshCw size={17} />
-            </button>
-          </>
+            </>
+          )
         }
       />
       {/* 自動実行・昇格・Aliasの保護は、Jobを動かせるコンピュータがあるProjectだけで使う。 */}

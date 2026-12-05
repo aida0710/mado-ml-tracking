@@ -130,6 +130,13 @@ try {
   await page.locator('.operations-alert-popover').getByText('preview-voice-cpu').waitFor();
   await page.keyboard.press('Escape');
 
+  console.log('Browser check: the Experiment list starts closed above the Run list and closes after a choice');
+  const listToggle = page.getByRole('button', { name: 'Experiments', exact: true });
+  assert.equal(await listToggle.getAttribute('aria-expanded'), 'false');
+  await listToggle.click();
+  await page.locator('.experiment-item').filter({ hasText: 'すべての実験' }).click();
+  assert.equal(await listToggle.getAttribute('aria-expanded'), 'false');
+
   console.log('Browser check: the Run list keeps its main columns in the row and opens the rest');
   const runTable = page.locator('.runs-page table');
   assert.deepEqual(
@@ -160,14 +167,47 @@ try {
   assert.deepEqual(narrowest.pageErrors, []);
   await narrowest.context.close();
 
-  console.log('Browser check: a compared long line of JSON scrolls inside its own view');
+  console.log('Browser check: a 390px phone shows a Run row on the first screen of Experiments');
   const phone = await openPhone(PHONE);
   page = phone.page;
+  await page.goto(`${projectBase}/experiments`);
+  const firstPhoneRow = page.locator('.runs-page table tbody tr').first();
+  await firstPhoneRow.waitFor();
+  const firstPhoneRowBox = await firstPhoneRow.boundingBox();
+  assert.ok(
+    firstPhoneRowBox.y + firstPhoneRowBox.height <= PHONE.height,
+    `the first Run row ends at ${firstPhoneRowBox.y + firstPhoneRowBox.height}`,
+  );
+
+  console.log('Browser check: the status, run kind and sort fold into one button that shows how many are changed');
+  const choices = page.getByRole('button', { name: '状態・実行種別・並び順', exact: true });
+  assert.equal(await choices.getAttribute('aria-expanded'), 'false');
+  assert.equal(await page.getByRole('combobox', { name: '状態', exact: true }).isVisible(), false);
+  await choices.click();
+  await page.getByRole('combobox', { name: '状態', exact: true }).selectOption('finished');
+  await page.waitForURL((url) => url.searchParams.get('status') === 'finished');
+  await page.getByRole('button', { name: '状態・実行種別・並び順 （1件を指定）', exact: true }).waitFor();
+  assert.equal(await documentOverflow(page), 0, 'the opened choices widen the page');
+
+  console.log('Browser check: with the charts open, a button jumps past them to the Run list');
+  await page.goto(`${projectBase}/experiments?charts=1`);
+  await page.locator('.run-list-visuals').waitFor();
+  await page.getByRole('button', { name: 'Runの一覧へ', exact: true }).click();
+  const jumpedRow = await page.locator('.runs-page table tbody tr').first().boundingBox();
+  const topBar = await page.locator('.topbar').boundingBox();
+  assert.ok(
+    jumpedRow.y >= topBar.y + topBar.height && jumpedRow.y + jumpedRow.height <= PHONE.height,
+    `the first Run row is at ${jumpedRow.y}`,
+  );
+  assert.equal(await page.evaluate(() => document.activeElement?.getAttribute('aria-label')), 'Runの一覧');
+
+  console.log('Browser check: a compared one-line JSON is indented and wraps inside its own view');
   await page.goto(`${projectBase}/compare?runs=${firstRun.id},${secondRun.id}&tab=artifacts`);
   const code = page.locator('.artifact-compare-item pre.code-view').first();
   await code.waitFor();
   assert.equal(await documentOverflow(page), 0, 'the long line widens the page');
-  assert.ok(await code.evaluate((element) => element.scrollWidth > element.clientWidth), 'the line is not scrollable');
+  assert.ok((await code.innerText()).includes('\n  "files": ['), 'the JSON is not indented');
+  assert.ok(await code.evaluate((element) => element.scrollWidth <= element.clientWidth), 'the long line does not wrap');
 
   console.log('Browser check: a vertical swipe on a waveform scrolls the page; a sideways drag sets the loop');
   await page.goto(`${projectBase}/compare?runs=${firstRun.id},${thirdRun.id}&tab=artifacts`);
@@ -197,6 +237,16 @@ try {
   assert.equal((await page.locator('.topbar .brand').innerText()).trim(), 'mado ML Tracking');
   assert.equal(await page.locator('.runs-page table tbody button[aria-expanded]').count(), 0);
   assert.ok((await page.locator('.runs-page table thead th').count()) > 4);
+  console.log('Browser check: the Experiment list folds into a rail and stays folded after a reload');
+  const wideListToggle = page.getByRole('button', { name: 'Experiments', exact: true });
+  assert.equal(await wideListToggle.getAttribute('aria-expanded'), 'true');
+  const sidebarWidth = async () => (await page.locator('.experiment-sidebar').boundingBox()).width;
+  const openWidth = await sidebarWidth();
+  await wideListToggle.click();
+  await page.reload();
+  await page.locator('.runs-page table').waitFor();
+  assert.equal(await wideListToggle.getAttribute('aria-expanded'), 'false');
+  assert.ok((await sidebarWidth()) < openWidth / 3, 'the folded list still takes the width of the open one');
   await desktop.close();
   console.log('Narrow screen browser checks passed.');
 } finally {

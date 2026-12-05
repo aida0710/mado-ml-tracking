@@ -1,15 +1,12 @@
 import type { AdminUser, AdminUserQuery } from '@mmt/contracts';
 import { first, rows, type Connection } from '../db/database.js';
 import { userColumns } from './identityRepository.js';
+import { containsLikePattern } from './likePatterns.js';
 
 // 無効にしたら何が止まるかを管理者が分かるよう、Service AccountにはそのProjectを示す。
 const adminUserColumns = `${userColumns},u.kind,u.last_login_at,u.created_at,
   (SELECT json_build_object('id',p.id,'name',p.name) FROM service_account_details d
     JOIN projects p ON p.id=d.project_id WHERE d.user_id=u.id) AS service_account_project`;
-
-function containsPattern(query: string): string {
-  return `%${query.replace(/[\\%_]/g, (character) => `\\${character}`)}%`;
-}
 
 export async function listAdminUsers(
   connection: Connection,
@@ -23,7 +20,7 @@ export async function listAdminUsers(
     AND ($2::text IS NULL OR u.status=$2) AND ($3::text IS NULL OR u.kind=$3)
     ORDER BY lower(u.display_name),u.id LIMIT $4`,
     [
-      filter.query ? containsPattern(filter.query) : null,
+      filter.query ? containsLikePattern(filter.query) : null,
       filter.status ?? null,
       filter.kind ?? null,
       filter.limit,

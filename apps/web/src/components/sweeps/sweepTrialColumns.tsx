@@ -1,4 +1,4 @@
-/** Sweepの試行の表の列。各試行のパラメータ、目的値、状態、Run/Job。 */
+/** Sweepの試行の表の列。各試行の番号（Runへのリンク）、パラメータ、目的値、状態。 */
 import { Link } from 'react-router-dom';
 import type { SweepObjective, SweepTrial } from '@mmt/contracts';
 import { formatNumber, formatValue } from '../../lib/format';
@@ -19,8 +19,9 @@ export interface SweepTrialTableInput {
 }
 
 /**
- * 試行の表の列。狭い画面では、行に試行の番号、目的値、状態を残し、パラメータとRun/Jobの
- * リンクは行の下に開く。
+ * 試行の表の列。試行の番号をRunへのリンクにし、行ごとに同じ「開く」のリンクを並べない（Jobは
+ * Runの画面から開ける）。狭い画面では、行に試行の番号、目的値、状態を残し、パラメータは行の
+ * 下に開く。
  */
 export function sweepTrialColumns({
   projectId,
@@ -41,7 +42,14 @@ export function sweepTrialColumns({
       header: text.sweepTrialIndex,
       className: 'mono',
       priority: 'primary',
-      render: (trial) => textTemplates.sweepTrialRunName(trial.trialIndex),
+      render: (trial) => (
+        <Link
+          to={`/projects/${projectId}/runs/${trial.runId}`}
+          aria-label={textTemplates.sweepTrialOpenRun(trial.trialIndex)}
+        >
+          {textTemplates.sweepTrialRunName(trial.trialIndex)}
+        </Link>
+      ),
     },
     ...parameterColumns,
     {
@@ -60,22 +68,11 @@ export function sweepTrialColumns({
       key: 'state',
       header: text.status,
       priority: 'primary',
-      render: (trial) => <SweepTrialStateBadge trial={trial} />,
-    },
-    {
-      key: 'run',
-      header: text.sweepTrialRun,
-      priority: 'secondary',
-      render: (trial) => <Link to={`/projects/${projectId}/runs/${trial.runId}`}>{text.automationRun}</Link>,
-    },
-    {
-      key: 'job',
-      header: text.sweepTrialJob,
-      priority: 'secondary',
       render: (trial) => (
         <>
-          <Link to={`/projects/${projectId}/jobs?job=${trial.jobId}`}>{text.automationJob}</Link>
-          {trial.jobCancelRequested && <small> {text.cancelRequested}</small>}
+          <SweepTrialStateBadge trial={trial} />
+          {/* 早期打ち切りはSweepが停止を要求したものなので、その印で足りる。 */}
+          {trial.jobCancelRequested && trial.state !== 'early_stopped' && <small>{text.cancelRequested}</small>}
         </>
       ),
     },

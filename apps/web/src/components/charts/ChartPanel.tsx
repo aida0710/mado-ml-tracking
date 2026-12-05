@@ -17,6 +17,7 @@ import {
 } from './ChartPanelEditor';
 import { DistributionChartPanelContent } from './DistributionChartPanelContent';
 import { LineChartPanelContent } from './LineChartPanelContent';
+import { BreakableKey } from '../BreakableKey';
 import type { DistributionPlanData } from '../../api/distributionPlans';
 import type { ChartPlanData, ChartRunSource } from '../../hooks/useChartPanelData';
 import type { QueryState } from '../../hooks/useQuery';
@@ -43,6 +44,13 @@ const widthLabels: Record<PanelWidth, string> = {
   get half() { return text.chartWidthHalf; },
   get full() { return text.chartWidthFull; },
 };
+/**
+ * 開いた［配置］のメニューを見える位置まで送る。図の領域は高さに上限があって中でスクロールするので、
+ * 領域の下の端近くのパネルで開くと、メニューの下が領域の外に隠れる。
+ */
+function revealOpenedMenu(details: HTMLDetailsElement) {
+  if (details.open) details.lastElementChild?.scrollIntoView({ block: 'nearest' });
+}
 const getMoveButtons = (): Array<[PanelMoveDirection, string, typeof ArrowUp]> => [
   ['up', text.moveChartUp, ArrowUp],
   ['down', text.moveChartDown, ArrowDown],
@@ -109,10 +117,16 @@ export function ChartPanel({
   return (
     <article className="chart-panel" aria-label={title}>
       <header className="chart-panel-header">
-        <h3 title={title}>{title}</h3>
+        <h3 title={title}>
+          <BreakableKey text={title} />
+        </h3>
         <div className="chart-panel-actions">
           {placement && (
-            <details className="chart-panel-placement" {...detailsPopoverHandlers}>
+            <details
+              className="chart-panel-placement"
+              {...detailsPopoverHandlers}
+              onToggle={(event) => revealOpenedMenu(event.currentTarget)}
+            >
               <summary className="icon-button" aria-label={text.chartLayoutActions} title={text.chartLayoutActions}>
                 <Move size={15} />
               </summary>

@@ -27,17 +27,15 @@ Computers do not belong to a Project. You add them under **Computers** in **Glob
 
 Click **Global settings** in the user menu at the top right, then open **Computers** under **Global settings** in the sidebar (`/settings/computers`). Anyone can open **Global settings**, not only global administrators. You can also get there from **Open Computers in global settings** on a Project's **Available computers** page.
 
-The list shows every computer, including other people's Private ones.
+The list shows every computer, including other people's Private ones. Select a computer you can use or manage to open its details in place of the list. **Back to Computers** above them returns to the list.
 
 | Column | Content |
 | --- | --- |
-| **Name** | For a computer you can use or manage, click the name to open its details below the list |
-| **Type** | SSH, Local, or Site, with the CPU architecture and, for a site, automatic or manual submission and array support |
-| **Owner** | The person who added the computer. **You** for your own, **Global** for one without an owner |
-| **Visibility** | Public or Private. Private has a lock icon |
+| **Name** | The computer's name. Below it, in small type: the type (SSH, Local, or Site, with the CPU architecture and, for a site, automatic or manual submission and array support), the owner (the person who added the computer; **You** for your own, **Global** for one without an owner), and the visibility (Public or Private; Private has a lock icon) |
 | **Status** | **Enabled** or **Disabled**. For an automatic site, also the launcher's state, such as **Launcher not responding** or **Launcher revoked** |
 | **Available to me** | Whether your Jobs run on the computer |
-| **Actions** | Only owners and global administrators see **Edit computer** and **Disable**, plus **Open connection check** for SSH and Local |
+
+Owners and global administrators see **Edit computer** and **Disable** (**Enable** for a disabled computer) at the right of the details heading. **Check connection** for SSH and Local is in the **Connection check** panel of the details.
 
 For a computer you cannot use (someone else's Private computer), only the name, kind, owner, visibility, and state are shown. The destination, accounts, paths, and job shell are not.
 
@@ -54,9 +52,9 @@ Anyone can add their own computers. Whoever adds a computer becomes its owner.
 2. Enter a name and choose **Visibility**. The default is Private. Global administrators also choose **Type**: SSH or Site, plus Local in development mode.
 3. Fill in the settings for the kind and save.
    - SSH and Local are added in two steps. In step 1, **Connection**, enter the destination, choose the worker that checks it, and press **Check connection and continue**. In step 2, **Settings after connecting**, review the working directory and the other settings and press **Save**. See [Compute targets](/en/compute/targets#register-a-target).
-   - A site is added on one screen: fill in the settings and press **Save**. See [External computers (sites)](/en/compute/sites#add-a-computer).
+   - A site is added on one screen: fill in the settings and press **Add**. See [External computers (sites)](/en/compute/sites#add-a-computer).
 
-After saving, the computer's details open below the list. An SSH or Local computer is listed, disabled, as soon as step 1 is done, and becomes usable when you save step 2 with **Enabled** on.
+After saving, the computer's details open in place of the list. An SSH or Local computer is listed, disabled, as soon as step 1 is done, and becomes usable when you save step 2 with **Enabled** on.
 
 ## Visibility {#visibility}
 
@@ -82,7 +80,7 @@ Creating a Job on a computer you cannot use returns 422 `target_not_available`. 
 
 ### Change the visibility
 
-The owner or a global administrator chooses another **Visibility** in **Edit computer** in the list and saves. The change is recorded in the audit log (`compute_target.update`).
+The owner or a global administrator chooses another **Visibility** in **Edit computer** in the details and saves. The change is recorded in the audit log (`compute_target.update`).
 
 - A computer without an owner stays Public and cannot be made Private (422 `target_owner_missing`).
 - When a computer becomes Private after Jobs were created, the queued Jobs of people who can no longer use it fail when they are submitted (`submit_failed`). Running Jobs are not stopped.

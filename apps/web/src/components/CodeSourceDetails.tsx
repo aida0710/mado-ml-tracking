@@ -14,16 +14,19 @@ import { codeSourceText } from '../i18n/codeSource';
 export function CodeSourceDetails({
   projectId,
   source,
+  entrypoint,
 }: {
   projectId: string;
   source: CodeSource;
+  /** 実行コマンド。ファイルの表示で最初に開くファイルを決める。 */
+  entrypoint: readonly string[];
 }) {
   useLocale();
   if (source.kind === 'inline')
     return (
       <>
         <DetailsList entries={[[text.sourceKind, text.inlineSource]]} />
-        <CodeFilesViewer files={source.files} />
+        <CodeFilesViewer files={source.files} entrypoint={entrypoint} />
       </>
     );
   if (source.kind === 'artifact')
@@ -53,7 +56,7 @@ export function CodeSourceDetails({
       />
       <h4>{codeSourceText.editedFiles}</h4>
       {Object.keys(editedFiles).length ? (
-        <CodeFilesViewer files={editedFiles} />
+        <CodeFilesViewer files={editedFiles} entrypoint={entrypoint} />
       ) : (
         <p className="muted">{codeSourceText.noEditedFiles}</p>
       )}

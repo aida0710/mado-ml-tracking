@@ -18,10 +18,12 @@ export function useModelTrainingSourceForm({
   runs: Run[];
 }) {
   const candidates = runs.filter((run) => isTrainingSourceCandidate(run, detail.version.id));
+  const [onlyCandidate, ...otherCandidates] = candidates;
   const mutation = useMutation();
   const [values, setValues] = useState<FormValues>({
     mode: candidates.length ? 'existing' : 'historical',
-    runId: '',
+    // 紐付けられる学習Runが1つなら、それを選んでおく。
+    runId: onlyCandidate && !otherCandidates.length ? onlyCandidate.id : '',
     name: `${detail.model.name} / ${detail.version.version}`,
     experimentId: '',
     kind: 'training',

@@ -36,7 +36,7 @@ To add S3-compatible storage:
 1. Open **Global settings** from the user menu, then **Storage** under **Administration** in the sidebar.
 2. Click **Add storage backend**.
 3. Set **Type** to S3 and fill in the fields below. Signing, TLS verification, the CA certificate, checksums, and multipart are under **Advanced settings (signature, TLS, checksum, multipart)**; most storage keeps their defaults.
-4. Click **Create**. Saving runs a connection test right away and shows the result below the list (see [Connection test](#connection-test)).
+4. Click **Add**. Saving runs a connection test right away and shows the result below the list (see [Connection test](#connection-test)).
 
 | Field | Value | Example |
 | --- | --- | --- |
@@ -53,7 +53,7 @@ To add S3-compatible storage:
 | **Use multipart uploads (otherwise limited to 5GiB per file)** | On by default | On |
 | **Multipart part size (MiB)** | Size of each part when a large file is split. 5–512 MiB | `8` |
 | **Access key ID (optional)** | Access key for the storage | |
-| **Secret access key** | Secret key for the storage | |
+| **Secret access key (optional)** | Secret key for the storage. Enter it together with the access key ID | |
 | **Enabled (existing artifacts remain readable when disabled)** | Allow new Artifacts to be saved to this storage | On |
 
 To add a file system, set **Type** to Filesystem and enter an absolute path on the API server in **Root directory**, for example `/srv/mmt/artifacts`. Paths containing `..` are rejected. When you run several API servers, use a persistent volume that every server can see at the same path.

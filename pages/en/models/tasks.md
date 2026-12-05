@@ -46,7 +46,7 @@ In Code, press **Register code** to create the code entry, then **Create version
 
 Commands do not go through a shell. Each element of the JSON array is passed as one argument, up to 100 arguments of up to 4000 characters each.
 
-A saved version can be read by selecting it in Code, viewers included. **Files** shows the file list beside the chosen file, colored by its format as in Artifact previews. For a Git version it shows the repository and commit and the files changed or deleted on top of them. **How this code version is used** lists the Models whose family it supports and the Tasks and automation rules that chose it.
+A saved version can be read by selecting it in Code, viewers included. Commands are shown as the one line you would type in a terminal. **Files** shows the file list beside the chosen file, colored by its format as in Artifact previews, and first opens the file that the command runs. For a Git version it shows the repository and commit and the files changed or deleted on top of them. **How this code version is used** lists the Models whose family it supports and the Tasks and automation rules that chose it.
 
 ### Start from a sample
 
@@ -83,7 +83,7 @@ The Compute target must list the runtime ([Compute targets](/en/compute/targets)
 ## Create a Task
 
 1. In Tasks, press **Create task**.
-2. Fill in the fields and press **Save**.
+2. Fill in the fields and press **Create**.
 
 | Field | Meaning |
 | --- | --- |

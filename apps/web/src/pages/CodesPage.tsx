@@ -6,8 +6,8 @@ import { useRegistry } from '../hooks/useRegistry';
 import { PageHeader } from '../components/PageHeader';
 import { ResponsiveTable } from '../components/ResponsiveTable';
 import { RegistryLayout } from '../components/RegistryLayout';
-import { Empty, ErrorNotice, Resource } from '../components/Feedback';
-import { JsonDetails } from '../components/JsonDetails';
+import { ErrorNotice, Resource } from '../components/Feedback';
+import { KeyValues } from '../components/JsonDetails';
 import { CodeRuntimeDetails } from '../components/CodeRuntimeDetails';
 import { CodeSourceDetails } from '../components/CodeSourceDetails';
 import { CodeVersionUsageDetails } from '../components/CodeVersionUsageDetails';
@@ -15,7 +15,7 @@ import { FormDialog } from '../components/FormDialog';
 import { CodeVersionDialog } from '../dialogs/CodeVersionDialog';
 import { getFieldValue } from '../lib/formValues';
 import { useLocale } from '../i18n/useLocale';
-import { text } from '../i18n/catalog';
+import { text, textTemplates } from '../i18n/catalog';
 import { runtimeLabels } from '../i18n/runtime';
 import { codeSourceText } from '../i18n/codeSource';
 import { formatList } from '../i18n/textJoining';
@@ -51,12 +51,15 @@ export function CodesPage() {
       <Resource query={registry.list}>
         {(items) => (
           <RegistryLayout
-            selectedKey={registry.selected?.id}
+            isDetailOpen={registry.isItemRequested}
+            backLabel={textTemplates.backToList(text.codes)}
+            onBack={registry.closeItem}
             list={
               <ResponsiveTable
                 rows={items}
                 rowKey={(item) => item.id}
                 selectedKey={registry.selected?.id}
+                empty={canEdit ? codeSourceText.codesEmptyCanRegister : codeSourceText.codesEmpty}
                 columns={[
                   {
                     key: 'name',
@@ -152,18 +155,27 @@ export function CodesPage() {
                       />
                       {registry.selectedVersion && (
                         <div className="version-detail">
-                          <CodeRuntimeDetails version={registry.selectedVersion} />
+                          {/* Runtimeは上のバージョンの一覧に出ているので、詳細では繰り返さない。 */}
+                          <CodeRuntimeDetails
+                            version={registry.selectedVersion}
+                            showsRuntimeKind={false}
+                          />
                           {registry.selectedVersion.source && (
                             <>
                               <h3>{codeSourceText.sourceHeading}</h3>
                               <CodeSourceDetails
                                 projectId={project.id}
                                 source={registry.selectedVersion.source}
+                                entrypoint={registry.selectedVersion.entrypoint}
                               />
                             </>
                           )}
                           <h3>{text.environment}</h3>
-                          <JsonDetails value={registry.selectedVersion.environment} />
+                          {Object.keys(registry.selectedVersion.environment).length ? (
+                            <KeyValues values={registry.selectedVersion.environment} />
+                          ) : (
+                            <p className="muted">—</p>
+                          )}
                           <CodeVersionUsageDetails
                             projectId={project.id}
                             version={registry.selectedVersion}
@@ -174,15 +186,14 @@ export function CodesPage() {
                   )}
                 </Resource>
               </>
-            ) : (
-              <Empty>{text.selectItem}</Empty>
-            )}
+            ) : null}
           </RegistryLayout>
         )}
       </Resource>
       {dialog === 'code' && (
         <FormDialog
           title={text.newCode}
+          submitLabel={text.register}
           onClose={() => setDialog(null)}
           fields={[
             { name: 'name', label: text.name, required: true },

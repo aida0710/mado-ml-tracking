@@ -4,6 +4,8 @@ import type { ExecutionCatalog } from '../types/executionCatalog';
 import type { FormValues } from '../types/form';
 import { tasksApi } from '../api/tasks';
 import { buildTaskLaunchInput, createTaskValues, updateTaskValues } from '../lib/taskInput';
+import { allTaskFormFields } from '../lib/taskFormFields';
+import { settleSoleCandidates } from '../lib/requiredSelect';
 import { useMutation } from './useMutation';
 
 export function useTaskLaunchForm({ projectId, task, initialMode, catalog, targets }: {
@@ -11,11 +13,14 @@ export function useTaskLaunchForm({ projectId, task, initialMode, catalog, targe
   catalog: ExecutionCatalog; targets: ComputeTarget[];
 }) {
   const mutation = useMutation();
-  const [values, setValues] = useState<FormValues>(() => ({ ...createTaskValues(task), parameters: '{}' }));
+  // コンピュータの候補が1つなら、それを選んでおく。
+  const settle = (next: FormValues) =>
+    settleSoleCandidates((filled) => allTaskFormFields({ values: filled, catalog, targets, launchOnly: true }), next);
+  const [values, setValues] = useState<FormValues>(() => settle({ ...createTaskValues(task), parameters: '{}' }));
   const [mode, setMode] = useState(initialMode);
   function changeValues(next: FormValues) {
     const updated = updateTaskValues({ previous: values, next, catalog, targets });
-    setValues({ ...updated, codeVersionId: task.codeVersionId });
+    setValues(settle({ ...updated, codeVersionId: task.codeVersionId }));
     mutation.clearError();
   }
   function launch() {

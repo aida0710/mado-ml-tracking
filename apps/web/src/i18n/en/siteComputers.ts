@@ -134,7 +134,7 @@ export const siteComputersText = {
   submitSetupTitle: 'Before your first submission (install the command, connection URL, API token)',
   submitSetupInstall: 'Install mado-tracking and add it to PATH (Python 3.11 or later)',
   submitSetupToken:
-    'Issue the API token in the project where the job was created: open “Project settings” → “My API tokens”, click “Issue API token”, and select read and jobs:write.',
+    'Issue the API token in the project where the job was created: open “Project settings” → “My API tokens”, click “Issue API token for this project”, and select read and jobs:write.',
   submitSetupIssueToken: 'Issue API token for submission',
   submitSetupEnvironment: 'Connection URL and API token (enter the token when running)',
 } as const;

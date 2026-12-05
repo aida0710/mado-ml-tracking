@@ -5,6 +5,7 @@
 // インストール方法、tokenをどこでどのscopeで発行するか（token自体は出さない）を示す。Jobsの画面の
 // tokenのボタンはreadとjobs:writeのtokenを発行し、Viewerにはボタンが出ない。390pxではどの画面も
 // 横にスクロールしない。MMT_SCREENSHOT_DIRを設定すると、そこにスクリーンショットを保存する。
+import { backToList } from './registryList.mjs';
 import assert from 'node:assert/strict';
 import { mkdir, readFile } from 'node:fs/promises';
 import { pathToFileURL } from 'node:url';
@@ -79,7 +80,7 @@ async function assertSubmitSetup(page, scope) {
   const setup = scope.locator('details.submit-cli-setup');
   await setup.locator('summary').click();
   await setup
-    .getByText('API tokenは、Jobを作ったプロジェクトの［プロジェクト設定］→「自分のAPI token」の［API tokenを発行］で、readとjobs:writeを選んで発行します。')
+    .getByText('API tokenは、Jobを作ったプロジェクトの［プロジェクト設定］→「自分のAPI token」の［このProject用のAPI tokenを発行］で、readとjobs:writeを選んで発行します。')
     .waitFor();
   const environment = await copySnippet(page, setup, '接続先とAPI token');
   assert.equal(
@@ -202,7 +203,7 @@ try {
     .evaluateAll((elements) => elements.map((element) => element.value || element.getAttribute('value')));
   assert.deepEqual(selectedScopes.sort(), ['jobs:write', 'read']);
   await tokenDialog.getByLabel('名前').fill(`submit-${runKey}`);
-  await tokenDialog.getByRole('button', { name: '保存' }).click();
+  await tokenDialog.getByRole('button', { name: '発行' }).click();
   await tokenDialog.getByText('API tokenは一度だけ表示されます', { exact: false }).waitFor();
   await tokenDialog.getByRole('button', { name: '閉じる' }).last().click();
   const issued = (await editor.get('/tokens')).items.find((token) => token.name === `submit-${runKey}`);
@@ -244,6 +245,7 @@ try {
   await phone.page.getByRole('button', { name: site.name, exact: true }).click();
   await phone.page.getByTestId('site-computer-details').locator('details.submit-cli-setup summary').click();
   await assertNoSidewaysScroll(phone.page, 'the manual site details');
+  await backToList(phone.page);
   await phone.page.getByRole('button', { name: ssh.name, exact: true }).click();
   await phone.page.getByTestId('worker-set-up-by').waitFor();
   assert.equal(await phone.page.getByTestId('worker-setup').count(), 0);

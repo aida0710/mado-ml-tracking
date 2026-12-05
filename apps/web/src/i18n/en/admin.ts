@@ -16,6 +16,7 @@ export const adminText = {
   adminAuditDescription:
     'Shows records from all projects and records outside projects (sign-in, user management, storage, notification channels, etc.), newest first.',
   newLocalUser: 'Create local user',
+  userFilters: 'User filters',
   userSearch: 'Search users',
   adminUserSearchPlaceholder: 'Name, username, or email address',
   userStatusAll: 'All statuses',
@@ -49,7 +50,7 @@ export const adminText = {
   localLoginDisabledNotice:
     'With the current API server setting (MMT_AUTH_MODE), local accounts cannot sign in. You can still create the account, but it can sign in only when MMT_AUTH_MODE is local or hybrid.',
   initialPassword: 'Initial password',
-  initialPasswordHint: '12–1024 UTF-8 bytes. Must be changed on first sign-in.',
+  initialPasswordHint: 'At least 12 ASCII characters (12–1024 UTF-8 bytes). Must be changed on first sign-in.',
   generatePassword: 'Generate',
   emailOptional: 'Email address (optional)',
   makeGlobalAdmin: 'Make global administrator',
@@ -66,9 +67,8 @@ export const adminText = {
   accountPassword: 'Password',
   passwordChange: 'Change password',
   accountTokens: 'My API tokens',
-  accountTokenProject: 'Project',
-  accountTokenAllProjects: 'All',
   accountTokenNoProjects: 'To issue an API token, create or join a project.',
+  accountAllProjectTokensApiOnly: 'Tokens usable in all projects cannot be issued here; issue them with the API.',
 } as const;
 
 export const adminTextTemplates = {

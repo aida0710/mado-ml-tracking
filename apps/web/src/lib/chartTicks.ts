@@ -1,4 +1,5 @@
 import { memoizePerIntlLocale } from '../i18n/intlFormatterCache';
+import { formatExponent } from './format';
 
 // 図の値の軸の目盛りのラベル。軸は幅が狭いので、ラベルは10文字ほどに収める。非常に大きい数や
 // 小さい数は指数表記に、バイトは2進の単位に切り替える。
@@ -30,18 +31,11 @@ const memoizePlainNumberFormat = (significantDigits: number) =>
 const getTickNumberFormat = memoizePlainNumberFormat(TICK_SIGNIFICANT_DIGITS);
 const getByteTickNumberFormat = memoizePlainNumberFormat(BYTE_TICK_SIGNIFICANT_DIGITS);
 
-/** `1e-15`、`2.5e+7`。仮数部は有効桁数を保ち、末尾の0は落とす。 */
-function exponentNumber(value: number): string {
-  const [mantissa = '', exponent = ''] = value.toExponential(TICK_SIGNIFICANT_DIGITS - 1).split('e');
-  const trimmed = mantissa.includes('.') ? mantissa.replace(/\.?0+$/, '') : mantissa;
-  return `${trimmed}e${exponent}`;
-}
-
 export function formatTickNumber(value: number): string {
   const magnitude = Math.abs(value);
   if (magnitude === 0) return '0';
   return magnitude >= EXPONENT_ABOVE || magnitude < EXPONENT_BELOW
-    ? exponentNumber(value)
+    ? formatExponent(value, TICK_SIGNIFICANT_DIGITS)
     : getTickNumberFormat().format(value);
 }
 

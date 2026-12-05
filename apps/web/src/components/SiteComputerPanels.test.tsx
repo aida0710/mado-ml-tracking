@@ -25,7 +25,7 @@ const someoneElse: ManualSiteOwnership = { kind: 'someoneElse', ownerName: 'Alic
 const PAGE_ORIGIN = 'https://mmt.example.test';
 const SUBMIT_ENVIRONMENT = `export MMT_API_URL=${PAGE_ORIGIN}\nprintf &#x27;API token: &#x27;; read -r -s MMT_API_TOKEN; echo`;
 const SUBMIT_TOKEN_WHERE =
-  'API tokenは、Jobを作ったプロジェクトの［プロジェクト設定］→「自分のAPI token」の［API tokenを発行］で、readとjobs:writeを選んで発行します。';
+  'API tokenは、Jobを作ったプロジェクトの［プロジェクト設定］→「自分のAPI token」の［このProject用のAPI tokenを発行］で、readとjobs:writeを選んで発行します。';
 
 describe('手動投入の案内', () => {
   beforeEach(() => vi.stubGlobal('window', { location: { origin: PAGE_ORIGIN } }));

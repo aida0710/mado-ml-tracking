@@ -29,6 +29,17 @@ Each computer's visibility decides whose Jobs run on it ([Computers and visibili
 
 The target list on the Job screens shows only the computers you can use. Sites that researchers added before visibility existed became Private, and sharing with Projects no longer exists. To let others use a site, its owner makes it Public.
 
+## Prepare a launcher {#prepare-a-launcher}
+
+Sites with automatic submission need a launcher, which logs in to the site over SSH and submits Jobs. You do not need one if you use only manual sites. Global administrators register launchers.
+
+1. Prepare a host for the launcher: a Linux host that can log in to the site's login node over SSH and reach this application's URL. Use Python 3.11 or later (to install `mado-tracking`) or Docker Compose.
+2. Click **Global settings** in the user menu at the top right, open **Launchers** in the sidebar (`/settings/launchers`), press **Register launcher**, and enter a name.
+3. The launcher token, an example `launcher.toml`, and the commands to run on the launcher host are shown once. Save a file that contains only the token (mode 600) at the `token_file` path, place `launcher.toml`, and run the commands. With Docker Compose, run `docker compose --profile launcher up -d launcher`.
+4. The launcher is running once **Last response** in the list updates. When you add a computer, choose this launcher with the automatic submission method.
+
+The `launcher.toml` settings and the Compose paths are in [deploy/sites/README.md](https://github.com/aida0710/mado-ml-tracking/blob/main/deploy/sites/README.md) in the repository.
+
 ## Add a computer {#add-a-computer}
 
 1. Click **Global settings** in the user menu at the top right, open **Computers** in the sidebar (`/settings/computers`), and press **Add computer**. Global administrators choose **Site** under **Type**; researchers get a dialog for sites only.
@@ -39,7 +50,7 @@ The target list on the Job screens shows only the computers you can use. Sites t
 4. For automatic sites, choose the account to log in as: one shared account for everyone, or each requester's own account.
 5. Enter the work directory (a path the compute nodes see the same way), the runner's Python (3.11 or later), the API URL as the runner reaches it, variables (`NAME=VALUE`), and so on.
 6. Pick a job shell template (PBS, Slurm, Grid Engine, Fujitsu TCS, or a GPU host without a scheduler using Docker or Apptainer) and adapt the queue, resources and groups to the site's documentation.
-7. Press **Save**. The computer's details (job shell, keys, your own settings) open below the list.
+7. Press **Add**. The computer's details (job shell, keys, your own settings) open in place of the list.
 
 Each save that changes the job shell makes a new version, and each Job records the version it was submitted with. Only the owner and global administrators can change the job shell and the settings.
 

@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { sortTrials, type SweepTrialOrder } from '../../lib/sweepTrials';
+import { ListFilterBar, ListFilterSelect } from '../ListFilters';
 import { ResponsiveTable } from '../ResponsiveTable';
 import { useLocale } from '../../i18n/useLocale';
 import { text } from '../../i18n/catalog';
@@ -16,13 +17,17 @@ export function SweepTrialsTable({
   const [order, setOrder] = useState<SweepTrialOrder>('trial_index');
   return (
     <div className="sweep-trials" data-testid="sweep-trials">
-      <label className="chart-selector">
-        <span>{text.sort}</span>
-        <select aria-label={text.sort} value={order} onChange={(event) => setOrder(event.target.value as SweepTrialOrder)}>
-          <option value="trial_index">{text.sweepSortByTrial}</option>
-          <option value="objective">{text.sweepSortByObjective}</option>
-        </select>
-      </label>
+      <ListFilterBar label={text.sweepTrialsOrder}>
+        <ListFilterSelect<SweepTrialOrder>
+          label={text.sort}
+          value={order}
+          options={[
+            { value: 'trial_index', label: text.sweepSortByTrial },
+            { value: 'objective', label: text.sweepSortByObjective },
+          ]}
+          onChange={(value) => setOrder(value || 'trial_index')}
+        />
+      </ListFilterBar>
       <ResponsiveTable
         rows={sortTrials(trials, order, objective.goal)}
         rowKey={(trial) => trial.id}

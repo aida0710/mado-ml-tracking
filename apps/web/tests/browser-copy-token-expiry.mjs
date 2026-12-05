@@ -57,8 +57,9 @@ async function selectOption(scope, label, option) {
   await scope.getByRole('option', { name: option, exact: true }).click();
 }
 
+// 設定のページでは、自分のtokenを発行するボタンは「自分のAPI token」の欄だけにある。
 async function openTokenForm(name) {
-  await guide.getByRole('button', { name: 'このProject用のAPI tokenを発行', exact: true }).click();
+  await page.locator('#settings-tokens').getByRole('button', { name: 'このProject用のAPI tokenを発行', exact: true }).click();
   const dialog = page.getByRole('dialog');
   await dialog.getByLabel('名前').fill(name);
   return dialog;
@@ -69,7 +70,7 @@ async function closeTokenDialog() {
 }
 
 async function saveToken(dialog) {
-  await dialog.getByRole('button', { name: '保存', exact: true }).click();
+  await dialog.getByRole('button', { name: '発行', exact: true }).click();
   await dialog.getByText('API tokenは一度だけ表示されます', { exact: false }).waitFor();
   return api.state.tokens.at(-1);
 }
@@ -115,7 +116,9 @@ try {
   }
   await page.setViewportSize({ width: 1440, height: 960 });
 
-  // コピーの失敗は、ボタンの名前の代わりに結果を出す（成功と同じく1.5秒で戻る）。
+  // コピーの失敗は、ボタンの名前の代わりに結果を出す（成功と同じく1.5秒で戻る）。設定のページでは
+  // 設定例が畳まれているので、開いてから試す。
+  await guide.getByText('設定例（インストール・環境変数・Python）', { exact: true }).click();
   const snippet = guide.locator('.code-snippet', { hasText: '環境変数' }).first();
   const snippetButton = snippet.getByRole('button');
   await snippetButton.scrollIntoViewIfNeeded();
@@ -141,7 +144,7 @@ try {
 
   const custom = await openTokenForm('browser-custom-duration');
   await selectOption(custom, '有効期限', '期間を指定');
-  await custom.getByLabel('有効期間', { exact: true }).fill(String(CUSTOM_DURATION_DAYS));
+  await custom.getByRole('spinbutton', { name: '有効期間', exact: true }).fill(String(CUSTOM_DURATION_DAYS));
   if (screenshots) {
     const expiryField = await custom.getByRole('combobox', { name: '有効期限', exact: true }).locator('..').boundingBox();
     const durationFields = await custom.locator('.token-expiry-duration').boundingBox();
@@ -161,12 +164,12 @@ try {
   await page.setViewportSize({ width: 1440, height: 960 });
   const fractional = await openTokenForm('browser-fractional-hours');
   await selectOption(fractional, '有効期限', '期間を指定');
-  await fractional.getByLabel('有効期間', { exact: true }).fill('0');
+  await fractional.getByRole('spinbutton', { name: '有効期間', exact: true }).fill('0');
   const issuedCount = api.state.tokens.length;
-  await fractional.getByRole('button', { name: '保存', exact: true }).click();
+  await fractional.getByRole('button', { name: '発行', exact: true }).click();
   await fractional.getByRole('alert').waitFor();
   assert.equal(api.state.tokens.length, issuedCount, 'zero duration must not issue a token');
-  await fractional.getByLabel('有効期間', { exact: true }).fill('1.5');
+  await fractional.getByRole('spinbutton', { name: '有効期間', exact: true }).fill('1.5');
   await selectOption(fractional, '単位', '時間');
   const beforeFractionalIssue = Date.now();
   const fractionalExpiry = Date.parse((await saveToken(fractional)).expiresAt);
@@ -176,7 +179,7 @@ try {
 
   const calendar = await openTokenForm('browser-calendar-expiry');
   await selectOption(calendar, '有効期限', 'カレンダーで指定');
-  const dateTimeInput = calendar.getByLabel('有効期限の日時', { exact: true });
+  const dateTimeInput = calendar.getByLabel('有効期限の日時');
   assert.equal(await dateTimeInput.getAttribute('type'), 'datetime-local');
   assert.ok(await dateTimeInput.evaluate(input => input.validity.valid), 'the calendar starts with a valid expiry');
   await calendar.getByText('時刻はAsia/Tokyoで指定します。', { exact: true }).waitFor();
@@ -186,11 +189,11 @@ try {
   assert.equal(await dateTimeInput.inputValue(), '2027-12-31T23:59', 'switching options must keep the chosen date');
   const beforeCalendarIssue = api.state.tokens.length;
   await dateTimeInput.fill('2000-01-01T00:00');
-  await calendar.getByRole('button', { name: '保存', exact: true }).click();
+  await calendar.getByRole('button', { name: '発行', exact: true }).click();
   assert.equal(await dateTimeInput.evaluate(input => input.validity.rangeUnderflow), true);
   assert.equal(api.state.tokens.length, beforeCalendarIssue, 'a past date must not issue a token');
   await dateTimeInput.fill('');
-  await calendar.getByRole('button', { name: '保存', exact: true }).click();
+  await calendar.getByRole('button', { name: '発行', exact: true }).click();
   assert.equal(await dateTimeInput.evaluate(input => input.validity.valueMissing), true);
   assert.equal(api.state.tokens.length, beforeCalendarIssue, 'an empty calendar must not issue a token');
   await dateTimeInput.fill('2027-12-31T23:59');

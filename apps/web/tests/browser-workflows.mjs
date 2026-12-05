@@ -75,6 +75,11 @@ async function startResumeAndStop() {
     await page.waitForURL(`**?execution=${running.id}`);
     await page.locator('.workflow-execution h2 .status-badge', { hasText: '実行中' }).waitFor();
 
+    // 選んだバージョンのステップは開いた状態で出し、実行のボタンは見出しの横に置く。
+    const steps = page.getByRole('region', { name: 'ステップ', exact: true });
+    await steps.locator('.workflow-step').first().getByText('Task', { exact: true }).waitFor();
+    await page.locator('.page-header').getByRole('button', { name: 'ワークフローを実行', exact: true }).waitFor();
+
     // 古いバージョンは求めたときに読む。
     const versionChoice = page.getByRole('combobox', { name: 'ワークフローのバージョン', exact: true });
     await versionChoice.click();
@@ -210,6 +215,26 @@ async function englishScreen() {
   }
 }
 
+async function emptyList() {
+  const session = await openSession();
+  const { page } = session;
+  try {
+    await page.route(
+      (url) => url.pathname === `/api/projects/${session.api.state.project.id}/workflows`,
+      (route) => route.fulfill({ json: { items: [] } }),
+    );
+    await page.goto(`${base}/projects/${session.api.state.project.id}/workflows`);
+    // 空の一覧は表を出さず、何を作ればよいかを示す。
+    await page.getByText('ワークフローはまだありません。', { exact: false }).waitFor();
+    assert.equal(await page.getByRole('table').count(), 0);
+    await shot(page, 'workflows-empty');
+    assert.deepEqual(session.pageErrors, []);
+    console.log('ok: an empty workflow list says what to create');
+  } finally {
+    await session.context.close();
+  }
+}
+
 async function definitionDialog() {
   const session = await openSession({ viewport: NARROW });
   const { page } = session;
@@ -230,7 +255,7 @@ async function definitionDialog() {
     assert.ok(await dialog.isVisible(), 'Escape on the list closed the dialog');
 
     // ステップを2つ作る。2つ目は1つ目の出力で学習する。
-    await dialog.getByLabel('名前', { exact: true }).fill('画面から作った前処理と学習');
+    await dialog.getByRole('textbox', { name: '名前', exact: true }).fill('画面から作った前処理と学習');
     await choose(first, 'Task', '音声の前処理', { exact: false });
     await dialog.getByRole('button', { name: 'ステップを追加', exact: true }).click();
     const second = dialog.locator('.workflow-step-editor').nth(1);
@@ -241,13 +266,13 @@ async function definitionDialog() {
     await choose(input, '出力元のステップ', '音声の前処理');
 
     // 1つ目のステップのキーの名前を変えても、2つ目のステップの出力元はそのまま。
-    const key = first.getByLabel('ステップのキー', { exact: true });
+    const key = first.getByRole('textbox', { name: 'ステップのキー', exact: true });
     await key.fill('clean');
     await key.blur();
     assert.equal((await input.getByRole('combobox', { name: '出力元のステップ', exact: true }).textContent()).trim(), '音声の前処理');
 
     // 前のステップが持つキーは使用済みと出て、参照はそのキーの変更に付いていかない。
-    const secondKey = second.getByLabel('ステップのキー', { exact: true });
+    const secondKey = second.getByRole('textbox', { name: 'ステップのキー', exact: true });
     const originalSecondKey = await secondKey.inputValue();
     await secondKey.fill('clean');
     await secondKey.blur();
@@ -259,13 +284,13 @@ async function definitionDialog() {
 
     // 断られたときは、ステップと入力と理由を示す。重み0も、ブラウザ自身の入力欄の検査でなく、
     // ここに出る。
-    const weight = input.getByLabel('混合比率の重み', { exact: true });
+    const weight = input.getByRole('spinbutton', { name: '混合比率の重み', exact: true });
     await weight.fill('0');
-    await dialog.getByRole('button', { name: '保存', exact: true }).click();
+    await dialog.getByRole('button', { name: '作成', exact: true }).click();
     await dialog.getByText('ステップ2の入力1: 重みは0より大きい数にしてください。').waitFor();
     await weight.fill('2');
     await input.getByRole('textbox', { name: '抽出条件（JSON）', exact: true }).fill('[1]');
-    await dialog.getByRole('button', { name: '保存', exact: true }).click();
+    await dialog.getByRole('button', { name: '作成', exact: true }).click();
     await dialog.getByText('ステップ2の入力1: 抽出条件は、{ } で囲んだ JSON のオブジェクトにしてください（条件が無ければ {}）。').waitFor();
 
     // 1つ目のステップを削除するときは確認を求め、そのあと2つ目のステップに出力元が無くなったと出る。
@@ -288,9 +313,9 @@ async function definitionDialog() {
 
     // 保存したワークフローはそのページを開く。未保存の変更の確認が画面の移動を止めることはない。
     await page.getByRole('button', { name: 'ワークフローを作成', exact: true }).click();
-    await dialog.getByLabel('名前', { exact: true }).fill('前処理だけ');
+    await dialog.getByRole('textbox', { name: '名前', exact: true }).fill('前処理だけ');
     await choose(dialog.locator('.workflow-step-editor').first(), 'Task', '音声の前処理', { exact: false });
-    await dialog.getByRole('button', { name: '保存', exact: true }).click();
+    await dialog.getByRole('button', { name: '作成', exact: true }).click();
     await page.waitForURL(`**/workflows/${session.workflows.state.workflow.id}**`);
     assert.equal(await unsaved.count(), 0);
     const [created] = session.workflows.state.created;
@@ -396,14 +421,18 @@ async function runDetailsAndJobs() {
       },
     ];
     await page.setViewportSize(DESKTOP);
-    await page.goto(`${base}/projects/${api.state.project.id}/jobs`);
-    const resumeLink = page.getByRole('link', { name: 'ワークフローの画面で再開', exact: true });
+    // 操作は選んだJobの詳細にある。
+    await page.goto(`${base}/projects/${api.state.project.id}/jobs?job=00000000-0000-4000-8000-0000000f0a01`);
+    const detail = page.locator('.job-detail');
+    const resumeLink = detail.getByRole('link', { name: 'ワークフローの画面で再開', exact: true });
     await resumeLink.waitFor();
     assert.equal(await page.getByRole('button', { name: '新しいRunで再実行' }).count(), 0);
     assert.ok((await resumeLink.getAttribute('href')).endsWith(`?execution=${failed.id}`));
     // 終わったステップには再開するものが無い。そのJobは実行を開くだけ。
-    const openLink = page.getByRole('link', { name: 'ワークフローを開く', exact: true });
-    assert.equal(await openLink.count(), 1);
+    await page.goto(`${base}/projects/${api.state.project.id}/jobs?job=00000000-0000-4000-8000-0000000f0a03`);
+    const openLink = detail.getByRole('link', { name: 'ワークフローを開く', exact: true });
+    await openLink.waitFor();
+    assert.equal(await detail.getByRole('link', { name: 'ワークフローの画面で再開' }).count(), 0);
     assert.ok((await openLink.getAttribute('href')).endsWith(`?execution=${finished.id}`));
     await page.goto(`${base}/projects/${api.state.project.id}/jobs?job=00000000-0000-4000-8000-0000000f0a02`);
     await page.getByText('workerを新しいmado-trackingに更新すると受け取ります', { exact: false }).waitFor();
@@ -500,6 +529,7 @@ try {
     startResumeAndStop,
     whatViewersAndOtherEditorsSee,
     englishScreen,
+    emptyList,
     definitionDialog,
     runDetailsAndJobs,
     confirmationsFollowTheExecution,

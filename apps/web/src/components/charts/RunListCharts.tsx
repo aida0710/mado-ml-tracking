@@ -1,4 +1,5 @@
 import { useId, useMemo, useState } from 'react';
+import { ChevronDown, ChevronUp } from 'lucide-react';
 import type { Run, RunGroupBy, RunSearchRequest } from '@mmt/contracts';
 import { ChartPanelGrid, type ChartLayoutChange } from './ChartPanelGrid';
 import { RunGroupingControl } from './RunGroupingControl';
@@ -23,7 +24,8 @@ export type RunSearchConditions = Omit<RunSearchRequest, 'limit' | 'cursor'>;
 /**
  * Runの一覧の上の図。選んだRunか検索の上位を、パネルごとに重ねて描く。グループ化したときは、
  * 代わりに検索全体の各グループの平均と範囲を描く。分布のパネルは既定で対象を平均し、グループ化は
- * 対象をまとめる分布のパネルにだけ当たる。
+ * 対象をまとめる分布のパネルにだけ当たる。図の領域は最初は1段ほどの高さで中をスクロールし、
+ * 図を開いてもRunの表が画面から押し出されないようにする。
  */
 export function RunListCharts({
   projectId,
@@ -39,6 +41,7 @@ export function RunListCharts({
   useLocale();
   const id = useId();
   const [target, setTarget] = useState<ChartTarget>('top');
+  const [isAreaExpanded, setIsAreaExpanded] = useState(false);
   const conditionsKey = JSON.stringify(conditions);
   const topRuns = useQuery({ key: `${projectId}:run-list-charts:${conditionsKey}`, load: (signal) =>
     trackingApi.searchRuns(projectId, { ...conditions, limit: RUN_LIST_CHART_LIMIT }, signal),
@@ -93,54 +96,66 @@ export function RunListCharts({
     updateLayout((current) => setPanelsGroupBy(change(current), appliedGrouping));
 
   return (
-    <div className="run-list-visuals">
-      {isLoading && !isCustomized ? (
-        <Loading />
-      ) : (
-        <ChartPanelGrid
-          projectId={projectId}
-          layout={layout}
-          source={{
-            runIds,
-            // グループは検索全体を対象にする。選んだRunは、その中だけでグループ化する。
-            ...(target === 'top' ? { search: conditions } : {}),
-          }}
-          runLabels={Object.fromEntries(knownRuns.map((run) => [run.id, run.name]))}
-          live={live}
-          metricKeys={keys.metricKeys}
-          distributions={distributions}
-          groupingEnabled
-          onLayoutChange={changeLayout}
-          {...(isCustomized ? { onResetLayout: resetLayout } : {})}
-          toolbar={
-            <>
-              <label className="toolbar-item" htmlFor={`${id}-target`}>
-                <span>{text.chartTarget}</span>
-                <select
-                  id={`${id}-target`}
-                  value={target}
-                  onChange={(event) => setTarget(event.target.value as ChartTarget)}
-                >
-                  <option value="top">{textTemplates.chartTopRuns(RUN_LIST_CHART_LIMIT)}</option>
-                  <option value="selected">{textTemplates.chartSelectedRuns(selectedIds.length)}</option>
-                </select>
-              </label>
-              <RunGroupingControl
-                value={grouping}
-                tagKeys={keys.tagKeys}
-                paramKeys={keys.paramKeys}
-                onChange={changeGrouping}
-              />
-              {isCompleteGrouping(grouping) && (
-                <span className="muted">{text.chartGroupingAppliesToAll}</span>
-              )}
-            </>
-          }
-        />
-      )}
-      <aside className="run-list-analysis">
-        <RunAnalysisPanel projectId={projectId} runSet={{ search: conditions }} />
-      </aside>
+    <div className="run-list-charts">
+      <div id={`${id}-visuals`} className={`run-list-visuals ${isAreaExpanded ? '' : 'limited'}`.trim()}>
+        {isLoading && !isCustomized ? (
+          <Loading />
+        ) : (
+          <ChartPanelGrid
+            projectId={projectId}
+            layout={layout}
+            source={{
+              runIds,
+              // グループは検索全体を対象にする。選んだRunは、その中だけでグループ化する。
+              ...(target === 'top' ? { search: conditions } : {}),
+            }}
+            runLabels={Object.fromEntries(knownRuns.map((run) => [run.id, run.name]))}
+            live={live}
+            metricKeys={keys.metricKeys}
+            distributions={distributions}
+            groupingEnabled
+            onLayoutChange={changeLayout}
+            {...(isCustomized ? { onResetLayout: resetLayout } : {})}
+            toolbar={
+              <>
+                <label className="toolbar-item" htmlFor={`${id}-target`}>
+                  <span>{text.chartTarget}</span>
+                  <select
+                    id={`${id}-target`}
+                    value={target}
+                    onChange={(event) => setTarget(event.target.value as ChartTarget)}
+                  >
+                    <option value="top">{textTemplates.chartTopRuns(RUN_LIST_CHART_LIMIT)}</option>
+                    <option value="selected">{textTemplates.chartSelectedRuns(selectedIds.length)}</option>
+                  </select>
+                </label>
+                <RunGroupingControl
+                  value={grouping}
+                  tagKeys={keys.tagKeys}
+                  paramKeys={keys.paramKeys}
+                  onChange={changeGrouping}
+                />
+                {isCompleteGrouping(grouping) && (
+                  <span className="muted">{text.chartGroupingAppliesToAll}</span>
+                )}
+              </>
+            }
+          />
+        )}
+        <aside className="run-list-analysis">
+          <RunAnalysisPanel projectId={projectId} runSet={{ search: conditions }} />
+        </aside>
+      </div>
+      <button
+        type="button"
+        className="button small run-list-visuals-toggle"
+        aria-expanded={isAreaExpanded}
+        aria-controls={`${id}-visuals`}
+        onClick={() => setIsAreaExpanded(!isAreaExpanded)}
+      >
+        {isAreaExpanded ? <ChevronUp size={14} /> : <ChevronDown size={14} />}
+        {isAreaExpanded ? text.chartAreaCollapse : text.chartAreaExpand}
+      </button>
     </div>
   );
 }

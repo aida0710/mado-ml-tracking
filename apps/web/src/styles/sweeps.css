@@ -32,6 +32,10 @@
   padding-top: 12px;
   margin-bottom: 12px;
 }
+/* 上の段の最後はGPUの一覧で、入力欄ほど下の余白が無い。狭い画面で1列になっても、目的の線を離す。 */
+.sweep-create-form .sweep-objective {
+  margin-top: 8px;
+}
 .sweep-create-form legend {
   font-weight: 600;
   font-size: var(--font-size-base);

@@ -24,6 +24,7 @@ export const notificationsText = localized({
   notificationConfiguredYes: '設定済み',
   notificationConfiguredNo: '未設定（API serverに変数が無い）',
   notificationSmtpUnconfigured: '未設定（SMTPの送信設定が無い）',
+  notificationStateUnsendable: '送信不可',
   notificationUrlEnv: 'URLを参照する環境変数名（MMT_NOTIFICATION_で始まる）',
   notificationSecretEnv: '署名の鍵を参照する環境変数名（MMT_NOTIFICATION_で始まる）',
   notificationRecipients: '宛先のメールアドレス（1行に1件）',
@@ -52,6 +53,7 @@ export const notificationsText = localized({
     '環境変数名はMMT_NOTIFICATION_で始め、英大文字・数字・_だけで書いてください',
   notificationRules: '通知ルール',
   newNotificationRule: '通知ルールを作成',
+  editNotificationRule: '通知ルールを変更',
   notificationRulesEmpty: '通知ルールはまだありません',
   notificationRuleChannel: '通知先',
   notificationRuleEvents: '通知するイベント',
@@ -60,8 +62,8 @@ export const notificationsText = localized({
   notificationRuleRunKinds: 'Runの実行種別（未選択ならすべて）',
   notificationRuleExperiments: '実験（未選択ならすべて）',
   notificationRuleAutomationOnly: '自動実行が起動したRunだけ',
-  notificationRuleFixedSettings:
-    '作成後は有効・無効のみ変更できます。条件を変える場合は新しいルールを作成してください。',
+  notificationRuleChannelDisabled: '通知先が無効です',
+  notificationRuleChannelUnsendable: '通知先に送信設定がありません',
   notificationRuleChannelRequired: '通知先を選択してください',
   notificationRuleEventsRequired: '通知するイベントを1つ以上選択してください',
   notificationEnable: '有効にする',
@@ -127,6 +129,13 @@ export const notificationsTextTemplates = localized({
     `${name}（${kind}・未設定）`,
   notificationRuleFilterRunKinds: (kinds: string) => `実行種別: ${kinds}`,
   notificationRuleFilterExperiments: (count: number) => `実験: ${count}件`,
+  // 行ごとのボタンを読み上げで区別する。見えている文字（変更・無効にする）を名前の中に残す。
+  // 行ごとに同じ文字のボタンが並ぶので、読み上げではどの通知先のものかを名前で示す。見える文字を含める。
+  editNotificationChannelFor: (channel: string) => `通知先「${channel}」を変更`,
+  testNotificationChannelFor: (channel: string) => `通知先「${channel}」へテスト送信`,
+  editNotificationRuleFor: (channel: string) => `「${channel}」への通知ルールを変更`,
+  toggleNotificationRuleFor: (channel: string, action: string) =>
+    `「${channel}」への通知ルールを${action}`,
   notificationTestError: (reason: string) => `テスト送信に失敗しました: ${reason}`,
   notificationErrorHttp: (status: string) => `送信先がHTTP ${status}を返しました`,
   notificationErrorSmtp: (reply: string) => `SMTPサーバーが${reply}を返しました`,

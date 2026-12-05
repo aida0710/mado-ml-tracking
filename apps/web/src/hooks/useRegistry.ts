@@ -38,7 +38,7 @@ export function useRegistry<T extends RegistryItem, V extends RegistryVersion>(
       ? lookup.value
         ? loaders.parentId(lookup.value)
         : ''
-      : (list.value?.[0]?.id ?? ''));
+      : '');
   const selected = list.value?.find((item) => item.id === selectedId);
   const versions = useQuery({ key: selected ? `${key}:versions:${selected.id}` : null, load: (signal) =>
     loaders.versions(selectedId, signal),
@@ -52,23 +52,11 @@ export function useRegistry<T extends RegistryItem, V extends RegistryVersion>(
       : requestedVersionId && (lookup.value === null || (versions.value && !selectedVersion))
         ? text.versionNotFound
         : null;
+  // 項目かバージョンをURLで指している間は、その詳細を開いている。指していなければ一覧だけを出す。
+  const isItemRequested = Boolean(requestedId || requestedVersionId);
   const selectItem = (id: string) => setParams({ id });
+  const closeItem = () => setParams({});
   const selectVersion = (id: string) => setParams({ id: selectedId, version: id });
-  /**
-   * 既定で開いた項目（一覧の先頭）をURLに書き、アーカイブなどで読み直して一覧の下に移っても、
-   * 開いたままにする。
-   */
-  function pinSelectedItem() {
-    if (requestedId || !selectedId) return;
-    setParams(
-      (current) => {
-        const next = new URLSearchParams(current);
-        next.set('id', selectedId);
-        return next;
-      },
-      { replace: true },
-    );
-  }
   function reload() {
     list.reload();
     versions.reload();
@@ -81,9 +69,10 @@ export function useRegistry<T extends RegistryItem, V extends RegistryVersion>(
     versions,
     selectedVersion,
     selectionError,
+    isItemRequested,
     selectItem,
+    closeItem,
     selectVersion,
-    pinSelectedItem,
     reload,
   };
 }

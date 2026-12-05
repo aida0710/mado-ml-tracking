@@ -208,7 +208,7 @@ export function DatasetFolderVersionDialog({
         <ErrorNotice message={folder.creationError} />
         <footer>
           <button type="button" className="button" disabled={busy} onClick={onClose}>
-            {text.close}
+            {folder.hasStarted ? text.close : text.cancel}
           </button>
           {folder.isUploaded && folder.creationError && (
             <button type="button" className="button primary" disabled={busy} onClick={folder.retryCreate}>

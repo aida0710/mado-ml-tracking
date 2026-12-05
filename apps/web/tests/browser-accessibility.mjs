@@ -3,6 +3,7 @@
 // テーマでも3:1を保ち、軸の文字は4.5:1。どの画面もブラウザのタブに名前を付ける。ユーザーメニュー、
 // ポップオーバー、ダイアログは、キーボードで期待される位置にフォーカスを置く。MMT_AXE_CORE_PATH
 // （axe.min.js）を渡すと、axeが主な画面でWCAG 2.1 A/AAの違反を見つけない。
+import { openFirstListItem } from './registryList.mjs';
 import assert from 'node:assert/strict';
 import { pathToFileURL } from 'node:url';
 import { createBrowserApi } from './browserApi.mjs';
@@ -166,7 +167,8 @@ try {
     const panels = page.locator('.chart-panel');
     const panelOf = (title) => panels.filter({ has: page.getByRole('heading', { name: title, exact: true }) });
     await panelOf('accuracy').locator('.chart-legend-item').nth(1).waitFor();
-    await panelOf(KEY_WITHOUT_FIRST_RUN).locator('.chart-legend-item').first().waitFor();
+    const loneLine = panelOf(KEY_WITHOUT_FIRST_RUN).locator('.chart-line');
+    await loneLine.first().waitFor();
     const legendStyles = (panel) =>
       panel.locator('.chart-legend-item').evaluateAll((items) =>
         Object.fromEntries(
@@ -180,10 +182,13 @@ try {
         ),
       );
     const bothRuns = await legendStyles(panelOf('accuracy'));
-    const oneRun = await legendStyles(panelOf(KEY_WITHOUT_FIRST_RUN));
-    assert.equal(Object.keys(oneRun).length, 1);
-    for (const [label, style] of Object.entries(oneRun))
-      assert.equal(style, bothRuns[label], `${label} keeps its style where the other Run logged nothing`);
+    // 線が1本の図には凡例を出さないので、線そのものの色と形を比べる。
+    assert.equal(await loneLine.count(), 1);
+    assert.equal(await panelOf(KEY_WITHOUT_FIRST_RUN).locator('.chart-legend-item').count(), 0);
+    const loneStyle = await loneLine.evaluate(
+      (line) => `${line.getAttribute('stroke')} ${line.getAttribute('stroke-dasharray')}`,
+    );
+    assert.equal(loneStyle, bothRuns[secondRun.name], 'the Run keeps its style where the other Run logged nothing');
     await context.close();
   }
 
@@ -324,6 +329,7 @@ try {
     assert.ok(footer <= PHONE.height, `保存 is in view (${footer})`);
     await page.keyboard.press('Escape');
     await page.goto(`${projectBase}/codes`);
+    await openFirstListItem(page);
     await page.getByRole('button', { name: 'バージョンを作成' }).first().click();
     const width = await page.locator('dialog[open]').evaluate((element) => element.getBoundingClientRect().width);
     assert.equal(Math.round(width), PHONE.width, 'the code version dialog fills the screen');

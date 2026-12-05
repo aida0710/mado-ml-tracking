@@ -28,6 +28,7 @@ export function ExperimentDialog({
   return (
     <FormDialog
       title={text.newExperiment}
+      submitLabel={text.create}
       fields={[
         { name: 'name', label: text.name, required: true, hint: text.experimentNameHint },
         { name: 'description', label: text.description, type: 'textarea' },

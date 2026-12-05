@@ -31,7 +31,9 @@ export const storageText = {
   storageMultipartEnabled: 'Use multipart uploads (otherwise limited to 5GiB per file)',
   storagePartSize: 'Multipart part size (MiB)',
   storageAccessKeyId: 'Access key ID (optional)',
-  storageSecretAccessKey: 'Secret access key',
+  storageSecretAccessKey: 'Secret access key (optional)',
+  storageSecretAccessKeyHint:
+    "Enter it together with the access key ID. Leave both blank to use the credentials in the API server's environment.",
   storageSecretConfigured: 'Configured (leave blank to keep unchanged)',
   storageEnabled: 'Enabled (existing artifacts remain readable when disabled)',
   storageTest: 'Connection test',

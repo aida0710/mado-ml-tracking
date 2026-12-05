@@ -6,8 +6,9 @@ import type { ComputeTargetVisibility } from '@mmt/contracts';
 // ProjectのComputeの画面に出す、利用者が使えるコンピュータを読むだけの一覧。
 export const computersText = localized({
   computersHint:
-    'すべてのコンピュータが出ます。自分が使えないもの（他の人のPrivate）は、名前・種類・所有者・公開範囲・状態だけを出します。',
+    'すべてのコンピュータが出ます。使えるコンピュータは、選ぶと詳細を開きます。自分が使えないもの（他の人のPrivate）は、名前・種類・所有者・公開範囲・状態だけを出します。',
   noComputers: 'コンピュータはまだありません',
+  noComputersNextStep: '［コンピュータを追加］で、Jobを動かすPCやサーバーを足してください。',
   // Job・Task・フック・自動実行ルールのコンピュータが、すべてのコンピュータの一覧にもう無いとき。
   computerDeleted: '削除されたコンピュータ',
   computerKind: '種類',

@@ -402,7 +402,7 @@ try {
   const addedKey = adding.getByRole('combobox', { name: '分布のkey' });
   await addedKey.waitFor();
   assert.equal(await addedKey.inputValue(), 'language_error_rate', 'the first key fills a draft opened before the keys');
-  assert.ok(await adding.getByRole('button', { name: '保存' }).isEnabled());
+  assert.ok(await adding.getByRole('button', { name: '追加' }).isEnabled());
   await adding.getByRole('button', { name: 'キャンセル' }).click();
 
   isDistributionKeysFailing = true;

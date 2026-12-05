@@ -1,6 +1,8 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
-import { ChartLine, Plus, RefreshCw, Terminal } from 'lucide-react';
+import { Plus, RefreshCw, Terminal } from 'lucide-react';
+import { narrowerThan } from '@mado/design-system/layout';
+import { useMediaQuery } from '@mado/design-system/react';
 import type { Experiment, RunSearchRequest, RunStatus } from '@mmt/contracts';
 import { trackingApi } from '../api/tracking';
 import { useProject } from '../hooks/useProject';
@@ -17,9 +19,11 @@ import { ErrorNotice, Resource } from '../components/Feedback';
 import { FormDialog } from '../components/FormDialog';
 import { ExperimentSidebar } from '../components/runs/ExperimentSidebar';
 import { RunToolbar } from '../components/runs/RunToolbar';
+import { RunListViewActions } from '../components/runs/RunListViewActions';
 import { RunTable } from '../components/runs/RunTable';
 import { RunSelectionBar } from '../components/runs/RunSelectionBar';
 import { RunPagination } from '../components/runs/RunPagination';
+import { RunListJumpButton } from '../components/runs/RunListJumpButton';
 import { SavedViewsMenu } from '../components/runs/SavedViewsMenu';
 import { getRunColumnNames } from '../components/runs/runColumnNames';
 import { RunListCharts } from '../components/charts/RunListCharts';
@@ -27,18 +31,20 @@ import { RunDialog } from '../dialogs/RunDialog';
 import { ExperimentDialog } from '../dialogs/ExperimentDialog';
 import { getFieldValue } from '../lib/formValues';
 import { downloadBlob } from '../lib/fileDownload';
-import { runSortOrderBy, toRunSearchConditions } from '../lib/runFilter';
+import { listRunFilterFieldPaths, runSortOrderBy, toRunSearchConditions } from '../lib/runFilter';
 import { recordedRunCount, withCreatedExperiment } from '../lib/experimentList';
 import { runListEmptyMessage } from '../lib/runListEmptyMessage';
 import { getRunChartKeys } from '../lib/runChartKeys';
 import {
   defaultRunColumns,
+  filterColumnKeys,
   metricColumn,
   parameterColumn,
   RUN_BASE_COLUMNS,
   RUN_DESCRIPTION_COLUMN,
   tagColumn,
   toggleColumn,
+  withFilterColumns,
 } from '../lib/runColumns';
 import {
   CHARTS_OPEN,
@@ -67,6 +73,8 @@ export function ExperimentsPage() {
   const { experimentId, searchText, status, kinds, sort } = listConditions;
   const kindsParam = formatRunKinds(kinds);
   const isChartsOpen = params.get(RUN_LIST_PARAMS.charts) === CHARTS_OPEN;
+  const isPhone = useMediaQuery(narrowerThan('sm'));
+  const runListRef = useRef<HTMLElement>(null);
   const cursorHistory = (params.get(CURSOR_HISTORY_PARAM) ?? '')
     .split(CURSOR_SEPARATOR)
     .filter(Boolean);
@@ -112,12 +120,17 @@ export function ExperimentsPage() {
     setIsExportTruncated(exported.truncated);
   }
   const experiment = experiments.value?.find((item) => item.id === experimentId);
-  // まだ何も記録していなければ、次にやることはSDKからの記録なので、ガイドを開いた状態で始める。
-  const isRecordingGuideOpen =
-    recordingGuideChoice ??
+  const isNarrowed = Boolean(searchText || status || kinds.length || cursorHistory.length);
+  const isNothingRecorded =
     recordedRunCount(withCreatedExperiment(experiments.value, createdExperiment), experimentId) === 0;
+  // まだ何も記録していなければ、次にやることはSDKからの記録なので、ガイドを開いた状態で始める。
+  const isRecordingGuideOpen = recordingGuideChoice ?? isNothingRecorded;
   const hasNoExperiments = experiments.value?.length === 0;
   const shownRuns = runs.value?.items ?? [];
+  // 空の一覧には、絞り込み・並び順・列・CSV・図の操作を出さず、空であることと次にやることだけを出す。
+  // 絞り込んで空になったときは、条件を戻せるよう操作を残す。実験の一覧のRunの数が古くても、検索で
+  // Runが出ていれば操作を出す。
+  const isListControlShown = !isNothingRecorded || isNarrowed || shownRuns.length > 0;
   const { metricNames, parameterNames } = getRunColumnNames(shownRuns);
   const savedView = useRunListSavedView({
     projectId: project.id,
@@ -125,6 +138,15 @@ export function ExperimentsPage() {
     defaultColumns: defaultRunColumns(metricNames, parameterNames),
   });
   const { columns } = savedView;
+  // 絞り込みに使ったメトリクスなどは、選んだ列に無くても、その絞り込みのあいだ表に出す。
+  const filterConditions = toRunSearchConditions(searchText);
+  const filterColumns =
+    'filter' in filterConditions
+      ? filterColumnKeys(listRunFilterFieldPaths(filterConditions.filter))
+      : [];
+  const shownColumns = withFilterColumns(columns, filterColumns);
+  const isColumnHeldByFilter = (name: string) =>
+    filterColumns.includes(name) && !columns.some((column) => column.key === name);
   // 保存ビューの列は、このページのどのRunにも無くても選べるようにしておく。
   const columnNames = [
     ...new Set([
@@ -136,7 +158,7 @@ export function ExperimentsPage() {
       ...columns.map((column) => column.key),
     ]),
   ];
-  const isColumnVisible = (name: string) => columns.some((column) => column.key === name);
+  const isColumnVisible = (name: string) => shownColumns.some((column) => column.key === name);
   // 条件を変えたら最初のページからやり直す。cursorは1つの検索のものだから。
   function updateParams(updates: Record<string, string>) {
     setParams((previous) => {
@@ -172,7 +194,7 @@ export function ExperimentsPage() {
           eyebrow={project.name}
           description={
             experiment ? (
-              <CopyableValue label={text.experimentId} value={experiment.id} />
+              <CopyableValue label={text.experimentId} value={experiment.id} compact />
             ) : (
               project.description
             )
@@ -208,53 +230,57 @@ export function ExperimentsPage() {
           }
         />
         {isRecordingGuideOpen && <RecordingConnectionGuide experiment={experiment} />}
-        <SavedViewsMenu
-          projectId={project.id}
-          actor={{ userId: user.id, role: project.role }}
-          views={savedView.views}
-          activeView={savedView.activeView}
-          hasUnsavedChanges={savedView.isChanged}
-          readCurrentState={savedView.readCurrentState}
-          viewUrl={(viewId) => savedViewUrl(window.location.origin, project.id, viewId)}
-          onOpen={savedView.openView}
-          onSaved={savedView.finishSave}
-          onDeleted={() => savedView.openView(null)}
-        />
         {savedView.notice && (
           <p className="notice" role="status">
             {savedView.notice}
           </p>
         )}
         <ErrorNotice message={savedView.openError} />
-        <RunToolbar
-          searchText={searchText}
-          status={status}
-          kinds={kinds}
-          sort={sort}
-          metricNames={metricNames}
-          columnNames={columnNames}
-          isColumnVisible={isColumnVisible}
-          filterRejection={filterRejection}
-          onSearch={(value) => updateParams({ q: value })}
-          onStatusChange={(value) => updateParams({ status: value })}
-          onKindsChange={(value) => updateParams({ [RUN_LIST_PARAMS.kinds]: formatRunKinds(value) })}
-          onSortChange={(value) => updateParams({ sort: value })}
-          onColumnToggle={(name) => savedView.setColumns(toggleColumn(columns, name))}
-          exportingCsv={csvExport.pending}
-          onExportCsv={() => void exportSearchCsv()}
-        />
-        <div className="section-actions run-chart-toggle">
-          <button
-            type="button"
-            className="button small"
-            aria-expanded={isChartsOpen}
-            onClick={() => updateParams({ [RUN_LIST_PARAMS.charts]: isChartsOpen ? '' : CHARTS_OPEN })}
-          >
-            <ChartLine size={14} />
-            {isChartsOpen ? text.hideCharts : text.showCharts}
-          </button>
-        </div>
-        {isChartsOpen && (
+        {isListControlShown && (
+          <>
+            <div className="run-list-bar">
+              <SavedViewsMenu
+                projectId={project.id}
+                actor={{ userId: user.id, role: project.role }}
+                views={savedView.views}
+                activeView={savedView.activeView}
+                hasUnsavedChanges={savedView.isChanged}
+                readCurrentState={savedView.readCurrentState}
+                viewUrl={(viewId) => savedViewUrl(window.location.origin, project.id, viewId)}
+                onOpen={savedView.openView}
+                onSaved={savedView.finishSave}
+                onDeleted={() => savedView.openView(null)}
+              />
+              <RunListViewActions
+                columnNames={columnNames}
+                isColumnVisible={isColumnVisible}
+                isColumnHeldByFilter={isColumnHeldByFilter}
+                onColumnToggle={(name) => savedView.setColumns(toggleColumn(columns, name))}
+                isExportingCsv={csvExport.pending}
+                onExportCsv={() => void exportSearchCsv()}
+                isChartsOpen={isChartsOpen}
+                onChartsToggle={() =>
+                  updateParams({ [RUN_LIST_PARAMS.charts]: isChartsOpen ? '' : CHARTS_OPEN })
+                }
+              />
+              {isChartsOpen && isPhone && <RunListJumpButton target={runListRef} />}
+            </div>
+            <RunToolbar
+              searchText={searchText}
+              status={status}
+              kinds={kinds}
+              sort={sort}
+              metricNames={metricNames}
+              isPhone={isPhone}
+              filterRejection={filterRejection}
+              onSearch={(value) => updateParams({ q: value })}
+              onStatusChange={(value) => updateParams({ status: value })}
+              onKindsChange={(value) => updateParams({ [RUN_LIST_PARAMS.kinds]: formatRunKinds(value) })}
+              onSortChange={(value) => updateParams({ sort: value })}
+            />
+          </>
+        )}
+        {isChartsOpen && isListControlShown && (
           <ChartPanelLayoutSourceContext.Provider value={savedView.chartLayoutSource}>
             <RunListCharts
               projectId={project.id}
@@ -273,7 +299,8 @@ export function ExperimentsPage() {
         )}
         <Resource query={runs}>
           {(page) => (
-            <>
+            // ［Runの一覧へ］（図を開いたスマートフォン）の移り先。フォーカスを受けて名前を読み上げる。
+            <section ref={runListRef} className="run-list-results" aria-label={text.runList} tabIndex={-1}>
               <RunSelectionBar
                 projectId={project.id}
                 selectedIds={selectedIds}
@@ -284,29 +311,31 @@ export function ExperimentsPage() {
               <RunTable
                 projectId={project.id}
                 runs={page.items}
-                columns={columns}
+                columns={shownColumns}
                 onColumnsChange={savedView.setColumns}
                 selectedIds={selectedIds}
                 onSelectedIdsChange={setSelectedIds}
                 empty={runListEmptyMessage({
-                  isNarrowed: Boolean(searchText || status || kinds.length || cursorHistory.length),
+                  isNarrowed,
                   experimentCount: experiments.value?.length,
                   isExperimentChosen: Boolean(experiment),
                   canEdit,
                 })}
               />
-              <RunPagination
-                pageNumber={cursorHistory.length + 1}
-                shownCount={page.items.length}
-                pageSize={RUNS_PER_PAGE}
-                hasNextPage={page.nextCursor !== null}
-                onFirst={() => showCursorHistory([])}
-                onPrevious={() => showCursorHistory(cursorHistory.slice(0, -1))}
-                onNext={() =>
-                  page.nextCursor && showCursorHistory([...cursorHistory, page.nextCursor])
-                }
-              />
-            </>
+              {(page.items.length > 0 || isNarrowed) && (
+                <RunPagination
+                  pageNumber={cursorHistory.length + 1}
+                  shownCount={page.items.length}
+                  pageSize={RUNS_PER_PAGE}
+                  hasNextPage={page.nextCursor !== null}
+                  onFirst={() => showCursorHistory([])}
+                  onPrevious={() => showCursorHistory(cursorHistory.slice(0, -1))}
+                  onNext={() =>
+                    page.nextCursor && showCursorHistory([...cursorHistory, page.nextCursor])
+                  }
+                />
+              )}
+            </section>
           )}
         </Resource>
       </section>
@@ -340,6 +369,7 @@ export function ExperimentsPage() {
       {dialog === 'tag' && (
         <FormDialog
           title={text.addTag}
+          submitLabel={text.add}
           fields={[
             { name: 'key', label: text.tagKey, required: true },
             { name: 'value', label: text.tagValue, required: true },

@@ -274,9 +274,11 @@ try {
     const { context, page, errors } = await openHarness('experimentId=exp-300');
     await page.getByTestId('parallel-selection-count').waitFor();
     assert.deepEqual(await selectionCount(page), { total: SMALL_RUN_COUNT, selected: SMALL_RUN_COUNT });
-    // 既定の軸は重要度の順。lr、optimizer、dropout、batch_size、最後に目的metric。
+    // 既定の軸は重要度の順。lr、optimizer、dropout、batch_size、最後に目的metric（目的を決めていない
+    // ので、名前の順で先のaccuracyではなく損失のloss）。
+    assert.equal(await page.getByLabel('目的metric').inputValue(), 'loss');
     const axisKeys = await page.locator('.parallel-axis').evaluateAll((nodes) => nodes.map((node) => node.dataset.axisKey));
-    assert.deepEqual(axisKeys, ['params.lr', 'params.optimizer', 'params.dropout', 'params.batch_size', 'metrics.accuracy']);
+    assert.deepEqual(axisKeys, ['params.lr', 'params.optimizer', 'params.dropout', 'params.batch_size', 'metrics.loss']);
     await screenshot(page, '01-parallel-300');
 
     await dragOnAxis(page, 'params.lr', 0.1, 0.45);
@@ -286,7 +288,8 @@ try {
       (expected) => document.querySelector('[data-testid="run-list-selection"]')?.dataset.count === String(expected),
       brushed.selected,
     );
-    await dragOnAxis(page, 'metrics.accuracy', 0.5, 1.0);
+    // lrを大きい側で絞ったRunはlossも大きいので、lossの軸の上半分（大きい側）を絞る。
+    await dragOnAxis(page, 'metrics.loss', 0.01, 0.5);
     const twoBrushes = await selectionCount(page);
     assert.ok(twoBrushes.selected > 0 && twoBrushes.selected <= brushed.selected, `second brush kept ${twoBrushes.selected}`);
     await page.getByTestId('analysis-selected-runs').waitFor();

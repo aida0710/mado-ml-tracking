@@ -129,7 +129,7 @@ export function TargetFields({
     {
       name: 'runtimeKinds',
       label: text.runtimeKinds,
-      type: 'multiselect',
+      type: 'checkboxes',
       required: true,
       visible: () => !isSite,
       options: EXECUTION_RUNTIME_KINDS.map((kind) => ({ value: kind, label: runtimeLabels[kind] })),
@@ -137,7 +137,7 @@ export function TargetFields({
     {
       name: 'siteRuntimeKinds',
       label: text.siteRuntimeKinds,
-      type: 'multiselect',
+      type: 'checkboxes',
       required: true,
       visible: () => isSite,
       options: SITE_RUNTIME_KINDS.map((kind) => ({ value: kind, label: runtimeLabels[kind] })),

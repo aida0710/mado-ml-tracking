@@ -10,6 +10,7 @@ import type {
   RunMediaKind,
 } from '@mmt/contracts';
 import { first, rows, type Connection } from '../db/database.js';
+import { escapeLikePattern } from '../db/likePattern.js';
 import { runSummarySelect } from './runListProjection.js';
 
 interface StoredReport {
@@ -83,11 +84,21 @@ export async function findReportArchiveState(
 /** 最後に変更した時刻の新しい順。`cursor`は前のページの最後のレポートのID。 */
 export async function listReports(
   connection: Connection,
-  query: { projectId: string; includeArchived: boolean; cursor?: string; limit: number },
+  query: {
+    projectId: string;
+    includeArchived: boolean;
+    search?: string;
+    cursor?: string;
+    limit: number;
+  },
 ): Promise<{ items: Report[]; cursorFound: boolean }> {
   const parameters: unknown[] = [query.projectId, query.limit + 1];
   const where = ['r.project_id=$1'];
   if (!query.includeArchived) where.push('r.archived_at IS NULL');
+  if (query.search) {
+    parameters.push(escapeLikePattern(query.search));
+    where.push(`r.title ILIKE '%'||$${parameters.length}||'%'`);
+  }
   if (query.cursor) {
     const cursor = await first<{ id: string }>(
       connection,

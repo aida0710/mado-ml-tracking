@@ -5,10 +5,11 @@ import type { ModelVersion, ProjectRole } from '@mmt/contracts';
 import type { ModelRegistryState } from '../types/modelRegistry';
 import { ResponsiveTable } from './ResponsiveTable';
 import { RegistryLayout } from './RegistryLayout';
-import { Empty, ErrorNotice, Resource } from './Feedback';
+import { ErrorNotice, Resource } from './Feedback';
 import { DetailsList, JsonDetails } from './JsonDetails';
 import { CodeVersionNameLink } from './CodeVersionNameLink';
 import { ModelAliasHistory } from './ModelAliasHistory';
+import { ModelList } from './ModelList';
 import { FamilyCodeVersions } from './FamilyCodeVersions';
 import { ModelVersionArtifactLink } from './ModelVersionArtifactLink';
 import { ModelVersionNameLink } from './ModelVersionNameLink';
@@ -22,9 +23,10 @@ import {
   roleToRemoveAlias,
 } from '../lib/promotionEvidence';
 import { useLocale } from '../i18n/useLocale';
-import { text } from '../i18n/catalog';
+import { text, textTemplates } from '../i18n/catalog';
 import { promotionTextTemplates } from '../i18n/promotion';
-import { formatList } from '../i18n/textJoining';
+import { evaluationTextTemplates } from '../i18n/evaluation';
+import { modelsText } from '../i18n/models';
 import { lineageText } from '../i18n/lineage';
 import { StorageUri } from './StorageUri';
 import { StorageConnectionDialog } from '../dialogs/StorageConnectionDialog';
@@ -69,43 +71,15 @@ export function ModelRegistryPanel({
       <Resource query={registry.list}>
         {(items) => (
           <RegistryLayout
-            selectedKey={registry.selected?.id}
+            isDetailOpen={registry.isItemRequested}
+            backLabel={textTemplates.backToList(text.models)}
+            onBack={registry.closeItem}
             list={
-              <ResponsiveTable
-                rows={items}
-                rowKey={(item) => item.id}
-                selectedKey={registry.selected?.id}
-                columns={[
-                  {
-                    key: 'name',
-                    priority: 'primary',
-                    header: text.name,
-                    render: (item) => (
-                      <button className="link-button" onClick={() => registry.selectItem(item.id)}>
-                        {item.name}
-                      </button>
-                    ),
-                  },
-                  {
-                    key: 'family',
-                    priority: 'secondary',
-                    header: text.family,
-                    render: (item) => <span className="mono">{item.family}</span>,
-                  },
-                  {
-                    key: 'version',
-                    priority: 'primary',
-                    header: text.latestVersion,
-                    render: (item) => item.latestVersion ?? '—',
-                    className: 'mono',
-                  },
-                  {
-                    key: 'aliases',
-                    priority: 'secondary',
-                    header: text.alias,
-                    render: (item) => formatList(Object.keys(item.aliases)) || '—',
-                  },
-                ]}
+              <ModelList
+                models={items}
+                selectedId={registry.selected?.id}
+                canEdit={canEdit}
+                onSelect={registry.selectItem}
               />
             }
           >
@@ -129,6 +103,7 @@ export function ModelRegistryPanel({
                   )}
                 </div>
                 <p className="muted">{registry.selected.description}</p>
+                <h3>{modelsText.aliasesHeading}</h3>
                 <ResponsiveTable
                   rows={Object.entries(registry.selected.aliases)}
                   rowKey={([alias]) => alias}
@@ -198,6 +173,7 @@ export function ModelRegistryPanel({
                 <Resource query={registry.versions}>
                   {(versions) => (
                     <>
+                      <h3>{modelsText.versionsHeading}</h3>
                       <ModelVersionsTable
                         projectId={projectId}
                         versions={versions}
@@ -206,20 +182,30 @@ export function ModelRegistryPanel({
                       />
                       {registry.selectedVersion && (
                         <div className="version-detail">
-                          <Link
-                            to={modelVersionPath(projectId, {
-                              modelId: registry.selectedVersion.modelId,
-                              versionId: registry.selectedVersion.id,
-                            })}
-                          >
-                            {text.modelVersionOpenPage}
-                          </Link>
-                          <Link className="button small" to={lineageFocusPath(projectId, registry.selectedVersion.id)}>
-                            {lineageText.lineageOpenModel}
-                          </Link>
+                          {/* 一覧で選んだバージョンの詳細。どのバージョンかを見出しで示し、その画面と
+                              Lineageへの移動を見出しの横にそろえる。 */}
+                          <div className="section-heading">
+                            <h3>{evaluationTextTemplates.versionLabel(registry.selectedVersion.version)}</h3>
+                            <div>
+                              <Link
+                                className="button small"
+                                to={modelVersionPath(projectId, {
+                                  modelId: registry.selectedVersion.modelId,
+                                  versionId: registry.selectedVersion.id,
+                                })}
+                              >
+                                {text.modelVersionOpenPage}
+                              </Link>
+                              <Link
+                                className="button small"
+                                to={lineageFocusPath(projectId, registry.selectedVersion.id)}
+                              >
+                                {lineageText.lineageOpenModel}
+                              </Link>
+                            </div>
+                          </div>
                           <DetailsList
                             entries={[
-                              [text.version, registry.selectedVersion.version],
                               [
                                 text.parents,
                                 registry.selectedVersion.parentModelVersionIds.length
@@ -268,7 +254,7 @@ export function ModelRegistryPanel({
                               ],
                             ]}
                           />
-                          <h3>{text.metadata}</h3>
+                          <h4>{text.metadata}</h4>
                           <JsonDetails value={registry.selectedVersion.metadata} />
                         </div>
                       )}
@@ -278,9 +264,7 @@ export function ModelRegistryPanel({
                 <FamilyCodeVersions projectId={projectId} family={registry.selected.family} />
                 <ModelAliasHistory history={aliasHistory} />
               </>
-            ) : (
-              <Empty>{text.selectItem}</Empty>
-            )}
+            ) : null}
           </RegistryLayout>
         )}
       </Resource>

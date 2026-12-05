@@ -8,6 +8,7 @@ import { useMutation } from '../../hooks/useMutation';
 import { generateTemporaryPassword, isLongEnoughPassword } from '../../lib/temporaryPassword';
 import { Dialog } from '../Dialog';
 import { ErrorNotice } from '../Feedback';
+import { RequiredMark } from '../RequiredMark';
 import { TemporaryPasswordNotice } from './TemporaryPasswordNotice';
 import { useLocale } from '../../i18n/useLocale';
 import { text } from '../../i18n/catalog';
@@ -71,7 +72,10 @@ export function LocalUserDialog({
         )}
         <fieldset disabled={mutation.pending}>
           <label className="field">
-            <span>{text.username}</span>
+            <span>
+              {text.username}
+              <RequiredMark />
+            </span>
             <input
               required
               autoComplete="off"
@@ -81,7 +85,10 @@ export function LocalUserDialog({
             />
           </label>
           <label className="field">
-            <span>{text.displayName}</span>
+            <span>
+              {text.displayName}
+              <RequiredMark />
+            </span>
             <input
               required
               value={displayName}
@@ -93,7 +100,10 @@ export function LocalUserDialog({
             <input type="email" value={email} onChange={(event) => setEmail(event.target.value)} />
           </label>
           <div className="field">
-            <label htmlFor="local-user-password">{text.initialPassword}</label>
+            <label htmlFor="local-user-password">
+              {text.initialPassword}
+              <RequiredMark />
+            </label>
             <div className="input-with-button">
               <input
                 id="local-user-password"

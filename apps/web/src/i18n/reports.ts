@@ -15,6 +15,8 @@ export const reportsText = localized({
   reportArchived: 'アーカイブ済み',
   reportActive: '公開中',
   reportShowArchived: 'アーカイブ済みも表示',
+  reportFilters: 'レポートの絞り込み',
+  reportSearch: 'タイトルで検索',
   reportEdit: '編集',
   reportArchive: 'アーカイブ',
   reportUnarchive: 'アーカイブを解除',

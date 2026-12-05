@@ -10,13 +10,37 @@
   border-right: 1px solid var(--border);
   padding: 12px 0;
 }
+/* 畳んだ一覧は、開くボタンだけの帯にして、表に幅を回す。 */
+.experiments-layout:has(> .experiment-sidebar.collapsed) {
+  grid-template-columns: calc(var(--tap-target) + 8px) minmax(0, 1fr);
+}
 .sidebar-heading {
   display: flex;
   justify-content: space-between;
   align-items: center;
-  padding: 0 16px;
+  padding: 0 16px 0 8px;
   font-size: var(--font-size-xs);
   color: var(--muted);
+}
+.experiment-sidebar.collapsed .sidebar-heading {
+  justify-content: center;
+  padding: 0;
+}
+/* 見出しの「Experiments」がそのまま一覧を開け閉めするボタン。 */
+.experiment-list-toggle {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-height: var(--tap-target);
+  padding: 0 8px;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+.experiment-list-toggle:hover {
+  color: var(--text);
 }
 .sidebar-search {
   display: block;
@@ -66,19 +90,47 @@
 .toolbar-item {
   white-space: nowrap;
 }
+/* スマートフォンで帯の選択欄を畳んだボタン（ListFilters.tsxのListFilterFold）。帯の1行を取り、
+   開くと選択欄をその下に並べる。 */
+.list-filter-fold {
+  flex-basis: 100%;
+  border: 0;
+  border-top: 1px solid var(--background);
+  background: transparent;
+  color: var(--text);
+  font: inherit;
+  font-size: var(--font-size-sm);
+  text-align: left;
+  cursor: pointer;
+}
+.list-filter-fold:hover {
+  background: var(--surface-hover);
+}
+/* 既定から変えた選択欄の数。 */
+.list-filter-fold-count {
+  min-width: 20px;
+  padding: 1px 6px;
+  border-radius: var(--radius-pill);
+  background: var(--accent-strong);
+  color: var(--on-accent);
+  font-size: var(--font-size-2xs);
+  text-align: center;
+}
+.list-filter-fold-chevron {
+  margin-left: auto;
+}
+/* 並び順の選択肢（メトリクスの長い名前）の幅に広がらず、帯の幅に収める。 */
+.list-filter-fold-choices:not([hidden]) {
+  display: flex;
+  flex-basis: 100%;
+  flex-wrap: wrap;
+  min-width: 0;
+}
 .column-menu {
   position: relative;
-  flex: 0 0 auto;
-  border-left: 1px solid var(--background);
 }
 .column-menu > summary {
   list-style: none;
-  display: flex;
-  gap: 6px;
-  align-items: center;
-  height: 100%;
-  padding: 10px 14px;
-  font-size: var(--font-size-sm);
   white-space: nowrap;
 }
 .popover > label {
@@ -88,6 +140,10 @@
   min-height: 30px;
   font-family: var(--mono);
   font-size: var(--font-size-xs);
+}
+/* 項目の名前が折り返しても、チェックボックスを押し縮めない。 */
+.popover > label > input {
+  flex: none;
 }
 .selection-bar {
   display: flex;
@@ -110,32 +166,42 @@
 .selection-bar button:hover {
   background: var(--on-accent-hover);
 }
+/* 1画面に並ぶRunを増やすよう、行の上下の余白を詰める。状態のバッジ（約26px）の上下に6pxずつ残す。 */
 .runs-page td {
-  padding-top: 11px;
-  padding-bottom: 11px;
+  padding-top: 6px;
+  padding-bottom: 6px;
 }
+/* 1440pxの画面で、Experimentsの一覧を開いたままメトリクスとパラメータの列が作成者まで入るよう、
+   セルの左右の余白を詰める。 */
 .runs-page th,
 .runs-page td {
-  padding-left: 10px;
-  padding-right: 10px;
+  padding-left: 8px;
+  padding-right: 8px;
 }
 .runs-page td:first-child {
   width: 37px;
   padding-left: 16px;
   padding-right: 4px;
 }
-.runs-page th:nth-child(2),
-.runs-page td:nth-child(2) {
-  min-width: 180px;
-}
+/* 長いRun名は1行で切ってtitleで読ませる。 */
 .run-name {
   display: block;
-  width: 180px;
+  width: 150px;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
-.run-column-name,
+/* ExperimentsのRunの表では、Run名の列がほかの列に幅を譲る。表の幅の2割を取り、足りなければ112pxまで
+   狭まる。英語の状態（Completed）のように幅を取る列があっても、1440pxで実験の一覧を開いたまま作成者の
+   列まで入る。名前は列の幅で切り、名前の長さで列を広げない。 */
+.runs-page .run-table :is(th, td):nth-child(2) {
+  width: 20%;
+  min-width: 112px;
+}
+.runs-page .run-table .run-name {
+  width: 0;
+  min-width: 100%;
+}
 .compact-value,
 .run-user {
   display: block;
@@ -143,9 +209,20 @@
   text-overflow: ellipsis;
   white-space: nowrap;
 }
-.run-column-name,
 .compact-value {
   max-width: 110px;
+}
+/* 列の名前の行は runTableColumns.tsx が決める（2行まで。入りきらない名前は間を省く）。行は折り返さず、
+   列の最小の幅を行の長さに保つ。利用者が決めた幅に入りきらない分だけ、行の末尾を省く。 */
+.run-column-name {
+  display: block;
+  overflow: hidden;
+}
+.run-column-name-line {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 .run-user {
   max-width: 80px;
@@ -156,27 +233,22 @@
   text-overflow: ellipsis;
   white-space: nowrap;
 }
-/* 帯が折り返すスマホの幅では、列のメニューもほかの項目（デザインシステムの.toolbar-item）と同じく、
-   上の行との間に線を引き、同じ行の項目の間にだけ左の線を引く。 */
-@media (width < 640px) {
-  .column-menu {
-    border-left: 0;
-    border-top: 1px solid var(--background);
-  }
-  .toolbar-item + .column-menu,
-  .column-menu + .toolbar-item {
-    border-left: 1px solid var(--background);
-  }
-}
 @media (width < 900px) {
   .experiments-layout {
     display: block;
   }
+  /* 一覧はRunの表の上に積まれるので、閉じているときは開くボタンの1行だけにする。 */
   .experiment-sidebar {
-    max-height: 210px;
-    overflow: auto;
+    padding: 0;
     border-right: 0;
     border-bottom: 1px solid var(--border);
+  }
+  .experiment-list-toggle {
+    flex: 1;
+  }
+  .experiment-list {
+    max-height: 210px;
+    overflow: auto;
   }
   .experiment-item {
     min-height: var(--tap-target);
@@ -205,5 +277,30 @@
 .experiment-sidebar-empty {
   margin: 8px 16px;
   color: var(--muted);
+  font-size: var(--font-size-sm);
+}
+/* スマートフォンでは帯が折り返す。各項目を行の残りの幅いっぱいに広げ、選択欄も項目の幅まで広げて、
+   行の途中で項目の地が途切れたり、2つ並んだ選択欄の文字が切れたりしないようにする（入りきらない
+   項目は次の行へ送る）。 */
+@media (width < 640px) {
+  :is(.toolbar, .list-filter-fold-choices) > .toolbar-item {
+    flex: 1 1 auto;
+    min-width: 0;
+  }
+  /* 選択欄の幅を選択肢の長さから始めると、項目の名前と別の行へ折り返すので、0から広げる。 */
+  :is(.toolbar, .list-filter-fold-choices) > .toolbar-item > select {
+    flex: 1 1 0;
+    min-width: 0;
+    max-width: none;
+  }
+}
+
+/* 一覧の下の、並べている件数と続きを開くボタン（ListWindowFooter.tsx）。 */
+.list-window-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 8px 12px;
   font-size: var(--font-size-sm);
 }

@@ -19,7 +19,7 @@ export const hooksText = {
   hookList: 'Hooks',
   hookExecutions: 'Execution history',
   newHook: 'Create hook',
-  noHooks: 'No hooks yet',
+  noHooks: 'No hooks yet. Use “Create hook” to start a job when a run finishes, a model is registered, and more.',
   noHookExecutions: 'No execution history yet',
   hookTrigger: 'Trigger',
   hookOwner: 'Owner',
@@ -81,6 +81,7 @@ export const hooksText = {
   hookAllHooks: 'All hooks',
   hookShowExecutions: 'View execution history',
   hookViewFilter: 'Hook to display',
+  hookFilters: 'Hook filters',
   hookNameError: 'Enter a hook name.',
   hookTriggerError: 'Select a trigger.',
   hookTargetError: "Select an enabled computer supporting the selected code version's runtime.",
@@ -126,7 +127,7 @@ export const hookWebhookSignatureHints: Record<HookWebhookSignature, string> = {
 
 export const hookExecutionStatusLabels: Record<HookExecutionStatus, string> = {
   pending: 'Waiting for run to finish',
-  queued: 'Job created',
+  queued: 'Launched',
   skipped: 'Not launched',
   failed: 'Launch failed',
 };
@@ -171,5 +172,5 @@ export const hooksTextTemplates = {
   hookCheckpointEveryK: (every: number) => every === 1 ? 'Every checkpoint' : `Every ${formatEnglishCount(every, 'checkpoint')}`,
   hookCopyName: (name: string) => `${name} (copy)`,
   hookStarted: (outcome: string) =>
-    `Launch accepted (${outcome}). Check execution history for the outcome.`,
+    `Launch accepted (outcome: ${outcome}). Check execution history for its later status.`,
 };

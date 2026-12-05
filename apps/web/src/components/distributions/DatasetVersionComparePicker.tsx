@@ -1,15 +1,19 @@
 import type { DatasetVersion } from '@mmt/contracts';
+import { DatasetVersionName } from '../DatasetVersionName';
 import { DATASET_COMPARE_MAX_VERSIONS } from '../../lib/datasetDistributionRequests';
+import type { RunNames } from '../../lib/datasetVersionLabel';
 import { distributionsText, distributionsTextTemplates } from '../../i18n/distributions';
 import { useLocale } from '../../i18n/useLocale';
 
 /** 分布を並べて比べる、同じデータセットのほかのバージョン。DATASET_COMPARE_MAX_VERSIONSまで選べる。 */
 export function DatasetVersionComparePicker({
   candidates,
+  runNames,
   selectedIds,
   onChange,
 }: {
   candidates: readonly DatasetVersion[];
+  runNames: RunNames;
   selectedIds: readonly string[];
   onChange: (selectedIds: string[]) => void;
 }) {
@@ -39,7 +43,7 @@ export function DatasetVersionComparePicker({
                     )
                   }
                 />
-                <span className="mono">{candidate.version}</span>
+                <DatasetVersionName name={candidate.version} runNames={runNames} />
               </label>
             );
           })}

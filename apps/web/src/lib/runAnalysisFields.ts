@@ -1,6 +1,7 @@
 import { ANALYSIS_MAX_METRICS, type ParameterImportanceResult, type RunAnalysisTableResponse } from '@mmt/contracts';
 import type { RunAnalysisMetricOptions } from '../api/runAnalysis';
 import type { AxisDefinition, ChartRunRow } from './parallelCoordinates';
+import { defaultAnalysisMetricKey } from './defaultAnalysisMetric';
 import { isSystemMetricKey } from './systemMetricKeys';
 
 // 分析の表を、図が描く行と項目に変える。項目のキーはRunの検索式と同じく
@@ -84,7 +85,7 @@ export function tableMetricKeys(metricKeys: string[], target: AnalysisTarget | n
 
 /**
  * Runの集合がまだ選べるうちは選んだ対象、そうでなければ既定の対象。Sweepの目的があればそれ、
- * 次に優先するメトリクス、次に選択肢の最初のメトリクス（システムメトリクスは順の最後）。
+ * 次に優先するメトリクス、次に名前から選んだメトリクス（検証の損失を先に、システムメトリクスは最後）。
  */
 export function resolveAnalysisTarget(
   chosen: AnalysisTarget | null,
@@ -102,6 +103,6 @@ function defaultAnalysisTarget(options: RunAnalysisMetricOptions): AnalysisTarge
   const preferred = options.preferredMetric;
   if (preferred && options.metricKeys.includes(preferred))
     return { source: 'latest_metric', metric: preferred };
-  const firstMetric = options.metricKeys[0];
-  return firstMetric ? { source: 'latest_metric', metric: firstMetric } : null;
+  const metric = defaultAnalysisMetricKey(options.metricKeys);
+  return metric ? { source: 'latest_metric', metric } : null;
 }

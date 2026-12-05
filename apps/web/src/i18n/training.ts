@@ -24,7 +24,12 @@ export const trainingText = localized(
     trainingEndedAt: '学習の終了日時',
     invalidHistoricalTime: '有効な日付と時刻を入力してください。',
     trainingData: '学習データの履歴',
-    trainingDataEmpty: '学習データの変更はまだ記録されていません。',
+    // 学習データの履歴が空のとき。そのRunで記録できる方法（画面のボタンか学習コード）を案内する。
+    trainingDataEmpty: 'このRunでは学習データの変更は記録されていません。',
+    trainingDataEmptyRecordHint:
+      '学習データの変更はまだ記録されていません。学習の途中でデータセットを変えたら、［データの変更を記録］で記録します。',
+    trainingDataEmptySdkHint:
+      '学習データの変更はまだ記録されていません。学習の途中でデータセットを変えたら、学習コードからSDKの run.log_training_data_stage(start_step=…, input_dataset_version_ids=[…]) で記録します。',
     recordTrainingData: 'データの変更を記録',
     trainingDataStartStep: 'このデータを使い始めたstep',
     trainingDataConfiguration: 'このstep以降に使うデータセットの全構成',

@@ -1,6 +1,7 @@
 import { MAX_JOB_ATTEMPTS, MAX_JOB_GPU_COUNT, type ComputeTarget } from '@mmt/contracts';
 import type { FormField } from '../types/form';
 import { withEmptyOption, type buildCatalogOptions } from './catalogOptions';
+import { withSelectPrompt } from './requiredSelect';
 import { targetChoiceLabel } from './computeTargetDisplay';
 import { RUN_KINDS } from './executionValidation';
 import type { LaunchChoices } from './launchFormValues';
@@ -27,7 +28,7 @@ export function launchSetupFields<Target extends ComputeTarget>({
       label: text.experiments,
       type: 'select',
       required: true,
-      options: withEmptyOption(options.experiments),
+      options: withSelectPrompt(options.experiments),
     },
     {
       name: 'kind',
@@ -47,7 +48,7 @@ export function launchSetupFields<Target extends ComputeTarget>({
       label: text.codeVersion,
       type: 'select',
       required: true,
-      options: withEmptyOption(
+      options: withSelectPrompt(
         options.codes.filter((option) =>
           compatibleCodes.some((version) => version.id === option.value),
         ),
@@ -97,7 +98,7 @@ export function launchResourceFields<Target extends ComputeTarget>({
       label: text.target,
       type: 'select',
       required: true,
-      options: withEmptyOption(
+      options: withSelectPrompt(
         compatibleTargets.map((item) => ({
           value: item.id,
           label: targetChoiceWithWorkers(targetChoiceLabel(item), coverageOf(item)),

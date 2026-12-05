@@ -33,7 +33,6 @@ export const computeText = localized({
   datasetTransferDirect: 'コンピュータがAPIから直接取得する',
   checkTarget: '接続を確認',
   // 一覧からは詳細を開くだけで、接続確認は詳細の中で依頼する。ボタンの文言もそう表す。
-  checkTargetOpen: '接続確認を開く',
   targetCheck: '接続確認',
   targetCheckHint:
     '前回このコンピュータを確かめたworker（まだ無ければ、MMT_WORKER_TARGET_IDSにこのコンピュータを含むworker）が、SSHで確認します。APIサーバーはコンピュータへ接続しません',

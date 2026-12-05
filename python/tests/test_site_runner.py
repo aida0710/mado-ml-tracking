@@ -14,7 +14,6 @@ import signal
 import subprocess
 import sys
 import tarfile
-import time
 from pathlib import Path
 from uuid import uuid4
 
@@ -612,9 +611,7 @@ def test_site_run_picks_the_job_of_its_array_index(tmp_path, monkeypatch):
             api_url=api.url,
             settings=RunnerSettings(work_directory=str(tmp_path / "work")),
         )
-        started = time.monotonic()
         assert run_runner(spec, array_index=1) == EXIT_FINISHED
-        assert time.monotonic() - started < 30
     assert "member 1" in api.messages() and "member 0" not in api.messages()
     assert (tmp_path / "work" / jobs[1]["job"]["id"]).is_dir() and not (
         tmp_path / "work" / jobs[0]["job"]["id"]

@@ -21,7 +21,11 @@ export const trainingText = {
   trainingEndedAt: 'Training ended at',
   invalidHistoricalTime: 'Enter a valid date and time.',
   trainingData: 'Training data history',
-  trainingDataEmpty: 'No changes to the training data have been recorded.',
+  trainingDataEmpty: 'No changes to the training data were recorded for this run.',
+  trainingDataEmptyRecordHint:
+    'No changes to the training data have been recorded yet. If you change the datasets during training, record it with “Record data change”.',
+  trainingDataEmptySdkHint:
+    'No changes to the training data have been recorded yet. If you change the datasets during training, record it from the training code with the SDK’s run.log_training_data_stage(start_step=…, input_dataset_version_ids=[…]).',
   recordTrainingData: 'Record data change',
   trainingDataStartStep: 'First step using these datasets',
   trainingDataConfiguration: 'All datasets used from this step',

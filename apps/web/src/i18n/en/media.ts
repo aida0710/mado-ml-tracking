@@ -63,7 +63,7 @@ export const mediaTextTemplates = {
   mediaStepPosition: (step: number, index: number, count: number) => `step ${step} (${index} / ${count})`,
   mediaStepLabel: (step: number) => `step ${step}`,
   /** 比較するRunのすべてが記録しているわけではないstepの横に出す。 */
-  mediaStepRunCoverage: (runCount: number, totalRuns: number) => `${runCount}/${formatEnglishCount(totalRuns, 'run')}`,
+  mediaStepRunCoverage: (runCount: number, totalRuns: number) => `recorded by ${runCount} of ${formatEnglishCount(totalRuns, 'run')}`,
   mediaStepRangeValue: (minStep: number, maxStep: number) => (minStep === maxStep ? `${minStep}` : `${minStep}–${maxStep}`),
   mediaItemCount: (count: number) => formatEnglishCount(count, 'item'),
   mediaCompareRecordedSteps: (count: number, minStep: number, maxStep: number) =>

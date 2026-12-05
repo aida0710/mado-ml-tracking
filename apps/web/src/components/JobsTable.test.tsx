@@ -3,6 +3,8 @@ import { renderToStaticMarkup } from 'react-dom/server';
 import { MemoryRouter } from 'react-router-dom';
 import type { Hook, JobListItem } from '@mmt/contracts';
 import { JobsTable } from './JobsTable';
+import { JobActions } from './JobActions';
+import { JobDetailsList } from './JobDetailsList';
 import { ManualSubmissionNotice } from './ManualSubmissionNotice';
 import { computeTarget, queuedJob, siteTarget } from '../../tests/fixtures/execution';
 
@@ -40,7 +42,7 @@ const siteJob = listItem({
 });
 const hooks = [{ id: 'hook-0001', name: 'Shard generation' }] as Hook[];
 
-function render(jobs: JobListItem[], canControl: (job: JobListItem) => boolean = () => true) {
+function render(jobs: JobListItem[]) {
   return renderToStaticMarkup(
     <MemoryRouter>
       <JobsTable
@@ -49,11 +51,34 @@ function render(jobs: JobListItem[], canControl: (job: JobListItem) => boolean =
         hooks={hooks}
         projectId="project"
         selectedId=""
-        canControl={canControl}
         resumedRunIds={undefined}
+        empty="なし"
         onSelectJob={() => undefined}
         onSelectArray={() => undefined}
-        onAction={() => undefined}
+      />
+    </MemoryRouter>,
+  );
+}
+
+function renderActions(job: JobListItem, canControl = true) {
+  return renderToStaticMarkup(
+    <MemoryRouter>
+      <JobActions job={job} projectId="project" canControl={canControl} onAction={() => undefined} />
+    </MemoryRouter>,
+  );
+}
+
+function renderDetails(job: JobListItem) {
+  return renderToStaticMarkup(
+    <MemoryRouter>
+      <JobDetailsList
+        job={job}
+        targets={[computeTarget, siteTarget]}
+        target={computeTarget}
+        hooks={hooks}
+        projectId="project"
+        onSelectJob={() => undefined}
+        onSelectArray={() => undefined}
       />
     </MemoryRouter>,
   );
@@ -88,16 +113,19 @@ describe('Jobsの一覧', () => {
     expect(html).not.toContain('待ち行列');
   });
 
-  it('作成者の列を出し、停止・再実行は操作できるJobの行にだけ出して、ほかの行には理由を文で示す', () => {
-    const mine = listItem({ id: 'mine', status: 'running', createdBy: 'me', createdByName: '自分' });
-    const others = listItem({ id: 'others', status: 'running', createdByName: '研究者B' });
-    const html = render([mine, others], (job) => job.createdBy === 'me');
-    expect(html).toContain('作成者');
+  it('一覧の行には停止・再実行を出さず、作成者は起動元の列に添える', () => {
+    const html = render([
+      listItem({ id: 'mine', status: 'failed', createdByName: '研究者B' }),
+      listItem({
+        id: 'trial',
+        createdByName: '研究者C',
+        sweepTrial: { sweepId: 'sweep-1', sweepName: 'lr探索', trialIndex: 3 },
+      }),
+    ]);
     expect(html).toContain('研究者B');
-    expect(html.match(/停止を要求/g)).toHaveLength(1);
-    // ツールチップはタッチやキーボードでは読めないので、理由はセル自身の文にする。
-    expect(html).toContain('>停止・再実行は作成者かProject adminだけができます<');
-    expect(html).not.toContain('title="停止・再実行は');
+    expect(html).toContain('研究者C');
+    expect(html).not.toContain('新しいRunで再実行');
+    expect(html).not.toContain('停止を要求');
   });
 
   it('起動元にSweepの試行と自動実行のルールを出し、Sweepへはリンクする', () => {
@@ -112,25 +140,35 @@ describe('Jobsの一覧', () => {
     expect(html).toContain('Sweep: lr探索 #3');
     expect(html).toContain('自動実行: 登録時に推論');
   });
+});
+
+describe('選んだJobの操作', () => {
+  it('停止・再実行できない人には、ボタンの代わりに理由を文で示す', () => {
+    const job = listItem({ status: 'running' });
+    expect(renderActions(job)).toContain('停止を要求');
+    const html = renderActions(job, false);
+    expect(html).not.toContain('停止を要求');
+    // ツールチップはタッチやキーボードでは読めないので、理由は文にする。
+    expect(html).toContain('>停止・再実行は作成者かProject adminだけができます<');
+  });
 
   it('最新checkpointからの再開は、再開できるcheckpointがあるJobにだけ出す', () => {
     const failed = { status: 'failed' as const };
-    const withCheckpoint = render([listItem({ ...failed, id: 'a', hasResumeCheckpoint: true })]);
+    const withCheckpoint = renderActions(listItem({ ...failed, hasResumeCheckpoint: true }));
     expect(withCheckpoint).toContain('最新checkpointから再開');
-    const without = render([listItem({ ...failed, id: 'b', hasResumeCheckpoint: false })]);
+    const without = renderActions(listItem({ ...failed, hasResumeCheckpoint: false }));
     expect(without).not.toContain('最新checkpointから再開');
     expect(without).toContain('新しいRunで再実行');
   });
 
   it('ワークフローのステップのJobには、APIが断る再実行ではなくワークフローの画面での再開を案内する', () => {
-    const html = render([
+    const html = renderActions(
       listItem({
-        id: 'step',
         status: 'failed',
         hasResumeCheckpoint: true,
         workflowExecution: { workflowId: 'wf-1', executionId: 'ex-1' },
       }),
-    ]);
+    );
     expect(html).not.toContain('新しいRunで再実行');
     expect(html).not.toContain('最新checkpointから再開');
     expect(html).toContain('href="/projects/project/workflows/wf-1?execution=ex-1"');
@@ -138,26 +176,36 @@ describe('Jobsの一覧', () => {
   });
 
   it('完了したワークフローのステップのJobには、再開ではなくワークフローを開く案内を出す', () => {
-    const html = render([
-      listItem({
-        id: 'step',
-        status: 'finished',
-        workflowExecution: { workflowId: 'wf-1', executionId: 'ex-1' },
-      }),
-    ]);
+    const html = renderActions(
+      listItem({ status: 'finished', workflowExecution: { workflowId: 'wf-1', executionId: 'ex-1' } }),
+    );
     expect(html).not.toContain('再開');
     expect(html).not.toContain('新しいRunで再実行');
-    expect(html).toContain('href="/projects/project/workflows/wf-1?execution=ex-1"');
     expect(html).toContain('ワークフローを開く');
+  });
+});
+
+describe('選んだJobの項目', () => {
+  it('一覧で減らした列（Run・Task・起動元・作成者・実行先）も、詳細にはすべて出す', () => {
+    const html = renderDetails(
+      listItem({ taskId: 'task-1', taskName: '音声合成', createdByName: '研究者A' }),
+    );
+    expect(html).toContain('href="/projects/project/runs/run"');
+    expect(html).toContain('href="/projects/project/tasks?id=task-1"');
+    expect(html).toContain('ユーザーが起動');
+    expect(html).toContain('研究者A');
+    expect(html).toContain(computeTarget.name);
   });
 
   it('人が最大試行回数を超えて再実行したJobは、上限が自動の再実行のものだと示す', () => {
-    expect(render([listItem({ attempt: 2, maxAttempts: 3 })])).toContain('2 / 3');
-    expect(render([listItem({ attempt: 2, maxAttempts: 1 })])).toContain(
+    expect(renderDetails(listItem({ attempt: 2, maxAttempts: 3 }))).toContain('2 / 3');
+    expect(renderDetails(listItem({ attempt: 2, maxAttempts: 1 }))).toContain(
       '2（自動の再実行は1回目まで）',
     );
   });
+});
 
+describe('手動投入の案内', () => {
   it('手動投入を待つsiteごとに、本人が実行するコマンドを表示する', () => {
     // コマンドの下の準備の案内は、`mado-tracking submit`の接続先をこのページのアドレスにする。
     vi.stubGlobal('window', { location: { origin: 'https://mmt.example.test' } });

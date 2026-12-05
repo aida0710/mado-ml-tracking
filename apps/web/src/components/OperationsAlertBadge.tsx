@@ -1,6 +1,6 @@
 import { useId } from 'react';
 import { Link, useLocation } from 'react-router-dom';
-import { Bell } from 'lucide-react';
+import { TriangleAlert } from 'lucide-react';
 import { OPERATIONS_ALERT_MAX_PAGE_SIZE } from '@mmt/contracts';
 import { usePopover } from '@mado/design-system/react';
 import { administrationApi } from '../api/administration';
@@ -13,7 +13,7 @@ import { useLocale } from '../i18n/useLocale';
 import { notificationEventTypeLabels } from '../i18n/notifications';
 import { text, textTemplates } from '../i18n/catalog';
 
-function bellLabel(count: number, mayHaveMore: boolean): string {
+function alertButtonLabel(count: number, mayHaveMore: boolean): string {
   if (!count) return text.operationsAlerts;
   return mayHaveMore
     ? textTemplates.operationsAlertCountAtLeast(count)
@@ -21,9 +21,10 @@ function bellLabel(count: number, mayHaveMore: boolean): string {
 }
 
 /**
- * 上部バーのベル。利用者がメンバーであるすべてのProjectの、開いている運用アラートを、Projectの画面
- * でも全体設定でも同じように示し、クリックでポップオーバーにProjectと一緒に並べる。開いている
- * Projectのアラートを先に並べる。
+ * 上部バーの運用アラート。利用者がメンバーであるすべてのProjectの、開いている運用アラートを、Projectの
+ * 画面でも全体設定でも同じように示し、クリックでポップオーバーにProjectと一緒に並べる。開いている
+ * Projectのアラートを先に並べる。アイコンは警告の三角にし、プロジェクト設定の「通知」（Slack・
+ * Webhookへの送信）と取り違えないよう、通知のベルを使わない。
  */
 export function OperationsAlertBadge({ openProjectId }: { openProjectId?: string }) {
   useLocale();
@@ -45,7 +46,7 @@ export function OperationsAlertBadge({ openProjectId }: { openProjectId?: string
   const countBadge = mayHaveMore
     ? textTemplates.operationsAlertBadgeAtLeast(items.length)
     : String(items.length);
-  const label = bellLabel(items.length, mayHaveMore);
+  const label = alertButtonLabel(items.length, mayHaveMore);
 
   return (
     <div className="operations-alerts" ref={container}>
@@ -58,7 +59,7 @@ export function OperationsAlertBadge({ openProjectId }: { openProjectId?: string
         aria-controls={popoverId}
         onClick={toggle}
       >
-        <Bell size={17} />
+        <TriangleAlert size={17} />
         {items.length > 0 && <span className="operations-alert-count">{countBadge}</span>}
       </button>
       {isOpen && (

@@ -1,18 +1,47 @@
 /* レジストリの一覧と詳細、自動実行のパネル、図、ログ、Job、来歴のグラフ。セクションの見出し・
    詳細の一覧・JSONの表示は@mado/design-system/components.css。 */
-.registry-layout {
-  display: grid;
-  grid-template-columns: minmax(280px, 38%) minmax(0, 1fr);
-  gap: 28px;
-  align-items: start;
-}
+/* 一覧と詳細は同じ場所に切り替えて出す（RegistryLayout.tsx）。どちらも全幅を使う。 */
 .registry-detail {
   min-width: 0;
-  border-left: 1px solid var(--border);
-  padding-left: 28px;
+}
+/* 詳細の上の、一覧へ戻るボタン。 */
+.registry-back {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-bottom: 14px;
+  font-size: var(--font-size-sm);
 }
 .version-detail {
   padding-top: 20px;
+}
+/* デザインシステムは.section-headingのh2の余白だけを消す。詳細の見出しはh3なので同じにする。 */
+.version-detail > .section-heading h3 {
+  margin: 0;
+}
+/* モデル系列に対応するコードバージョン。1件ずつ枠で囲み、名前の横にバージョンを添える。 */
+.family-code-versions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.family-code-versions a {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 6px;
+  padding: 3px 10px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  background: var(--surface);
+  text-decoration: none;
+}
+.family-code-version {
+  color: var(--muted);
+  font-family: var(--mono);
+  font-size: var(--font-size-xs);
 }
 .field-action {
   margin-bottom: 16px;
@@ -62,15 +91,6 @@
   gap: 4px;
   white-space: nowrap;
 }
-.automation-history-filters {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0 16px;
-}
-.automation-history-filters .field {
-  flex: 1 1 220px;
-  max-width: 360px;
-}
 /* 履歴の行の理由。読める幅で3行まで出す。全文はツールチップに出し、自動の昇格の基準は
    policyの判定の履歴にすべて並ぶ。 */
 td.alias-reason {
@@ -112,6 +132,20 @@ th.alias-version-change {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 28px;
+}
+/* Runの詳細の「このRunから起動したRun」は列が多く、半分の幅では名前と時間が折れて切れる。 */
+.details-grid > .run-downstream {
+  grid-column: 1 / -1;
+}
+/* RunのMetricsのタブの先頭の、最後の値の表（components/RunLatestMetrics.tsx）。開閉の行は節の
+   見出しと同じ太さにし、下の図の操作の帯と詰まらないよう離す。 */
+.run-latest-metrics {
+  display: grid;
+  gap: 8px;
+  margin-bottom: 16px;
+}
+.run-latest-metrics summary {
+  font-weight: 600;
 }
 .chart-selector {
   display: flex;
@@ -159,29 +193,6 @@ th.alias-version-change {
   display: flex;
   justify-content: flex-end;
   margin-bottom: 16px;
-}
-.job-detail {
-  border-top: 1px solid var(--border);
-  margin-top: 28px;
-  padding-top: 24px;
-}
-.job-detail > .details-list {
-  max-width: 640px;
-}
-.job-run-cell {
-  min-width: 180px;
-}
-/* Jobに停止・再実行のボタンが無い理由。3行以上の細い列にせず、2行に収まる幅にする。 */
-.job-control-reason {
-  display: inline-block;
-  min-width: 14em;
-}
-/* Jobsの1つのセルに並べる短い情報。実行したホストとスケジューラのID、またはフック・親・array。 */
-.job-cell-lines {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: 2px;
 }
 .job-arrays {
   margin-bottom: 20px;
@@ -236,6 +247,17 @@ th.alias-version-change {
   font-family: var(--mono);
   overflow-wrap: anywhere;
 }
+/* 値とコピーのボタンは離さない。幅が足りないときは、値のほうを途中で折る。 */
+.copyable-value-body {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+.copy-button-icon-only {
+  flex: none;
+  padding-inline: 8px;
+}
 .copyable-value-label {
   color: var(--muted);
   font-size: var(--font-size-sm);
@@ -255,27 +277,10 @@ th.alias-version-change {
   color: var(--muted);
   white-space: nowrap;
 }
-@media (width < 1200px) {
-  .registry-layout {
-    grid-template-columns: minmax(250px, 34%) minmax(0, 1fr);
-    gap: 20px;
-  }
-  .registry-detail {
-    padding-left: 20px;
-  }
-}
 @media (width < 900px) {
-  .registry-layout,
   .details-grid {
     grid-template-columns: minmax(0, 1fr);
     gap: 24px;
-  }
-  .registry-detail {
-    border-left: 0;
-    border-top: 1px solid var(--border);
-    padding: 22px 0 0;
-    /* 一覧で選ぶと、詳細を固定した上部バーとProjectの帯のすぐ下までスクロールする。 */
-    scroll-margin-top: var(--chrome-height);
   }
 }
 /* デザインシステムはラベルに150pxを割り当てるが、最も長いラベル（入力データセットバージョン、

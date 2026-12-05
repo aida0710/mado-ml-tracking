@@ -3,6 +3,7 @@ import type { Project, ProjectRole, ServiceAccount, TokenScope, TokenSummary } f
 import { DEFAULT_TOKEN_EXPIRY_SELECTION, resolveTokenExpiryTimestamp } from '@mado/design-system/token-expiry';
 import { administrationApi } from '../api/administration';
 import { Dialog } from '../components/Dialog';
+import { RequiredMark } from '../components/RequiredMark';
 import { ErrorNotice } from '../components/Feedback';
 import { TokenPurposeFields } from '../components/TokenPurposeFields';
 import { TokenExpiryFields } from '../components/TokenExpiryFields';
@@ -125,10 +126,7 @@ function TokenIssueForm({
             <div className="field">
               <label htmlFor={nameId}>
                 {text.name}
-                <span className="required" aria-hidden="true">
-                  {' '}
-                  *
-                </span>
+                <RequiredMark />
               </label>
               <input
                 id={nameId}
@@ -156,7 +154,7 @@ function TokenIssueForm({
             {text.cancel}
           </button>
           <button className="button primary" disabled={mutation.pending}>
-            {mutation.pending ? text.loading : text.save}
+            {mutation.pending ? text.loading : text.issue}
           </button>
         </footer>
       </form>

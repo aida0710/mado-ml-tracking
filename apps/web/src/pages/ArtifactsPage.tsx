@@ -21,6 +21,7 @@ import { ArtifactOwnerCell } from '../components/ArtifactOwnerCell';
 import { useArtifactReferences } from '../hooks/useArtifactReferences';
 import { ARTIFACT_SEARCH_MAX_LENGTH } from '../lib/artifactCatalog';
 import { artifactKindLabel } from '../lib/artifactKindLabel';
+import { artifactPathLabel } from '../lib/artifactPathLabel';
 import { formatBytes, formatDate, shortRunId } from '../lib/format';
 import { useLocale } from '../i18n/useLocale';
 import { text } from '../i18n/catalog';
@@ -220,7 +221,8 @@ export function ArtifactsPage() {
           {artifactsTextTemplates.artifactDeleted(deleted.path)}
         </p>
       )}
-      <div ref={containerRef} className="artifact-layout">
+      {/* ファイルを選ぶまではプレビューの枠を出さず、表に全幅を使う。 */}
+      <div ref={containerRef} className={selected ? 'artifact-layout' : 'artifact-layout without-preview'}>
         {panes.showList && (
           <div>
             <ResponsiveTable
@@ -233,11 +235,18 @@ export function ArtifactsPage() {
                   key: 'path',
                   header: text.artifactPath,
                   priority: 'primary',
-                  render: (item) => (
-                    <button className="link-button mono break-word" onClick={() => showArtifact(item)}>
-                      {item.path}
-                    </button>
-                  ),
+                  render: (item) => {
+                    const pathLabel = artifactPathLabel(item.path, datasetsById);
+                    return (
+                      <button
+                        className="link-button mono break-word"
+                        title={pathLabel === item.path ? undefined : item.path}
+                        onClick={() => showArtifact(item)}
+                      >
+                        {pathLabel}
+                      </button>
+                    );
+                  },
                 },
                 {
                   key: 'owner',
@@ -246,7 +255,7 @@ export function ArtifactsPage() {
                   render: (item) => (
                     <ArtifactOwnerCell
                       artifact={item}
-                      runName={item.runId ? runNames.get(item.runId) : undefined}
+                      runNames={runNames}
                       references={references.byArtifactId.get(item.id)}
                       areReferencesChecked={references.isChecked(item.id)}
                       datasets={datasetsById}
@@ -289,22 +298,16 @@ export function ArtifactsPage() {
           </div>
         )}
         {panes.showBackToList && <ArtifactBackToListButton onClick={() => showArtifact(undefined)} />}
-        {panes.showPreview && (
-          selected ? (
-            <ArtifactDetailsPanel
-              key={selected.id}
-              latest={selected}
-              onDeleted={(artifact) => {
-                setSelected(undefined);
-                setDeleted(artifact);
-                catalog.reload();
-              }}
-            />
-          ) : (
-            <section className="artifact-preview">
-              <p className="muted">{text.artifactSelectFile}</p>
-            </section>
-          )
+        {panes.showPreview && selected && (
+          <ArtifactDetailsPanel
+            key={selected.id}
+            latest={selected}
+            onDeleted={(artifact) => {
+              setSelected(undefined);
+              setDeleted(artifact);
+              catalog.reload();
+            }}
+          />
         )}
       </div>
     </section>

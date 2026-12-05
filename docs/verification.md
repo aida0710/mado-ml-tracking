@@ -391,7 +391,7 @@ node apps/web/tests/browser-permission-guards.mjs
 
 ## Webで足すコンピュータ（site）をブラウザで確認する
 
-`apps/web/tests/browser-site-computers.mjs`は、mockのAPI（`tests/browserApi.mjs`）で全体設定の「コンピュータ」（`/settings/computers`）、プロジェクトのCompute画面、全体管理の「ランチャー」（`/settings/launchers`）を開きます。確認する項目は次のとおりです。
+`apps/web/tests/browser-site-computers.mjs`は、mockのAPI（`tests/browserApi.mjs`）で全体設定の「コンピュータ」（`/settings/computers`）、プロジェクトの「使えるコンピュータ」の画面、全体管理の「ランチャー」（`/settings/launchers`）を開きます。確認する項目は次のとおりです。
 
 - ランチャーの登録（tokenを一度だけ表示）、tokenの作り直し、失効
 - 全体管理者が雛形（Slurm）からPublicのコンピュータを足すときの送信内容（公開範囲の既定はPrivate）

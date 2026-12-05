@@ -72,16 +72,15 @@ export function notificationRoutes(notifications: NotificationService): Hono<Api
       201,
     ),
   );
-  routes.patch('/projects/:projectId/notification-rules/:ruleId', async (context) => {
-    const { enabled } = await jsonBody(context, notificationRulePatchSchema);
-    return context.json(
+  routes.patch('/projects/:projectId/notification-rules/:ruleId', async (context) =>
+    context.json(
       await notifications.updateRule(principal(context), uuidParam(context, 'projectId'), {
         ruleId: uuidParam(context, 'ruleId'),
-        enabled,
+        patch: await jsonBody(context, notificationRulePatchSchema),
         metadata: requestMetadata(context),
       }),
-    );
-  });
+    ),
+  );
   routes.get('/projects/:projectId/notification-deliveries', async (context) => {
     const { limit } = parse(notificationDeliveryQuerySchema, context.req.query());
     return context.json({

@@ -28,13 +28,23 @@ function purposeIncludingScope(scope: string, heldScopes: readonly string[]): To
   return candidates.find(coversHeldScopes) ?? candidates[0] ?? null;
 }
 
+/*
+ * 発行の入口は、英語の画面の名前で指す。自分の token は Project settings の「My API tokens」の
+ * ボタン、worker の用途は人の token には無く、project admin が「Service accounts」の行のボタンで
+ * Service Account に発行する。
+ */
+const PERSONAL_TOKEN_ENTRY = '"Issue API token for this project" under "My API tokens" in Project settings';
+const SERVICE_ACCOUNT_TOKEN_ENTRY = '"Issue API token" of a service account under "Service accounts" in Project settings';
+
 function howToIssueScope(scope: string, purpose: TokenPurpose | null): string {
   if (GLOBAL_TOKEN_SCOPES.includes(scope as TokenScope))
     return `a global administrator must issue a token with ${scope} without choosing a project`;
+  if (!purpose) return `ask a project admin to issue a token with ${scope}`;
   // 用途の名前は画面の言語で違うので、どの言語でも同じ scope の名前を添える。
-  return purpose
-    ? `issue a new token with the purpose "${TOKEN_PURPOSE_LABELS[purpose]}" (scopes: ${TOKEN_PURPOSE_SCOPES[purpose].join(', ')}) from Issue API token in Project settings`
-    : `ask a project admin to issue a token with ${scope}`;
+  const tokenToIssue = `a new token with the purpose "${TOKEN_PURPOSE_LABELS[purpose]}" (scopes: ${TOKEN_PURPOSE_SCOPES[purpose].join(', ')})`;
+  return purpose === 'worker'
+    ? `ask a project admin to issue ${tokenToIssue} from ${SERVICE_ACCOUNT_TOKEN_ENTRY}`
+    : `issue ${tokenToIssue} from ${PERSONAL_TOKEN_ENTRY}`;
 }
 
 export function scopeRequiredError(scope: string, heldScopes: readonly string[]): DomainError {

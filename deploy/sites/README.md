@@ -1,6 +1,6 @@
 # サイトのjob shellとlauncher
 
-外部実行（使い方は[docs/sites.md](../../docs/sites.md)、背景は[設計案](../../docs/design/external-execution.md)）で、コンピュータ（site）ごとに使う`job.sh`の例と、launcherの起動設定の例です。コンピュータの接続先・アカウント・job shellは、trackingのWeb（Compute画面）で設定します。コンピュータを追加するとき、ここの`job.sh`を雛形として選べます。launcher（手動投入のコンピュータでは本人の`mado-tracking submit`）は、投入のたびに、siteのログインノード（直実行ならそのホスト）でWebのjob shellの今のバージョンを実行します。
+外部実行（使い方は[docs/sites.md](../../docs/sites.md)、背景は[設計案](../../docs/design/external-execution.md)）で、コンピュータ（site）ごとに使う`job.sh`の例と、launcherの起動設定の例です。コンピュータの接続先・アカウント・job shellは、trackingのWebの全体設定の「コンピュータ」で設定します。コンピュータを追加するとき、ここの`job.sh`を雛形として選べます。launcher（手動投入のコンピュータでは本人の`mado-tracking submit`）は、投入のたびに、siteのログインノード（直実行ならそのホスト）でWebのjob shellの今のバージョンを実行します。
 
 `examples/`の値（キュー名、資源タイプ、グループの指定、hostname、path）はすべて例です。実際のサイトの資料で確かめてから使ってください。
 
@@ -84,7 +84,7 @@ launcherは起動に要るものだけを1つのTOMLから読みます（`mado-t
 | 項目 | 内容 |
 |---|---|
 | `api_url` | launcherから見たAPIのURL（composeの中なら`http://api:4182`） |
-| `token_file` | 全体管理者がCompute画面の「launcher」で登録したときに一度だけ出るtokenを、それだけ入れたファイル（mode 600） |
+| `token_file` | 全体管理者が全体管理の「ランチャー」で登録したときに一度だけ出るtokenを、それだけ入れたファイル（mode 600） |
 | `state_directory` | launcherが作った秘密鍵、siteのknown_hosts、投入中の記録と未送信の報告の置き場。再起動しても同じ場所にし、launcherごとに分けます |
 | `poll_seconds` | 巡回の間隔（秒、既定10） |
 | `registry_secret_file` | 任意。全siteのrunnerがimageをSIFへ変換するときに使う、読み取り専用tokenのJSON（`{"username", "password"}`、mode 600） |

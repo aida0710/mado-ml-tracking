@@ -20,6 +20,7 @@ export const adminText = localized({
   adminAuditDescription:
     'すべてのProjectと、Projectに属さない記録（ログイン、ユーザーの管理、保存先、通知先など）を新しい順に表示します。',
   newLocalUser: 'ローカルユーザーを作成',
+  userFilters: 'ユーザーの絞り込み',
   userSearch: 'ユーザーを検索',
   adminUserSearchPlaceholder: '名前・ユーザー名・メールアドレス',
   userStatusAll: 'すべての状態',
@@ -53,7 +54,7 @@ export const adminText = localized({
   localLoginDisabledNotice:
     '今のAPI serverの設定（MMT_AUTH_MODE）では、ローカルアカウントでログインできません。作成はできますが、ログインできるのはMMT_AUTH_MODEをlocalかhybridにしたときです。',
   initialPassword: '初回パスワード',
-  initialPasswordHint: 'UTF-8で12〜1024バイト。初回ログイン時に変更が必要です。',
+  initialPasswordHint: '半角なら12文字以上（UTF-8で12〜1024バイト）。初回ログイン時に変更が必要です。',
   generatePassword: '生成',
   emailOptional: 'メールアドレス（任意）',
   makeGlobalAdmin: '全体管理者にする',
@@ -70,9 +71,8 @@ export const adminText = localized({
   accountPassword: 'パスワード',
   passwordChange: 'パスワードの変更',
   accountTokens: '自分のAPI token',
-  accountTokenProject: 'プロジェクト',
-  accountTokenAllProjects: 'すべて',
   accountTokenNoProjects: 'API tokenを発行するには、プロジェクトを作成するか参加してください。',
+  accountAllProjectTokensApiOnly: 'すべてのProjectで使えるtokenは、画面では発行できずAPIで発行します。',
 } as const, english.adminText);
 
 export const adminTextTemplates = localized({

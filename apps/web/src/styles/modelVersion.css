@@ -22,7 +22,6 @@
 }
 .evaluation-origin {
   display: inline-block;
-  white-space: nowrap;
   font-size: var(--font-size-sm);
 }
 .evaluation-origin-automatic {
@@ -35,7 +34,16 @@
 .delta-sign {
   white-space: nowrap;
 }
-/* メトリクスの列は多くなりうる。Run名は読める幅を保ち、代わりに表をスクロールする。 */
+/* メトリクスの列は多くなりうる。Run名は読める幅を保ち、入りきらなければ表をスクロールする。 */
 .evaluation-run-name {
-  min-width: 160px;
+  min-width: 140px;
+}
+/* メトリクス名と基準の見出しは折り返す（メトリクス名はMetricNameWithBreaksの区切りで）。値は短いので
+   列を細く保てる。 */
+th.evaluation-metric-column,
+th.evaluation-baseline-column {
+  white-space: normal;
+}
+.evaluation-metric-name {
+  overflow-wrap: break-word;
 }

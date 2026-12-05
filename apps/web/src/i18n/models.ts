@@ -7,7 +7,13 @@ export const modelsText = localized({
   aliasReason: '理由',
   aliasReasonPlaceholder: '例: 評価でWERが改善したため',
   removeAlias: 'Aliasを解除',
+  modelsEmpty: 'モデルはまだありません。',
+  modelFilters: 'モデルの絞り込み',
+  modelSearch: '名前・Familyで検索',
+  modelsEmptyCanRegister: 'モデルはまだありません。［モデルを登録］から登録します。',
+  aliasesHeading: 'Alias',
   aliasesEmpty: 'Aliasはまだ設定されていません',
+  versionsHeading: 'バージョン',
   aliasHistory: 'Aliasの履歴',
   aliasHistoryEmpty: 'Aliasの変更履歴はまだありません',
   aliasHistoryLoadMore: 'さらに読み込む',
@@ -24,6 +30,7 @@ export const modelsText = localized({
   modelVersionArtifactOpen: 'Artifactsで開く',
   modelVersionWeightsArtifact: '重みのArtifact',
   modelVersionSummary: '概要',
+  modelVersionContents: 'モデルバージョンの目次',
   modelVersionLineage: 'データセット → 学習Run → バージョン → 推論・評価Run',
   modelVersionLineageTruncated: '新しい順に最大20件の推論・評価Runを表示しています。',
   modelVersionAliases: 'このバージョンのAlias',
@@ -60,9 +67,12 @@ export const modelsText = localized({
   versionAutoNumberHint: '空欄なら自動で番号を付けます。',
   sourceRunHint:
     '学習・ファインチューニングのRunだけを選べます。選ぶと、そのRunのArtifactから重みを選べます。',
-  weightsArtifactHintRun: '生成元RunのArtifactを表示しています。保存パスで絞り込めます。',
+  weightsArtifactHintRun:
+    '生成元RunのArtifactを、重みらしいファイル（.ptや.safetensorsなど）から順に表示しています。保存パスで絞り込めます。',
   weightsArtifactHintProject:
-    'プロジェクトのArtifactを新しい順に表示しています。保存パスで検索するか、IDや artifact://… を貼り付けます。',
+    'プロジェクトの重みらしいファイル（.ptや.safetensorsなど）を新しい順に表示しています。ほかのファイルは保存パスで検索するか、IDや artifact://… を貼り付けます。',
+  weightsArtifactNoneLikely:
+    '重みらしいArtifactはありません。生成元Runを選ぶか、保存パスで検索してください。',
   weightsArtifactUnchosen:
     '［重みのArtifact］は一覧から選んでください。検索しただけでは選ばれません（使わないときは欄を空にします）。',
   weightsUriHint:

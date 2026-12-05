@@ -59,14 +59,93 @@
   color: var(--muted);
   font-size: var(--font-size-sm);
 }
+/* 図を操作している間の説明（MetricsChart）。横軸の目盛りの文字の下の余白（約18px。lib/chartFrame.tsの
+   CHART_MARGINの下と横軸の高さから、目盛りの文字を除いた分）に右寄せで重ね、図の高さを変えない。
+   1行に入らない説明（狭い図の英語のキーの説明など）は省かずに折り返し、その間だけ目盛りの文字を
+   隠す。値はツールチップの見出しでも読める。 */
+.chart-operation-hint {
+  position: absolute;
+  right: 8px;
+  bottom: 0;
+  max-width: calc(100% - 16px);
+  margin: 0;
+  padding: 0 4px;
+  background: var(--background);
+  color: var(--muted);
+  font-size: var(--font-size-xs);
+  line-height: 18px;
+  text-align: right;
+  text-wrap: balance;
+  pointer-events: none;
+}
+
+/* 1回しか記録していないメトリクスの、系列ごとの値の横棒（MetricValueBars）。名前を棒の上に置き、
+   長いRun名でも棒の長さを削らない。行が少なければ図の高さの中ほどに寄せ、多ければ図の中で
+   スクロールする。 */
+.metric-value-bars {
+  display: flex;
+  flex-direction: column;
+  /* safe: 行が入りきらないときは上端から並べ、先頭の行をスクロールで見られなくしない。 */
+  justify-content: safe center;
+  overflow-y: auto;
+  background: var(--background);
+}
+.metric-value-bars ul {
+  display: grid;
+  gap: 10px;
+  margin: 0;
+  padding: 4px 0;
+  list-style: none;
+  font-size: var(--font-size-sm);
+}
+.metric-value-bars li {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) max-content;
+  align-items: center;
+  gap: 2px 10px;
+}
+.metric-value-bar-label {
+  grid-column: 1 / -1;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+.metric-value-bar-label > span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.metric-value-bar-track {
+  position: relative;
+  height: 12px;
+  border-radius: var(--radius-sm);
+  background: var(--surface);
+}
+.metric-value-bar {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  border-radius: var(--radius-sm);
+}
+.metric-value-bar-value {
+  font-family: var(--mono);
+  text-align: right;
+}
 
 /* 200のRunでは凡例が長くなるので、図を下へ押し出さずにスクロールする。 */
 .chart-legend {
   display: flex;
   flex-wrap: wrap;
   gap: 2px 6px;
-  max-height: 72px;
+  align-items: center;
+  /* 開いた凡例が図を画面の外へ押し出さないように、6行ぶんで止めて中でスクロールする。 */
+  max-height: 150px;
   overflow-y: auto;
+  font-size: var(--font-size-sm);
+}
+.chart-legend-fold {
+  padding: 2px 6px;
   font-size: var(--font-size-sm);
 }
 .chart-legend-item {

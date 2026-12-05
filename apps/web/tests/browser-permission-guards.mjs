@@ -1,9 +1,11 @@
 // だれが何をできるかを変えてしまう誤操作を防ぐ仕組みのブラウザでの確認（2026-10-11の修正計画、
 // 誤操作・権限）。分離したモックのAPI（tests/browserApi.mjs）を相手にする。既にメンバーの人の追加、
 // 最後のProject adminとだれもログインしていないgroup、公開範囲や保存先の変更の確認、「/」で開く
-// Project、Jobの停止と再試行、Editorから見た保護alias、データセットのバージョンのdigestの手がかりと削除。
+// Project、Jobの停止と再試行、Editorから見た保護alias、データセットのバージョンのdigestの手がかり・手元のファイルからの計算と削除。
 // 先にMMT_WEB_URLでViteを起動しておく。MMT_SCREENSHOT_DIRを設定すると、そこにスクリーンショットを保存する。
+import { backToList } from './registryList.mjs';
 import assert from 'node:assert/strict';
+import { createHash } from 'node:crypto';
 import { mkdir } from 'node:fs/promises';
 import { pathToFileURL } from 'node:url';
 import { createBrowserApi } from './browserApi.mjs';
@@ -179,12 +181,16 @@ try {
     const membersSection = settingsSection('Members');
     await membersSection.getByText('最後のAdminなので変更・削除できません。', { exact: false }).waitFor();
     const selfRow = membersSection.getByRole('row', { name: /UI検証担当/ });
-    assert.equal(await selfRow.getByRole('button', { name: '変更', exact: true }).isDisabled(), true);
-    assert.equal(await selfRow.getByRole('button', { name: '外す', exact: true }).isDisabled(), true);
+    // 行ごとに同じ［変更］［外す］は、読み上げでは対象の名前で区別する。
+    assert.equal(await selfRow.getByRole('button', { name: 'メンバー「UI検証担当」を変更', exact: true }).isDisabled(), true);
+    assert.equal(await selfRow.getByRole('button', { name: 'メンバー「UI検証担当」を外す', exact: true }).isDisabled(), true);
     const colleagueRow = membersSection.getByRole('row', { name: /研究者B/ });
-    assert.equal(await colleagueRow.getByRole('button', { name: '外す', exact: true }).isDisabled(), false);
+    assert.equal(await colleagueRow.getByRole('button', { name: 'メンバー「研究者B」を外す', exact: true }).isDisabled(), false);
     const groupsSection = settingsSection('Authentik group');
     await groupsSection.getByText('まだ誰もログインしていません', { exact: true }).waitFor();
+    await groupsSection
+      .getByRole('button', { name: `group「${EMPTY_ADMIN_GROUP}」を外す`, exact: true })
+      .waitFor();
     await membersSection.scrollIntoViewIfNeeded();
     await screenshot('01-members-last-admin-and-empty-group', { fullPage: true });
 
@@ -203,7 +209,7 @@ try {
     await screenshot('02-member-add-existing-member');
     await search.fill('石井');
     await memberDialog.getByRole('button', { name: /石井 研究員/ }).click();
-    await memberDialog.getByRole('button', { name: '保存', exact: true }).click();
+    await memberDialog.getByRole('button', { name: '追加', exact: true }).click();
     await memberDialog.waitFor({ state: 'detached' });
     assert.deepEqual(guard.memberSaves, [
       { userId: '00000000-0000-4000-8000-00000000a002', role: 'editor' },
@@ -283,13 +289,18 @@ try {
     api.state.project.role = 'editor';
     const { context, page, screenshot } = await openPage({ guard });
     await page.goto(`${base}/projects/${api.state.project.id}/jobs`);
-    const table = page.locator('table').filter({ hasText: '作成者' });
-    await table.waitFor();
-    const colleagueRow = table.getByRole('row', { name: /colleague-training/ });
-    await colleagueRow.getByText(COLLEAGUE.displayName).waitFor();
-    assert.equal(await colleagueRow.getByRole('button', { name: '停止を要求' }).count(), 0);
+    // 一覧は作成者を起動元の列に出し、停止・再実行は行を選んで開く詳細に置く。
+    const jobRow = (name) => page.getByRole('row', { name });
+    const detail = page.locator('.job-detail');
+    await jobRow(/colleague-training/).getByText(COLLEAGUE.displayName).waitFor();
+    await jobRow(/colleague-training/).getByRole('button', { name: /colleague-training/ }).click();
+    await detail.getByText('停止・再実行は作成者かProject adminだけができます').waitFor();
+    assert.equal(await detail.getByRole('button', { name: '停止を要求' }).count(), 0);
     await screenshot('07-jobs-started-by');
-    await table.getByRole('row', { name: /finetuning-test-03/ }).getByRole('button', { name: '停止を要求' }).click();
+    await backToList(page);
+    await jobRow(/finetuning-test-03/).getByRole('button', { name: /finetuning-test-03/ }).click();
+    await detail.getByRole('heading', { name: /finetuning-test-03/ }).waitFor();
+    await detail.getByRole('button', { name: '停止を要求' }).click();
     const stop = page.getByRole('dialog', { name: 'Jobの停止' });
     await stop.getByText(/Run「finetuning-test-03」\s+作成者: UI検証担当\s+実行先: UI検証Compute/).waitFor();
     await stop.getByText(/実行中のプロセスへ停止を頼みます/).waitFor();
@@ -302,10 +313,10 @@ try {
       api.state.calls.some((call) => call.method === 'POST' && call.path.endsWith(cancelPath)),
     );
 
-    await table
-      .getByRole('row', { name: /training-test-01/ })
-      .getByRole('button', { name: '新しいRunで再実行' })
-      .click();
+    await backToList(page);
+    await jobRow(/training-test-01/).getByRole('button', { name: /training-test-01/ }).click();
+    await detail.getByRole('heading', { name: /training-test-01/ }).waitFor();
+    await detail.getByRole('button', { name: '新しいRunで再実行' }).click();
     const retry = page.getByRole('dialog', { name: '新しいRunで再実行' });
     await retry.getByText(/元のRunとJobはそのまま残ります/).waitFor();
     await screenshot('09-job-retry-confirm');
@@ -331,7 +342,7 @@ try {
   }
 
   {
-    console.log('Datasets: the digest form is explained, and a version in use is not deleted');
+    console.log('Datasets: the digest form is explained and filled from a local file, and a version in use is not deleted');
     const guard = createGuardApi();
     const { api } = guard;
     const { context, page, screenshot } = await openPage({ guard });
@@ -339,9 +350,20 @@ try {
     const version = api.state.datasetVersions[0];
     await page.goto(`${base}/projects/${api.state.project.id}/datasets?id=${dataset.id}&version=${version.id}`);
     await page.getByRole('button', { name: 'バージョンを作成', exact: true }).click();
+    await page.getByRole('menuitem', { name: 'URIから作る', exact: true }).click();
     const create = page.getByRole('dialog');
     await create.getByText(/「sha256:」と64桁の小文字の16進数で書きます/).waitFor();
     await screenshot('11-dataset-version-digest-hint');
+    // 手元のファイルを選ぶと、ブラウザの中で計算したSHA-256がDigestに入り、ほかの欄は残る。
+    const localFile = { name: 'corpus.tar', mimeType: 'application/x-tar', buffer: Buffer.from('mmt dataset file\n') };
+    await create.getByRole('textbox', { name: /^URI/ }).fill('s3://bucket/corpus.tar');
+    await create.getByLabel('手元のファイルから計算').setInputFiles(localFile);
+    await create.getByText('「corpus.tar」のSHA-256を入れました。').waitFor();
+    assert.equal(
+      await create.getByRole('textbox', { name: /^Digest/ }).inputValue(),
+      `sha256:${createHash('sha256').update(localFile.buffer).digest('hex')}`,
+    );
+    assert.equal(await create.getByRole('textbox', { name: /^URI/ }).inputValue(), 's3://bucket/corpus.tar');
     await create.getByRole('button', { name: 'キャンセル', exact: true }).click();
     await page.getByRole('button', { name: 'このバージョンを削除', exact: true }).click();
     const remove = page.getByRole('dialog', { name: 'データセットのバージョンを削除' });

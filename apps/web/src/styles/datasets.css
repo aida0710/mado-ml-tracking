@@ -1,13 +1,78 @@
-/* Datasetsの画面。選んだデータセットの見出しと、バージョンの操作。 */
-.version-detail-actions {
+/* Datasetsの画面。選んだデータセットの見出しと、バージョンの表・詳細・作成の入口。 */
+/* バージョンが多くても、選んだ行と、表のすぐ下に出るその詳細の見出しを同じ画面で見られるよう、
+   表は高さを止めて中をスクロールさせる。広い画面では約8行、狭い画面（行が高い）では約6行。
+   横に倒したスマートフォンのような低い画面でも詳細の見出しが入るよう、画面の高さの半分ほどまでに
+   する。見出しの行は残す。 */
+.dataset-version-table .table-scroll {
+  max-height: min(22rem, 45svh);
+  overflow: auto;
+}
+/* 表から選び直したとき（hooks/useDatasetVersionRowInView.ts）に画面に入れる範囲。上は固定した
+   上部バーとProjectの帯の下、下は詳細の見出し（種類の小さな字とバージョン名）の分。 */
+.dataset-version-table {
+  scroll-margin-top: var(--chrome-height);
+  scroll-margin-bottom: 5rem;
+}
+.dataset-version-table thead th {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+}
+/* 見出しはバージョン名だけにし、何の名前かをその上に小さく添える。 */
+.version-detail .section-heading > div:first-child {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+.version-detail-kind {
+  color: var(--muted);
+  font-size: var(--font-size-xs);
+}
+.version-detail .section-heading h3 {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+/* 全体のURIの後に、コピーのボタンを並べる。 */
+.dataset-version-uri {
   display: flex;
   flex-wrap: wrap;
-  gap: 8px;
-  justify-content: flex-end;
-  margin-bottom: 12px;
+  align-items: center;
+  gap: 6px 10px;
 }
-.version-detail-actions:empty {
-  display: none;
+.dataset-version-create {
+  flex: none;
+}
+/* 作り方ごとの1行の説明。名前の下に置く。 */
+.dataset-version-create-popover .menu-item {
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+}
+.dataset-version-create-hint {
+  color: var(--muted);
+  font-size: var(--font-size-sm);
+}
+.dataset-digest-from-file {
+  display: grid;
+  justify-items: start;
+  gap: 6px;
+  margin-top: 6px;
+}
+.dataset-digest-from-file p {
+  margin: 0;
+}
+.dataset-digest-progress {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 10px;
+  width: 100%;
+  font-size: var(--font-size-sm);
+}
+.dataset-digest-progress progress {
+  flex: 1 1 10rem;
+  height: 8px;
+  accent-color: var(--accent);
 }
 @media (width < 640px) {
   .datasets-page .section-heading {
@@ -29,9 +94,6 @@
 .dataset-description {
   white-space: pre-wrap;
   overflow-wrap: anywhere;
-}
-.dataset-archived-filter {
-  margin-bottom: 8px;
 }
 .dataset-name-cell {
   display: inline-flex;

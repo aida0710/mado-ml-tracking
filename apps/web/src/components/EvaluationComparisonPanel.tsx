@@ -20,6 +20,7 @@ import {
   formatRelativeDelta,
 } from '../lib/evaluationComparisonDisplay';
 import { ResponsiveTable } from './ResponsiveTable';
+import { MetricNameWithBreaks } from './MetricNameWithBreaks';
 import { Resource } from './Feedback';
 import { DetailsList } from './JsonDetails';
 import { RunNameLink } from './RunNameLink';
@@ -124,13 +125,13 @@ function MetricComparisonTable({ metrics }: { metrics: MetricComparison[] }) {
       rowKey={(metric) => metric.key}
       empty={text.noComparedMetrics}
       columns={[
-        // 長いメトリクス名は折り返し、スマートフォンでも差と行の開閉ボタンが見えるようにする。
+        // 長いメトリクス名は区切りの直後で折り返し、スマートフォンでも差と行の開閉ボタンが見えるようにする。
         {
           key: 'name',
           priority: 'primary',
           header: text.metricName,
-          className: 'break-word',
-          render: (metric) => metric.key,
+          className: 'evaluation-metric-name',
+          render: (metric) => <MetricNameWithBreaks name={metric.key} />,
         },
         {
           key: 'candidate',

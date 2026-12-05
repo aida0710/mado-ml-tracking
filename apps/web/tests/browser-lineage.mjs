@@ -72,6 +72,35 @@ const graph = {
     { source: fixtureId(4), target: fixtureId(5), relation: 'output' },
   ],
 };
+// 数百の項目の来歴（模擬）。学習データ3つ、学習Run120本とそのモデル、評価Run60本、どこにも
+// つながらない記録だけのRun60本。開いた直後に文字が読める倍率で新しいRunのまわりを見せるかを確かめる。
+const manyTrainingRuns = 120;
+const manyEvaluationRuns = 60;
+const manyIsolatedRuns = 60;
+function manyNodeGraph() {
+  const manyId = (group, index) => `b${group}000000-0000-4000-8000-${String(index).padStart(12, '0')}`;
+  const nodes = [];
+  const edges = [];
+  for (let index = 0; index < 3; index += 1)
+    nodes.push({ id: manyId(1, index), kind: 'datasetVersion', label: `学習用音声 v${index + 1}` });
+  for (let index = 0; index < manyTrainingRuns; index += 1) {
+    nodes.push({ id: manyId(2, index), kind: 'run', label: `学習 ${index + 1}`, status: 'finished' });
+    nodes.push({ id: manyId(3, index), kind: 'modelVersion', label: `音声モデル v${index + 1}` });
+    edges.push({ source: manyId(1, index % 3), target: manyId(2, index), relation: 'input' });
+    edges.push({ source: manyId(2, index), target: manyId(3, index), relation: 'outputModel' });
+  }
+  for (let index = 0; index < manyEvaluationRuns; index += 1) {
+    nodes.push({ id: manyId(4, index), kind: 'run', label: `評価 ${index + 1}`, status: 'finished' });
+    edges.push({ source: manyId(3, manyTrainingRuns - 1 - index), target: manyId(4, index), relation: 'model' });
+  }
+  for (let index = 0; index < manyIsolatedRuns; index += 1)
+    nodes.push({ id: manyId(5, index), kind: 'run', label: `記録だけのRun ${index + 1}`, status: 'finished' });
+  // 新しい順。いちばん新しいRunは記録だけのもの（つながりが無い）で、その次が最後の評価。
+  return { graph: { nodes, edges }, newestRunIds: [manyId(5, manyIsolatedRuns - 1), manyId(4, manyEvaluationRuns - 1)] };
+}
+const manyNodes = manyNodeGraph();
+let servedLineage = graph;
+let servedNewestRunIds = null;
 const requests = [];
 await context.route(
   (url) => url.pathname.startsWith('/api/'),
@@ -81,7 +110,12 @@ await context.route(
     requests.push({ path, method: request.method() });
     const reply = (payload) =>
       route.fulfill({ contentType: 'application/json', body: JSON.stringify(payload) });
-    if (path === `${projectPath}/lineage`) return reply(graph);
+    if (path === `${projectPath}/lineage`) return reply(servedLineage);
+    if (path === `${projectPath}/runs/search` && servedNewestRunIds)
+      return reply({
+        items: servedNewestRunIds.map((id) => ({ ...api.state.runs[0], id, name: id })),
+        nextCursor: null,
+      });
     if (path === `${projectPath}/model-versions/${model.id}`)
       return reply({
         model: api.state.models[0],
@@ -116,6 +150,9 @@ page.on('console', (message) => {
   if (message.type() === 'error' && /TypeError:|ReferenceError:/.test(message.text()))
     pageErrors.push(message.text());
 });
+// 全体の図は、ほかの項目と関係を持つ項目だけを描く。
+const relatedNodeIds = new Set(graph.edges.flatMap((edge) => [edge.source, edge.target]));
+const relatedNodeCount = graph.nodes.filter((item) => relatedNodeIds.has(item.id)).length;
 const canvas = () => page.locator('.lineage-canvas');
 const node = (id) => canvas().locator(`.react-flow__node[data-id="${id}"]`);
 const viewport = () => canvas().locator('.react-flow__viewport');
@@ -144,7 +181,7 @@ try {
   console.log('Lineage: every MMT node and relation appears, with the overview');
   await page.goto(`${base}${projectPath}/lineage`);
   await node(training.id).waitFor();
-  assert.equal(await canvas().locator('.react-flow__node').count(), graph.nodes.length);
+  assert.equal(await canvas().locator('.react-flow__node').count(), relatedNodeCount);
   assert.equal(await canvas().locator('.react-flow__edge').count(), graph.edges.length);
   await canvas().getByRole('img', { name: 'グラフの全体図' }).waitFor();
   await assertNoPageOverflow();
@@ -223,14 +260,33 @@ try {
   await node(training.id).locator('[data-selected]').waitFor();
   await page.keyboard.press('Delete');
   await page.keyboard.press('ArrowRight');
-  assert.equal(await canvas().locator('.react-flow__node').count(), graph.nodes.length);
+  assert.equal(await canvas().locator('.react-flow__node').count(), relatedNodeCount);
   assert.equal(await node(training.id).evaluate((element) => element.style.transform), position);
   assert.equal(requests.filter((request) => request.method !== 'GET').length, startWrites);
   await page.locator('.lineage-selection').getByRole('link', { name: '詳細を開く' }).click();
   await page.waitForURL(`${base}${projectPath}/runs/${training.id}`);
-  await page.goto(`${base}${projectPath}/lineage?focus=${training.id}`);
-  await node(training.id).getByRole('link').press('Enter');
-  await page.waitForURL(`${base}${projectPath}/runs/${training.id}`);
+
+  console.log('Lineage: items without relations stay out of the full graph until asked for');
+  await page.goto(`${base}${projectPath}/lineage`);
+  await node(training.id).waitFor();
+  const unrelatedNotice = page.getByTestId('lineage-unrelated');
+  assert.match(await unrelatedNotice.innerText(), new RegExp(`${graph.nodes.length - relatedNodeCount}件`));
+  await unrelatedNotice.getByRole('button', { name: 'つながりの無い項目も表示', exact: true }).click();
+  await canvas().locator('.react-flow__node').nth(graph.nodes.length - 1).waitFor();
+  assert.equal(await canvas().locator('.react-flow__node').count(), graph.nodes.length);
+  await unrelatedNotice.getByRole('button', { name: 'つながりのある項目だけ表示', exact: true }).click();
+  await canvas().locator('.react-flow__node').nth(relatedNodeCount - 1).waitFor();
+  assert.equal(await canvas().locator('.react-flow__node').count(), relatedNodeCount);
+
+  console.log('Lineage: pressing an item name selects it instead of leaving the page');
+  await page.goto(`${base}${projectPath}/lineage`);
+  await node(training.id).waitFor();
+  assert.equal(await node(training.id).getByRole('link').count(), 0);
+  await node(evaluation.id).locator('.lineage-node-card__title').click();
+  await node(evaluation.id).locator('[data-selected]').waitFor();
+  assert.equal(page.url(), `${base}${projectPath}/lineage`);
+  await page.locator('.lineage-selection').getByRole('link', { name: '詳細を開く' }).click();
+  await page.waitForURL(`${base}${projectPath}/runs/${evaluation.id}`);
 
   console.log('Lineage: version focus keeps its nearby graph and can return to the full graph');
   await page.goto(`${base}${projectPath}/lineage?focus=${dataset.id}`);
@@ -242,7 +298,9 @@ try {
     .getByRole('button', { name: '全体を表示', exact: true })
     .click();
   await page.getByTestId('lineage-focus').waitFor({ state: 'detached' });
-  assert.equal(await canvas().locator('.react-flow__node').count(), graph.nodes.length);
+  // 全体の図は別の図として描き直すので、絞った図が消えてから全部の項目が並ぶまで待つ。
+  await canvas().locator('.react-flow__node').nth(relatedNodeCount - 1).waitFor();
+  assert.equal(await canvas().locator('.react-flow__node').count(), relatedNodeCount);
 
   console.log(
     'Lineage: the narrow view leads with the relation list and the graph remains inside the page',
@@ -268,6 +326,27 @@ try {
   await page.locator('.model-version-lineage .react-flow__node').first().waitFor();
   assert.ok((await page.locator('.model-version-lineage .react-flow__node').count()) >= 3);
   await page.locator('.model-version-lineage').scrollIntoViewIfNeeded();
+  // 読み込みが進むたびに作り直す帯でも、開いた直後の表示位置が届き、左下の拡大・縮小のボタンは
+  // どのカードにも重ならない。
+  const bandLayout = () =>
+    page.locator('.model-version-lineage').evaluate((band) => {
+      const controls = band.querySelector('.react-flow__controls').getBoundingClientRect();
+      const overlapsControls = (card) =>
+        card.left < controls.right && controls.left < card.right && card.top < controls.bottom && controls.top < card.bottom;
+      const transform = band.querySelector('.react-flow__viewport').style.transform;
+      return {
+        zoom: Number(/scale\(([\d.]+)\)/.exec(transform)?.[1]),
+        cardsUnderControls: [...band.querySelectorAll('.react-flow__node')]
+          .filter((card) => overlapsControls(card.getBoundingClientRect())).length,
+      };
+    });
+  await page.waitForFunction(() => {
+    const transform = document.querySelector('.model-version-lineage .react-flow__viewport')?.style.transform;
+    return transform !== undefined && transform !== 'translate(0px, 0px) scale(1)';
+  }).catch(() => undefined);
+  const band = await bandLayout();
+  assert.ok(band.zoom >= 0.85, `band zoom ${band.zoom} keeps labels readable`);
+  assert.equal(band.cardsUnderControls, 0, 'the zoom controls cover no card in the model version band');
   await screenshot('lineage-model-dark');
   await page.getByRole('link', { name: 'このモデルのLineage', exact: true }).click();
   await page.waitForURL(`${base}${projectPath}/lineage?focus=${model.id}`);
@@ -281,6 +360,32 @@ try {
   await page.getByRole('region', { name: 'グラフ内の検索結果' })
     .getByRole('button', { name: /音声モデル学習/ }).click();
   await screenshot('lineage-model-focused');
+
+  console.log('Lineage: hundreds of items open at a readable zoom around the newest connected Run');
+  servedLineage = manyNodes.graph;
+  servedNewestRunIds = manyNodes.newestRunIds;
+  await page.goto(`${base}${projectPath}/lineage`);
+  const newestConnected = manyNodes.newestRunIds[1];
+  await node(newestConnected).waitFor();
+  const zoom = await viewport().evaluate((element) =>
+    Number(/scale\(([\d.]+)\)/.exec(element.style.transform)?.[1]),
+  );
+  assert.ok(zoom >= 0.85, `initial zoom ${zoom} keeps labels readable`);
+  const pane = await canvas().locator('.lineage-canvas-pane').boundingBox();
+  const start = await node(newestConnected).boundingBox();
+  assert.ok(
+    start.x >= pane.x && start.x + start.width <= pane.x + pane.width &&
+      start.y >= pane.y && start.y + start.height <= pane.y + pane.height,
+    'the newest connected Run is inside the graph pane',
+  );
+  const overview = await canvas().getByRole('img', { name: 'グラフの全体図' }).boundingBox();
+  assert.ok(overview.x >= pane.x + pane.width, 'the overview sits beside the graph, not over it');
+  await screenshot('lineage-many-nodes');
+  await canvas().getByRole('button', { name: '全体を表示', exact: true }).click();
+  await page.waitForTimeout(400);
+  await screenshot('lineage-many-nodes-fit');
+  servedLineage = graph;
+  servedNewestRunIds = null;
 
   console.log('Lineage: viewers can inspect the graph without writing data');
   api.state.project.role = 'viewer';
@@ -308,6 +413,8 @@ try {
             'keyboard selection and read-only graph',
             'locale preserves selection/input and does not refetch',
             'detail navigation',
+            'item name selects instead of navigating',
+            'hundreds of items open readable beside the overview',
             'version focus',
             '320px/table order/dark theme',
             'model training graph',

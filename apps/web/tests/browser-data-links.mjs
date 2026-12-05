@@ -198,7 +198,8 @@ try {
   const model = await api(`/projects/${project.id}/models`, { method: 'post', body: { name: '母音モデル', family: 'qwen2' } });
   await api(`/projects/${project.id}/models/${model.id}/versions`, { method: 'post', body: { artifactId: weights.id } });
   await page.goto(`${WEB_URL}/projects/${project.id}/datasets?id=${dataset.id}`);
-  await page.getByRole('button', { name: 'フォルダから作る' }).click();
+  await page.getByRole('button', { name: 'バージョンを作成', exact: true }).click();
+  await page.getByRole('menuitem', { name: 'フォルダから作る', exact: true }).click();
   const folderDialog = page.getByRole('dialog', { name: /フォルダから作る/ });
   await folderDialog.getByTestId('unfinished-folder-upload').getByRole('button', { name: '破棄' }).click();
   const discardConfirm = page.getByRole('dialog', { name: '途中のフォルダのアップロードを破棄' });

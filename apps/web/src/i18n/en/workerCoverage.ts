@@ -1,13 +1,13 @@
 import type { WorkerCapability } from '@mmt/contracts';
 import { formatEnglishCount } from '../formatEnglishCount';
 
-// workerがコンピュータのJobと接続確認を受け取るかどうか（lib/workerCoverage）。Compute、Jobs、
+// workerがコンピュータのJobと接続確認を受け取るかどうか（lib/workerCoverage）。使えるコンピュータ、Jobs、
 // Sweep、全体設定 → コンピュータの画面と、Jobの起動のダイアログに出す。
 export const workerCoverageText = {
   workerCoverageColumn: "Worker",
   workerCoverageAnyProject: "Worker (any project)",
   workerCoverageAnyProjectHint:
-    "A job is taken only by a worker of its own project. Check each project's status on that project's “Compute” page.",
+    "A job is taken only by a worker of its own project. Check each project's status on that project's “Available computers” page.",
   workerCoverageNone: "No worker",
   workerCoverageOffline: "Worker offline",
   workerCoverageNotNeeded: "Not needed (site)",

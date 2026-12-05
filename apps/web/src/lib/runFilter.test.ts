@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   findRunFilterSyntaxError,
+  listRunFilterFieldPaths,
   metricRunSort,
   runSortOrderBy,
   toRunSearchConditions,
@@ -57,5 +58,19 @@ describe('Run検索の入力', () => {
     expect(runSortOrderBy(metricRunSort('loss', 'asc'))).toEqual(['metrics.loss ASC']);
     expect(runSortOrderBy(metricRunSort('val/loss', 'desc'))).toEqual(['metrics.`val/loss` DESC']);
     expect(runSortOrderBy(metricRunSort('odd`name', 'asc'))).toEqual(['metrics.`odd``name` ASC']);
+  });
+});
+
+describe('絞り込みに使った項目', () => {
+  it('比較ごとの項目を点で分けて返し、名前を囲む引用符は外す', () => {
+    expect(listRunFilterFieldPaths("metrics.val.cer < 0.03 AND params.`data.lang` = 'ja' AND status = 'finished'")).toEqual([
+      ['metrics', 'val', 'cer'],
+      ['params', 'data.lang'],
+      ['status'],
+    ]);
+  });
+
+  it('文法に合わない絞り込みは空を返す', () => {
+    expect(listRunFilterFieldPaths('metrics.loss <')).toEqual([]);
   });
 });

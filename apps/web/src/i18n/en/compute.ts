@@ -31,7 +31,6 @@ export const computeText = {
   datasetTransferRelay: 'Relay through worker',
   datasetTransferDirect: 'Computer downloads directly from the API',
   checkTarget: 'Check connection',
-  checkTargetOpen: 'Open connection check',
   targetCheck: 'Connection check',
   targetCheckHint:
     'The worker that last checked this computer (or one whose MMT_WORKER_TARGET_IDS includes it) checks the SSH connection. The API server does not connect to the computer.',

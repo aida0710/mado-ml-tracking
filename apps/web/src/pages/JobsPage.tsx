@@ -1,44 +1,113 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
-import { Play, RefreshCw, X } from 'lucide-react';
-import { TOKEN_PURPOSE_SCOPES } from '@mmt/contracts';
+import { Play, RefreshCw } from 'lucide-react';
+import { TOKEN_PURPOSE_SCOPES, type ComputeTarget, type JobListItem } from '@mmt/contracts';
 import { executionApi } from '../api/execution';
 import { hooksApi } from '../api/hooks';
-import { trackingApi } from '../api/tracking';
 import { useAuth } from '../hooks/useAuth';
+import { useComputerNames } from '../hooks/useComputerNames';
 import { useProject } from '../hooks/useProject';
 import { useProjectTargets } from '../hooks/useProjectTargets';
 import { useProjectWorkers } from '../hooks/useProjectWorkers';
-import { useRunLogs } from '../hooks/useRunLogs';
 import { EXECUTION_POLL_MS, useQuery } from '../hooks/useQuery';
 import { PageHeader } from '../components/PageHeader';
-import { Resource } from '../components/Feedback';
-import { RunLogs } from '../components/RunLogs';
-import { RunExecutionSnapshot } from '../components/RunExecutionSnapshot';
-import { JobsTable, type JobAction } from '../components/JobsTable';
+import { ListFilterBar, ListFilterSearch, ListFilterSelect } from '../components/ListFilters';
+import { Empty, Resource } from '../components/Feedback';
+import { JobsTable } from '../components/JobsTable';
 import { JobArraysTable } from '../components/JobArraysTable';
-import { JobDetailsList } from '../components/JobDetailsList';
-import { ManualSubmissionNotice, WaitingJobNotice } from '../components/ManualSubmissionNotice';
-import { QueuedJobWaitNotice, WorkerlessJobsNotice } from '../components/QueuedJobWaitNotice';
+import { JobDetail } from '../components/JobDetail';
+import type { JobAction } from '../components/JobActions';
+import { RegistryLayout } from '../components/RegistryLayout';
+import { ManualSubmissionNotice } from '../components/ManualSubmissionNotice';
+import { WorkerlessJobsNotice } from '../components/QueuedJobWaitNotice';
 import { ProjectTokenButton } from '../components/ProjectTokenButton';
 import { LaunchDialog } from '../dialogs/LaunchDialog';
 import { JobActionDialog } from '../dialogs/JobActionDialog';
 import { ResumeDialog } from '../dialogs/ResumeDialog';
 import { useResumedRunIds } from '../hooks/useResumedRunIds';
 import { summarizeJobArrays } from '../lib/jobArrays';
-import { isActiveJob, shortId } from '../lib/jobDisplay';
-import { canControlJob } from '../lib/permissions';
-import { queuedJobWait, workerlessJobGroups } from '../lib/queuedJobWait';
+import { shortId } from '../lib/jobDisplay';
 import {
-  isWaitingManualSubmission,
-  manualSiteOwnership,
-  manualSubmissionGroups,
-} from '../lib/manualSubmission';
+  filterJobs,
+  presentOriginKinds,
+  presentTargetIds,
+  type JobListFilter,
+} from '../lib/jobFilters';
+import { JOB_ORIGIN_KINDS, type JobOriginKind } from '../lib/jobOrigin';
+import { canControlJob } from '../lib/permissions';
+import { workerlessJobGroups } from '../lib/queuedJobWait';
+import { manualSubmissionGroups } from '../lib/manualSubmission';
 import { useLocale } from '../i18n/useLocale';
-import { text } from '../i18n/catalog';
-import { jobsTextTemplates } from '../i18n/jobs';
+import { text, textTemplates } from '../i18n/catalog';
+import { jobOriginKindLabels, jobsTextTemplates } from '../i18n/jobs';
 
 const STATUS_FILTERS = ['queued', 'claimed', 'running', 'finished', 'failed', 'canceled'] as const;
+
+const asStatusFilter = (value: string): JobListFilter['status'] =>
+  STATUS_FILTERS.find((status) => status === value) ?? '';
+const asOriginFilter = (value: string): JobOriginKind | '' =>
+  JOB_ORIGIN_KINDS.find((kind) => kind === value) ?? '';
+
+/**
+ * 一覧の上の絞り込み。起動元とコンピュータは、一覧に2種類以上あるときだけ選択欄を出す
+ * （1種類なら絞り込んでも変わらない）。
+ */
+function JobFilterBar({
+  jobs,
+  targets,
+  filter,
+  onChange,
+}: {
+  jobs: JobListItem[];
+  targets: ComputeTarget[];
+  filter: JobListFilter;
+  onChange: (name: 'q' | 'status' | 'origin' | 'target', value: string) => void;
+}) {
+  useLocale();
+  const computerName = useComputerNames(targets);
+  const originKinds = presentOriginKinds(jobs);
+  const targetIds = presentTargetIds(jobs);
+  return (
+    <ListFilterBar label={text.jobFilters}>
+      <ListFilterSearch
+        label={text.jobSearch}
+        value={filter.query}
+        onChange={(value) => onChange('q', value)}
+      />
+      <ListFilterSelect
+        label={text.status}
+        value={filter.status}
+        options={[
+          { value: '', label: text.allStatus },
+          ...STATUS_FILTERS.map((status) => ({ value: status, label: text[status] })),
+        ]}
+        onChange={(value) => onChange('status', value)}
+      />
+      {(originKinds.length > 1 || filter.origin) && (
+        <ListFilterSelect
+          label={text.jobOrigin}
+          value={filter.origin}
+          options={[
+            { value: '', label: text.jobOriginAll },
+            ...originKinds.map((kind) => ({ value: kind, label: jobOriginKindLabels[kind] })),
+          ]}
+          onChange={(value) => onChange('origin', value)}
+        />
+      )}
+      {(targetIds.length > 1 || filter.targetId) && (
+        <ListFilterSelect
+          label={text.jobTarget}
+          value={filter.targetId}
+          options={[
+            { value: '', label: text.jobTargetAll },
+            ...targetIds.map((targetId) => ({ value: targetId, label: computerName(targetId) })),
+          ]}
+          onChange={(value) => onChange('target', value)}
+        />
+      )}
+    </ListFilterBar>
+  );
+}
 
 export function JobsPage() {
   useLocale();
@@ -47,8 +116,13 @@ export function JobsPage() {
   const navigate = useNavigate();
   const [params, setParams] = useSearchParams();
   const selectedId = params.get('job') ?? '';
-  const statusFilter = params.get('status') ?? '';
-  const arrayFilter = params.get('array') ?? '';
+  const filter: JobListFilter = {
+    query: params.get('q') ?? '',
+    status: asStatusFilter(params.get('status') ?? ''),
+    origin: asOriginFilter(params.get('origin') ?? ''),
+    targetId: params.get('target') ?? '',
+    arrayGroupId: params.get('array') ?? '',
+  };
   const [showLaunch, setShowLaunch] = useState(false);
   const [jobAction, setJobAction] = useState<{ id: string; type: JobAction } | null>(null);
   const jobs = useQuery({
@@ -57,41 +131,29 @@ export function JobsPage() {
     pollMs: EXECUTION_POLL_MS,
   });
   const targets = useProjectTargets(project.id);
-  // 起動元の列に出すフックの名前。無ければ列にはフックのidを出す。
+  // 起動元に出すフックの名前。無ければフックのidを出す。
   const hooks = useQuery({ key: `${project.id}:job-hooks`, load: (signal) => hooksApi.list(project.id, signal) });
   const resumedRunIds = useResumedRunIds(project.id, jobs.value);
   const selected = jobs.value?.find((job) => job.id === selectedId);
   // ポーリングのたびに探し直し、ダイアログには今のJobを見せる。
   const jobForAction = jobAction && jobs.value?.find((job) => job.id === jobAction.id);
-  const selectedRun = useQuery({ key: selected ? `${project.id}:job-run:${selected.runId}` : null,
-    load: (signal) => trackingApi.run(project.id, selected!.runId, signal), pollMs: EXECUTION_POLL_MS });
-  const sourceArtifacts = useQuery({ key: selected ? `${project.id}:job-artifacts:${selected.runId}` : null,
-    load: (signal) => trackingApi.artifacts(project.id, selected!.runId, signal), pollMs: EXECUTION_POLL_MS });
-  const logs = useRunLogs({
-    projectId: project.id,
-    run: selected && { id: selected.runId },
-    enabled: Boolean(selected),
-    isLive: Boolean(selected && isActiveJob(selected)),
-  });
   // workerを読み込むまでは、どのJobにもworkerがいないとは言わない。
   const workers = useProjectWorkers(project.id);
   const detailHeading = useRef<HTMLHeadingElement>(null);
   const shownJobId = useRef<string | null>(null);
   const selectedJobId = selected?.id ?? null;
-  // 詳細は一覧の下にあるので、Jobを選ぶ（または?job=つきで来る）と一度だけ詳細を見える位置へ
-  // 送り、フォーカスを移す。それを忘れるのは?job=が変わったときだけ。ポーリングの失敗で詳細が
-  // 一瞬隠れても、次の成功でスクロールとフォーカスをまた奪ってはいけない。
+  // Jobを選ぶ（または?job=つきで来る）と、一度だけ詳細の見出しへフォーカスを移す。それを忘れるのは
+  // ?job=が変わったときだけ。ポーリングの失敗で詳細が一瞬隠れても、次の成功でフォーカスをまた
+  // 奪ってはいけない。
   useEffect(() => {
     if (shownJobId.current !== selectedId) shownJobId.current = null;
   }, [selectedId]);
   useEffect(() => {
     if (!selectedJobId || shownJobId.current === selectedJobId) return;
     shownJobId.current = selectedJobId;
-    detailHeading.current?.scrollIntoView({ block: 'start' });
     detailHeading.current?.focus({ preventScroll: true });
   }, [selectedJobId]);
   const targetItems = targets.value ?? [];
-  const selectedTarget = selected && targetItems.find((target) => target.id === selected.targetId);
   const hookItems = hooks.value ?? [];
   const submitTokenButton = (
     <ProjectTokenButton
@@ -108,6 +170,54 @@ export function JobsPage() {
     });
   const selectJob = (jobId: string) => setParam('job', jobId);
   const selectArray = (arrayGroupId: string) => setParam('array', arrayGroupId);
+  // 一覧の上の絞り込みなど（`listHeader`）は一覧と一緒に出し、Jobの詳細を開いている間は隠す。
+  const renderJobs = (items: JobListItem[], listHeader: ReactNode) => {
+    const rows = filterJobs(items, filter);
+    const table = (
+      <div>
+        <JobsTable
+          jobs={rows}
+          targets={targetItems}
+          hooks={hookItems}
+          projectId={project.id}
+          selectedId={selectedId}
+          resumedRunIds={resumedRunIds.value}
+          empty={text.jobsNoMatch}
+          onSelectJob={selectJob}
+          onSelectArray={selectArray}
+        />
+      </div>
+    );
+    return (
+      <RegistryLayout
+        list={
+          <>
+            {listHeader}
+            {table}
+          </>
+        }
+        isDetailOpen={Boolean(selected)}
+        backLabel={textTemplates.backToList(text.jobs)}
+        onBack={() => setParam('job', '')}
+      >
+        {selected && <JobDetail
+          key={selected.id}
+          ref={detailHeading}
+          job={selected}
+          projectId={project.id}
+          targets={targetItems}
+          hooks={hookItems}
+          workers={workers.value}
+          user={user}
+          canControl={canControlJob(project.role, user.id, selected)}
+          submitTokenButton={submitTokenButton}
+          onAction={(type) => setJobAction({ id: selected.id, type })}
+          onSelectJob={selectJob}
+          onSelectArray={selectArray}
+        />}
+      </RegistryLayout>
+    );
+  };
   return (
     <section className="page jobs-page">
       <PageHeader
@@ -142,113 +252,46 @@ export function JobsPage() {
           })}
         />
       )}
-      <label className="chart-selector">
-        <span>{text.status}</span>
-        <select
-          aria-label={text.status}
-          value={statusFilter}
-          onChange={(event) => setParam('status', event.target.value)}
-        >
-          <option value="">{text.allStatus}</option>
-          {STATUS_FILTERS.map((status) => (
-            <option key={status} value={status}>
-              {text[status]}
-            </option>
-          ))}
-        </select>
-      </label>
       <Resource query={jobs}>
         {(items) => {
+          // Jobが無いうちは絞り込みもarrayの表も出さず、次にすることだけを示す。
+          if (!items.length) return <Empty>{text.jobsEmpty}</Empty>;
           const arrays = summarizeJobArrays(items);
-          const rows = items.filter(
-            (job) =>
-              (!statusFilter || job.status === statusFilter) &&
-              (!arrayFilter || job.arrayGroupId === arrayFilter),
-          );
           return (
             <>
-              {arrays.length > 0 && (
-                <JobArraysTable
-                  arrays={arrays}
-                  targets={targetItems}
-                  hooks={hookItems}
-                  projectId={project.id}
-                  selectedArrayId={arrayFilter}
-                  onSelectArray={selectArray}
-                  onSelectJob={selectJob}
-                />
-              )}
-              {arrayFilter && (
-                <p className="notice">
-                  <span>{jobsTextTemplates.jobArrayFilter(shortId(arrayFilter))}</span>
-                  <button className="button small" onClick={() => setParam('array', '')}>
-                    {text.jobArrayShowAll}
-                  </button>
-                </p>
-              )}
-              <JobsTable
-                jobs={rows}
-                targets={targetItems}
-                hooks={hookItems}
-                projectId={project.id}
-                selectedId={selectedId}
-                canControl={(job) => canControlJob(project.role, user.id, job)}
-                resumedRunIds={resumedRunIds.value}
-                onSelectJob={selectJob}
-                onSelectArray={selectArray}
-                onAction={(id, type) => setJobAction({ id, type })}
-              />
+              {renderJobs(items, (
+                <>
+                  {arrays.length > 0 && (
+                    <JobArraysTable
+                      arrays={arrays}
+                      targets={targetItems}
+                      hooks={hookItems}
+                      projectId={project.id}
+                      selectedArrayId={filter.arrayGroupId}
+                      onSelectArray={selectArray}
+                      onSelectJob={selectJob}
+                    />
+                  )}
+                  {filter.arrayGroupId && (
+                    <p className="notice">
+                      <span>{jobsTextTemplates.jobArrayFilter(shortId(filter.arrayGroupId))}</span>
+                      <button className="button small" onClick={() => setParam('array', '')}>
+                        {text.jobArrayShowAll}
+                      </button>
+                    </p>
+                  )}
+                  <JobFilterBar
+                    jobs={items}
+                    targets={targetItems}
+                    filter={filter}
+                    onChange={setParam}
+                  />
+                </>
+              ))}
             </>
           );
         }}
       </Resource>
-      {selected && (
-        <section className="job-detail" aria-labelledby="job-detail-heading">
-          <div className="job-detail-heading">
-            <h2 id="job-detail-heading" ref={detailHeading} tabIndex={-1}>
-              {selected.runName}
-            </h2>
-            <button type="button" className="button small" onClick={() => setParam('job', '')}>
-              <X size={14} />
-              {text.jobDetailClose}
-            </button>
-          </div>
-          {workers.value && (
-            <QueuedJobWaitNotice
-              wait={queuedJobWait(selected, selectedTarget, workers.value)}
-              target={selectedTarget}
-            />
-          )}
-          <JobDetailsList
-            job={selected}
-            target={selectedTarget}
-            hooks={hookItems}
-            projectId={project.id}
-            onSelectJob={selectJob}
-            onSelectArray={selectArray}
-          />
-          {isWaitingManualSubmission(selected) && (
-            <WaitingJobNotice
-              targetId={selected.targetId}
-              ownership={manualSiteOwnership(selectedTarget, user)}
-              isRequester={selectedRun.value?.createdBy === user.id}
-              tokenButton={submitTokenButton}
-            />
-          )}
-          {/* ログは長い実行snapshotより前に置く。失敗したJobを開くのはログを見るためだから。 */}
-          <h3>{text.logs}</h3>
-          <RunLogs logs={logs} />
-          <Resource query={selectedRun}>
-            {(run) => (
-              <Resource query={sourceArtifacts}>
-                {(artifacts) => (
-                  <RunExecutionSnapshot run={run} artifacts={artifacts} taskName={selected.taskName} />
-                )}
-              </Resource>
-            )}
-          </Resource>
-        </section>
-      )}
       {showLaunch && (
         <LaunchDialog
           onClose={() => setShowLaunch(false)}

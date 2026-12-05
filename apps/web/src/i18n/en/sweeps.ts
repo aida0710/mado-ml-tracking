@@ -13,6 +13,7 @@ export const sweepsText = {
   sweeps: 'Sweeps',
   sweepNew: 'Create sweep',
   sweepNone: 'No sweeps yet',
+  sweepFilters: 'Sweep filters',
   sweepTask: 'Task',
   sweepMethod: 'Search method',
   sweepTrials: 'Trials',
@@ -31,6 +32,7 @@ export const sweepsText = {
   sweepObjective: 'Objective',
   sweepObjectiveMetric: 'Objective metric',
   sweepObjectiveMetricHint: "Suggestions come from metrics recorded in the task's past runs.",
+  sweepObjectiveMetricPlaceholder: 'Choose a suggestion or type',
   sweepGoal: 'Direction',
   sweepAggregation: 'Trial value aggregation',
   sweepMaxTrials: 'Maximum trials',
@@ -84,9 +86,8 @@ export const sweepsText = {
   sweepTrialObjective: 'Trial objective value',
   sweepTrialIndex: 'Trial',
   sweepObjectiveValue: 'Objective value',
-  sweepTrialRun: 'Run',
-  sweepTrialJob: 'Job',
   sweepSortByTrial: 'Trial order',
+  sweepTrialsOrder: 'Trial order',
   sweepSortByObjective: 'Best objective first',
   sweepNoTrials: 'No trials yet',
   sweepAnalysis: 'Analysis',
@@ -104,13 +105,14 @@ export const sweepsTextTemplates = {
     `The grid has ${formatEnglishCount(combinations, 'combination')}, so the sweep ends before reaching the maximum of ${formatEnglishCount(maxTrials, 'trial')}.`,
   sweepGridFewerThanMaxTrials: (combinations: number) =>
     `The grid has ${formatEnglishCount(combinations, 'combination')}. The sweep ends after ${formatEnglishCount(combinations, 'trial')}.`,
-  sweepTargetTaskDefault: (targetName: string) => `Task default (${targetName})`,
+  sweepTargetTaskDefault: (targetName: string) => `Task default · ${targetName}`,
   sweepTaskGpusMissing: (gpuIds: string) =>
     `Without a GPU selection, trials use the task's GPUs (${gpuIds}), which this computer does not have. Select the GPUs to use.`,
   sweepGridCombinations: (count: number) => `Grid combinations: ${count}`,
   sweepGridTooMany: (count: number, limit: number) =>
     `Grid combinations are limited to ${limit} (requested: ${count}). Reduce values or use random or Bayesian search.`,
   sweepTrialRunName: (trialIndex: number) => `#${trialIndex}`,
+  sweepTrialOpenRun: (trialIndex: number) => `#${trialIndex}: open run`,
   sweepEarlyStoppedReason: (stopReason: string) => `Stopped: ${stopReason}`,
   sweepSeriesLimited: (shown: number, total: number) =>
     `Showing the ${shown} newest trials (total: ${total}).`,

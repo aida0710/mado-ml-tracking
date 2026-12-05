@@ -3,6 +3,7 @@ import { formatEnglishCount } from '../formatEnglishCount';
 export const projectsText = {
   projectSwitcherPlaceholder: 'Select project',
   projectSwitcherFilter: 'Filter projects',
+  projectFilters: 'Project filters',
   projectSwitcherNotMember: 'Not a member',
   projectSwitcherNotMemberHint:
     'You are not a member. You can open this project because it is public or you are a global administrator.',
@@ -58,6 +59,11 @@ export const projectsText = {
   projectArchivedNotAccessible:
     'This project is archived. To use it, ask a global administrator to restore it from Administration → Projects.',
   projectSettingsContents: 'Project settings sections',
+  projectSettingsGroupGeneral: 'General',
+  projectSettingsGroupAccess: 'Access',
+  projectSettingsGroupConnections: 'Connections',
+  projectSettingsGroupOperations: 'Operations',
+  projectAuditEventsShow: 'Show audit log',
 } as const;
 
 // 値を埋め込む文言。

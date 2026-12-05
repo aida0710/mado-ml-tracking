@@ -201,7 +201,8 @@ try {
   const dialog = page.getByRole('dialog');
   const openFolderDialog = async () => {
     await page.goto(datasetsUrl);
-    await page.getByRole('button', { name: 'フォルダから作る' }).click();
+    await page.getByRole('button', { name: 'バージョンを作成', exact: true }).click();
+    await page.getByRole('menuitem', { name: 'フォルダから作る', exact: true }).click();
     await dialog.waitFor();
   };
 
@@ -211,7 +212,12 @@ try {
     await openFolderDialog();
     await dialog.getByLabel('フォルダを選ぶ').setInputFiles(corpus);
     await dialog.getByText(`${FOLDER_FILE_COUNT}件のファイル`).waitFor();
+    // footerの閉じるボタンは、始める前は［キャンセル］、アップロードを始めたあとは［閉じる］（docs/web.md）。
+    const footerButton = (name) => dialog.locator('footer').getByRole('button', { name, exact: true });
+    await footerButton('キャンセル').waitFor();
     await dialog.getByRole('button', { name: 'アップロードしてバージョンを作成' }).click();
+    await footerButton('閉じる').waitFor();
+    assert.equal(await footerButton('キャンセル').count(), 0, 'after the upload starts, the footer offers only ［閉じる］');
     await dialog.getByText(`${FOLDER_FILE_COUNT - 1} / ${FOLDER_FILE_COUNT} 件完了`).waitFor({ timeout: VERSION_TIMEOUT_MS });
     await until(async () => (await openSessions()).some((session) => session.receivedBytes > 0), {
       message: 'the first part of the large file to be stored',
@@ -322,7 +328,8 @@ try {
   const editor = await devLogin(editorPage, 'editor@example.test', '検証editor');
   await api(`/projects/${project.id}/members/${editor.id}`, { method: 'put', body: { role: 'editor' } });
   await editorPage.goto(datasetsUrl);
-  await editorPage.getByRole('button', { name: 'フォルダから作る' }).click();
+  await editorPage.getByRole('button', { name: 'バージョンを作成', exact: true }).click();
+  await editorPage.getByRole('menuitem', { name: 'フォルダから作る', exact: true }).click();
   const editorRow = editorPage.getByRole('dialog').getByTestId('unfinished-folder-upload');
   await editorRow.getByText('保存済みのファイルを消せるのは Project admin です').waitFor();
   assert.equal(await editorRow.getByRole('button', { name: '破棄' }).count(), 0);

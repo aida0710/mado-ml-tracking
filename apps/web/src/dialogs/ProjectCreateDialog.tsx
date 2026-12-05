@@ -5,6 +5,7 @@ import { useStorageBackendChoices } from '../hooks/useStorageBackends';
 import { useMutation } from '../hooks/useMutation';
 import { QueryDialog } from '../components/QueryDialog';
 import { Dialog } from '../components/Dialog';
+import { RequiredMark } from '../components/RequiredMark';
 import { ErrorNotice } from '../components/Feedback';
 import { ProjectMemberGrantsField } from '../components/ProjectMemberGrantsField';
 import { ProjectVisibilityPicker } from '../components/ProjectVisibilityPicker';
@@ -97,10 +98,7 @@ function ProjectCreateForm({
           <div className="field">
             <label htmlFor="new-project-name">
               {text.name}
-              <span className="required" aria-hidden="true">
-                {' '}
-                *
-              </span>
+              <RequiredMark />
             </label>
             <input
               id="new-project-name"

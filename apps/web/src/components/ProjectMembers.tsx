@@ -139,6 +139,8 @@ export function ProjectMembers({
                         ) : hasDirectGrant(member) ? (
                           <AccessGrantActions
                             isLastAdmin={isLastAdmin(member)}
+                            editAriaLabel={projectAccessTextTemplates.editMemberFor(member.user.displayName)}
+                            removeAriaLabel={projectAccessTextTemplates.removeMemberFor(member.user.displayName)}
                             onEdit={() => setEditing(member)}
                             onRemove={() => setRemoving(member)}
                           />

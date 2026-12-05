@@ -5,8 +5,8 @@ export const workflowsText = localized(
   {
     workflows: 'Workflows',
     workflowDescription: '前処理・学習・評価の条件を固定し、順番に実行します。',
-    workflowCatalogBoundary:
-      'Data Catalogはデータの出自・処理履歴・保管先を管理します。Workflowsは前処理の条件・品質と、学習で使ったバージョンを記録します。',
+    workflowsEmpty:
+      'ワークフローはまだありません。Tasksで作ったTaskを［ワークフローを作成］で順につなぐと、同じ条件で何度でも実行できます。',
     workflowNew: 'ワークフローを作成',
     workflowNewVersion: '新しいバージョンを作成',
     workflowVersion: 'ワークフローのバージョン',
@@ -76,7 +76,6 @@ export const workflowsText = localized(
     workflowValidationRole: '検証',
     workflowTestRole: 'テスト',
     workflowPending: '前のステップの完了待ち',
-    workflowChoose: '選択してください',
     workflowDraftTaskMissing: 'Taskを選んでください。',
     workflowDraftNameOrKeyMissing: 'ステップ名とキーを入力してください。',
     workflowDraftModelSourceNotEarlier: '入力モデルの引き継ぎ元は、前のステップから選んでください。',
@@ -119,6 +118,10 @@ export const workflowsText = localized(
 export const workflowsTextTemplates = localized(
   {
     workflowVersionLabel: (revision: number) => `v${revision}`,
+    workflowModelFromStep: (stepName: string) => `ステップ「${stepName}」の出力`,
+    // データセット名が無ければ、そのステップが出したすべてのデータセット。
+    workflowStepOutput: (stepName: string, datasetName: string | null) =>
+      datasetName ? `ステップ「${stepName}」の${datasetName}` : `ステップ「${stepName}」の出力すべて`,
     workflowStartTarget: (workflowName: string, revision: number) =>
       `ワークフロー「${workflowName}」のバージョン v${revision} を実行します。`,
     workflowResumeTarget: (executionId: string, revision: number) =>

@@ -67,7 +67,7 @@ The audio viewer zooms the waveform, loops a range, and switches between mel and
 1. Select the Runs under **Experiments** and choose **Compare**
 2. Open the **Media** tab
 3. Pick an audio or other key in **Key to compare**
-4. If needed, tick the steps to show under **Steps to compare**. Only recorded steps are listed, and a step that only some Runs recorded shows how many did, such as `1/2 runs`
+4. If needed, tick the steps to show under **Steps to compare**. Only recorded steps are listed, and a step that only some Runs recorded shows how many did, such as `(recorded by 1 of 2 runs)`; that column has empty cells
 
 The tab opens on the latest step that every Run recorded, in one column, so Runs of different lengths (for example 20 and 60 steps) start without empty cells.
 

@@ -23,13 +23,19 @@ const reportPath = (projectId: string, reportId: string) => `${reportsPath(proje
 export const reportsApi = {
   list: (
     projectId: string,
-    { includeArchived, cursor, signal }: { includeArchived: boolean; cursor?: string; signal?: AbortSignal },
+    {
+      includeArchived,
+      search,
+      cursor,
+      signal,
+    }: { includeArchived: boolean; search?: string; cursor?: string; signal?: AbortSignal },
   ) => {
     const query = new URLSearchParams();
     if (includeArchived) query.set('includeArchived', 'true');
+    if (search) query.set('search', search);
     if (cursor) query.set('cursor', cursor);
-    const search = query.toString();
-    return requestJson(`${reportsPath(projectId)}${search ? `?${search}` : ''}`, {
+    const queryString = query.toString();
+    return requestJson(`${reportsPath(projectId)}${queryString ? `?${queryString}` : ''}`, {
       schema: reportPageSchema,
       init: { signal },
     });
