@@ -3,6 +3,7 @@ import { datasetVersionParentCreateSchema } from '../../domain/datasetVersionPar
 import { lineageRelationCreateSchema } from '../../domain/lineageRelationValidation.js';
 import { openLineageRunEventSchema } from '../../domain/openLineageEvent.js';
 import { datasetFileNameLookupSchema } from '../../domain/projectDatasetShareValidation.js';
+import { recentModelVersionQuerySchema } from '../../domain/registryLookupValidation.js';
 import { trainingDataStageCreateSchema } from '../../domain/trainingDataStageValidation.js';
 import { modelTrainingSourceCreateSchema } from '../../domain/modelTrainingSourceValidation.js';
 import { dataCatalogConnectionInputSchema } from '../../domain/dataCatalogConnectionValidation.js';
@@ -985,6 +986,15 @@ export const NATIVE_ROUTES: readonly NativeRoute[] = [
     summary: 'ModelVersionの詳細',
     access: PROJECT_VIEWER,
     responses: { 200: contract.modelVersionDetailSchema },
+  },
+  {
+    method: 'get',
+    path: '/api/projects/:p/model-versions',
+    tag: 'registry',
+    summary: 'Projectのモデルバージョン（モデルをまたいで登録の新しい順）',
+    access: PROJECT_VIEWER,
+    query: recentModelVersionQuerySchema,
+    responses: { 200: contract.itemsOf(contract.recentModelVersionSchema) },
   },
   {
     method: 'get',

@@ -9,6 +9,7 @@ import {
 } from './settingsSections';
 
 type ProjectScreen =
+  | 'overview'
   | 'experiments'
   | 'sweeps'
   | 'reports'
@@ -28,7 +29,7 @@ type ProjectScreen =
 // 全体設定の画面は別の組を持ち、Projectを開いていないときだけ出す。Projectを開いている間は、
 // 全体設定への入口を1つだけ、並びの下端に置く（globalSettingsLink）。
 const SCREEN_GROUPS: { label: string; screens: ProjectScreen[] }[] = [
-  { get label() { return text.navigationGroupTracking }, screens: ['experiments', 'sweeps', 'reports'] },
+  { get label() { return text.navigationGroupTracking }, screens: ['overview', 'experiments', 'sweeps', 'reports'] },
   { get label() { return text.navigationGroupModels }, screens: ['models', 'tasks', 'codes'] },
   { get label() { return text.navigationGroupData }, screens: ['datasets', 'artifacts', 'lineage'] },
   { get label() { return text.navigationGroupExecution }, screens: ['workflows', 'jobs', 'hooks', 'compute'] },
@@ -71,9 +72,11 @@ interface NavigationAccess {
   showsExecutionScreens?: boolean;
 }
 
-/** Projectを開いたときの最初の画面。そのProjectのExperiments。 */
+/** Projectを開いたときの最初の画面。動いているRunと最近の出来事を並べる概要。 */
+export const PROJECT_HOME_SCREEN = 'overview' satisfies ProjectScreen;
+
 export function projectHomePath(projectId: string): string {
-  return `/projects/${projectId}/experiments`;
+  return `/projects/${projectId}/${PROJECT_HOME_SCREEN}`;
 }
 
 function settingsLinks(sections: readonly SettingsSection[]): NavigationLink[] {

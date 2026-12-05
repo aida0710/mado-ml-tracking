@@ -27,10 +27,19 @@ export const reportsApi = {
       includeArchived,
       search,
       cursor,
+      limit,
       signal,
-    }: { includeArchived: boolean; search?: string; cursor?: string; signal?: AbortSignal },
+    }: {
+      includeArchived: boolean;
+      search?: string;
+      cursor?: string;
+      /** 1ページの件数。省くとAPIの既定の件数。 */
+      limit?: number;
+      signal?: AbortSignal;
+    },
   ) => {
     const query = new URLSearchParams();
+    if (limit) query.set('limit', String(limit));
     if (includeArchived) query.set('includeArchived', 'true');
     if (search) query.set('search', search);
     if (cursor) query.set('cursor', cursor);

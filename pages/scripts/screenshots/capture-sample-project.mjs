@@ -104,6 +104,7 @@ const captures = {
     await scrollToHeading(label.modelVersionLineage, 8);
   },
   // 実験の記録と分析
+  'tracking-overview': () => open(`${projectPath}/overview`),
   'tracking-runs': () => open(trainingExperiment),
   'tracking-runs-search': () => open(`${projectPath}/experiments?q=${encodeURIComponent('metrics.val_loss < 0.1')}`),
   'tracking-saved-views': async () => {

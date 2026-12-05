@@ -25,6 +25,30 @@ export function listModelFamilies(state) {
   return [...families.values()].sort(byLowerNameThenName);
 }
 
+/**
+ * GET /projects/:p/model-versions: モデルをまたいだバージョンを登録の新しい順に`limit`件まで。モデルの
+ * 名前と、そのバージョンを指すaliasを添える。
+ */
+export function listRecentModelVersions(state, limit) {
+  return state.modelVersions
+    .map((version) => {
+      const model = state.models.find((item) => item.id === version.modelId);
+      return {
+        id: version.id,
+        modelId: version.modelId,
+        modelName: model.name,
+        version: version.version,
+        family: model.family,
+        aliases: Object.keys(model.aliases)
+          .filter((alias) => model.aliases[alias] === version.id)
+          .sort(),
+        createdAt: version.createdAt,
+      };
+    })
+    .sort((left, right) => (left.createdAt < right.createdAt ? 1 : left.createdAt > right.createdAt ? -1 : 0))
+    .slice(0, limit);
+}
+
 /** GET /projects/:p/code-versions/:id: コードと組にしたバージョン。どちらかが無ければnull。 */
 export function findCodeVersionDetail(state, versionId) {
   const version = state.codeVersions.find((item) => item.id === versionId);

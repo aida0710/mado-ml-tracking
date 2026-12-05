@@ -1,0 +1,55 @@
+/* Projectの概要。4つの一覧を、画面の幅いっぱいに縦へ並べる。 */
+.overview-section {
+  margin-top: 20px;
+}
+.overview-section .section-heading {
+  align-items: baseline;
+}
+.overview-section .section-heading h2 {
+  margin: 0;
+}
+/* 一覧が空のときの文で、4つの一覧の間を大きく空けない。 */
+.overview-section .state-message {
+  min-height: 0;
+  padding: 14px 0;
+}
+.overview-column-name {
+  overflow-wrap: anywhere;
+}
+/* 長いエラーは2行で切り、表の行を高くしすぎない。 */
+.overview-run-error {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow-wrap: anywhere;
+}
+/*
+ * 列の幅を中身で決めると、上下に並ぶRunの2つの表で同じ列の位置がずれる。中身の長さが決まっている列と
+ * Experimentの列に幅を与え、残りをRunの名前に使う。失敗の表のエラーは、実行中の表の所要時間と作成者を
+ * 合わせた幅にして、Runの名前の幅を2つの表で同じにする。
+ */
+.overview-section table {
+  table-layout: fixed;
+}
+.overview-column-experiment {
+  width: 20%;
+}
+.overview-column-date {
+  width: 180px;
+}
+.overview-column-duration {
+  width: 100px;
+}
+.overview-column-creator {
+  width: 170px;
+}
+.overview-column-error {
+  width: 270px;
+}
+/* 狭い画面の表は名前と日時だけを行に残す。日時の幅だけを保ち、残りを名前に使う。 */
+@media (width < 900px) {
+  .overview-column-date {
+    width: 150px;
+  }
+}

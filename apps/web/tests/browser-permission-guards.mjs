@@ -253,7 +253,7 @@ try {
     await page.getByText('参加しているプロジェクトがありません').waitFor();
     await screenshot('05-home-project-list');
     await page.getByRole('link', { name: project.name, exact: true }).click();
-    await page.waitForURL(`${base}/projects/${project.id}/experiments`);
+    await page.waitForURL(`${base}/projects/${project.id}/overview`);
     // 一度開くと、「/」でまたそのProjectが開く。開いた画面が描かれてそれを覚えるより前にURLが変わるので、
     // 再読み込みと競争せず、覚えたidを待つ。
     await page.waitForFunction(
@@ -261,7 +261,7 @@ try {
       project.id,
     );
     await page.goto(`${base}/`);
-    await page.waitForURL(`${base}/projects/${project.id}/experiments`);
+    await page.waitForURL(`${base}/projects/${project.id}/overview`);
     await context.close();
 
     const narrow = await openPage({ guard, viewport: NARROW });
@@ -278,7 +278,7 @@ try {
     project.isMember = true;
     const member = await openPage({ guard });
     await member.page.goto(`${base}/`);
-    await member.page.waitForURL(`${base}/projects/${project.id}/experiments`);
+    await member.page.waitForURL(`${base}/projects/${project.id}/overview`);
     await member.context.close();
   }
 

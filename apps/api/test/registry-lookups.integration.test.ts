@@ -5,6 +5,7 @@ import type {
   ModelFamilySummary,
   ModelVersion,
   Project,
+  RecentModelVersion,
   Run,
   RuleMetricKeys,
 } from '@mmt/contracts';
@@ -12,6 +13,7 @@ import {
   codeVersionDetailSchema,
   modelFamilySummarySchema,
   modelSchema,
+  recentModelVersionSchema,
   ruleMetricKeysSchema,
 } from '@mmt/contracts/schemas';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
@@ -76,7 +78,11 @@ describe.skipIf(!testDatabaseUrl)('登録画面の候補と表示名の問い合
         body: { name: 'Lookup token', projectId: fixture.project.id, scopes: ['read'] },
       }),
     );
-    const paths = [`${basePath}/model-families`, `${basePath}/code-versions/${fixture.codeVersion.id}`];
+    const paths = [
+      `${basePath}/model-families`,
+      `${basePath}/model-versions`,
+      `${basePath}/code-versions/${fixture.codeVersion.id}`,
+    ];
     for (const path of paths)
       expect((await request(harness.app, path, { token: minted.token })).status).toBe(200);
     // viewerのService Accountも、人と同じく読み取りのtokenでこれらを読める。
@@ -113,6 +119,7 @@ describe.skipIf(!testDatabaseUrl)('登録画面の候補と表示名の問い合
     const { basePath } = fixture;
     for (const path of [
       `${basePath}/model-families`,
+      `${basePath}/model-versions`,
       `${basePath}/code-versions/${fixture.codeVersion.id}`,
     ]) {
       expect((await request(harness.app, path, { cookie: fixture.outsider.cookie })).status).toBe(
@@ -121,6 +128,70 @@ describe.skipIf(!testDatabaseUrl)('登録画面の候補と表示名の問い合
       // fixtureのworkerのtokenはworker:executeしか持たない。
       expect((await request(harness.app, path, { token: fixture.workerToken })).status).toBe(403);
     }
+  });
+
+  it('モデルバージョンは、モデルをまたいで登録の新しい順に、モデル名とaliasを添えて返す', async () => {
+    const fixture = await executionFixture(harness);
+    const { basePath, editor, viewer } = fixture;
+    const otherModel = await entity<Model>(
+      await request(harness.app, `${basePath}/models`, {
+        method: 'POST',
+        cookie: editor.cookie,
+        body: { name: 'Other Model', family: 'other' },
+      }),
+    );
+    const registerVersion = async (modelId: string, version: string) =>
+      entity<ModelVersion>(
+        await request(harness.app, `${basePath}/models/${modelId}/versions`, {
+          method: 'POST',
+          cookie: editor.cookie,
+          body: { version },
+        }),
+      );
+    const older = await registerVersion(otherModel.id, 'v1');
+    const newer = await registerVersion(fixture.model.id, 'v9');
+    for (const alias of ['staging', 'production'])
+      expect(
+        (
+          await request(harness.app, `${basePath}/models/${fixture.model.id}/aliases/${alias}`, {
+            method: 'PUT',
+            cookie: editor.cookie,
+            body: { versionId: newer.id },
+          })
+        ).status,
+      ).toBe(200);
+
+    const recent = await entity<{ items: RecentModelVersion[] }>(
+      await request(harness.app, `${basePath}/model-versions`, { cookie: viewer.cookie }),
+      200,
+    );
+    recent.items.forEach((item) => recentModelVersionSchema.parse(item));
+    // fixtureが最初に登録したバージョンが最も古い。
+    expect(recent.items.map((item) => item.id)).toEqual([
+      newer.id,
+      older.id,
+      fixture.modelVersion.id,
+    ]);
+    expect(recent.items[0]).toEqual({
+      id: newer.id,
+      modelId: fixture.model.id,
+      modelName: fixture.model.name,
+      version: 'v9',
+      family: fixture.model.family,
+      aliases: ['production', 'staging'],
+      createdAt: newer.createdAt,
+    });
+    expect(recent.items[1]).toMatchObject({ modelName: 'Other Model', family: 'other', aliases: [] });
+
+    const limited = await entity<{ items: RecentModelVersion[] }>(
+      await request(harness.app, `${basePath}/model-versions?limit=1`, { cookie: viewer.cookie }),
+      200,
+    );
+    expect(limited.items.map((item) => item.id)).toEqual([newer.id]);
+    expect(
+      (await request(harness.app, `${basePath}/model-versions?limit=0`, { cookie: viewer.cookie }))
+        .status,
+    ).toBe(422);
   });
 
   it('コードバージョンはコードと一緒に返し、別プロジェクトのIDは404にする', async () => {

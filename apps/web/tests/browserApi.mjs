@@ -9,7 +9,12 @@ import {
 import { listProjectArtifacts, listRunArtifacts, runArtifactTree } from './artifactListingMock.mjs';
 import { createProjectAdministration } from './projectAdministrationMock.mjs';
 import { createComputerSetup } from './computerSetupMock.mjs';
-import { findCodeVersionDetail, listModelFamilies, ruleMetricKeys } from './registryLookupMock.mjs';
+import {
+  findCodeVersionDetail,
+  listModelFamilies,
+  listRecentModelVersions,
+  ruleMetricKeys,
+} from './registryLookupMock.mjs';
 import { pageAutomationExecutions } from './automationExecutionMock.mjs';
 import { createDistributionState, routeDistributions } from './distributionsMock.mjs';
 // MMT_ARTIFACT_DELETE_GRACE_DAYSのAPIの既定値（apps/api/src/config.ts）。
@@ -339,6 +344,8 @@ export function createBrowserApi() {
     experiments: [experiment],
     models: [model],
     modelVersions: [modelVersion],
+    // 概要の画面が並べるレポート。検査が足す。
+    reports: [],
     codes: [code],
     codeVersions: [codeVersion],
     datasets: [dataset],
@@ -726,6 +733,11 @@ mado_storage_capacity_collection_failures{connection_id="ui-c1",bucket="unmeasur
       return route.fulfill({ contentType: 'text/plain', body: 'Browser test artifact' });
     // モデルの画面が値の候補に使う、レジストリの参照（registryLookupMock.mjs）。
     if (resource === 'model-families' && !key && method === 'GET') return list(listModelFamilies(state));
+    if (resource === 'model-versions' && !key && method === 'GET')
+      return list(listRecentModelVersions(state, Number(url.searchParams.get('limit'))));
+    // 概要の画面が並べるレポートの一覧。レポートの画面そのものは、実際のAPIを使う検査で確かめる。
+    if (resource === 'reports' && !key && method === 'GET')
+      return reply({ items: state.reports, nextCursor: null });
     if (resource === 'code-versions' && key && !subresource && method === 'GET') {
       const detail = findCodeVersionDetail(state, key);
       return detail ? reply(detail) : notFound('CodeVersion');

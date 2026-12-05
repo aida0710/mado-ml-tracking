@@ -146,7 +146,7 @@ try {
   await listbox.waitFor();
   await page.keyboard.press('ArrowDown');
   await page.keyboard.press('Enter');
-  await page.waitForURL(`${base}/projects/${vision.id}/experiments`);
+  await page.waitForURL(`${base}/projects/${vision.id}/overview`);
   await projectSwitcherButton(page).getByText('Vision 評価').waitFor();
 
   console.log('Projects: the sidebar is dark in both themes; the dropdown keeps the page colors');
@@ -209,7 +209,7 @@ try {
   );
   await screenshot('03-switcher-filter');
   await page.keyboard.press('Enter');
-  await page.waitForURL(`${base}/projects/${tts.id}/experiments`);
+  await page.waitForURL(`${base}/projects/${tts.id}/overview`);
 
   console.log('Projects: create a Private Project with members from the switcher');
   const switcher = await openProjectSwitcher(page);
@@ -247,7 +247,7 @@ try {
   await screenshot('04-create-private-with-members');
   await members.getByRole('button', { name: '石井 研究員を外す' }).click();
   await dialog().getByRole('button', { name: '作成', exact: true }).click();
-  await page.waitForURL(/\/projects\/[^/]+\/experiments$/);
+  await page.waitForURL(/\/projects\/[^/]+\/overview$/);
   const createRequest = projects.createRequests.at(-1);
   assert.equal(createRequest.visibility, 'private');
   assert.deepEqual(createRequest.members, [

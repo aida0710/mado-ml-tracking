@@ -81,11 +81,14 @@ try {
   await fill('名前', projectName);
   await fill('説明', 'ブラウザからの登録・保存・再読み込みを確認するローカル検証記録');
   await submit('作成');
-  await page.getByRole('heading', { name: 'すべての実験', exact: true }).waitFor();
+  // 作ったProjectは概要で開く。実験はExperimentsの画面で作る。
+  await page.waitForURL(/\/projects\/[^/]+\/overview$/);
   const projectId = (await json('/projects')).items.find(
     (project) => project.name === projectName,
   ).id;
   const projectBase = `${base}/projects/${projectId}`;
+  await page.goto(`${projectBase}/experiments`);
+  await page.getByRole('heading', { name: 'すべての実験', exact: true }).waitFor();
   await page.getByRole('button', { name: '実験を作成', exact: true }).click();
   await fill('名前', 'UI登録・起動検証');
   await submit('作成');

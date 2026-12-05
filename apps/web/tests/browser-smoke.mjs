@@ -33,6 +33,9 @@ try {
   await page.getByLabel('表示名').fill('UI検証担当');
   assert.equal(api.state.calls.filter((call) => call.path === '/auth/dev-login').length, 0);
   await page.getByRole('button', { name: '開発モードでログイン' }).click();
+  // ログインすると、最後に開いたProjectの概要で始まる。
+  await page.getByRole('heading', { level: 1, name: '概要', exact: true }).waitFor();
+  await page.getByRole('navigation').getByRole('link', { name: 'Experiments', exact: true }).click();
   await page.getByRole('heading', { name: 'すべての実験', exact: true }).waitFor();
   await page.getByRole('link', { name: 'training-test-01', exact: true }).waitFor();
   console.log('Browser check: compact default columns');

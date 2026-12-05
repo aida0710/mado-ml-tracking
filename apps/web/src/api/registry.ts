@@ -14,6 +14,7 @@ import {
   modelVersionDetailSchema,
   modelVersionEvaluationSummarySchema,
   modelVersionSchema,
+  recentModelVersionSchema,
   runDownstreamPageSchema,
 } from '@mmt/contracts/schemas';
 import { z } from 'zod';
@@ -56,6 +57,14 @@ export const registryApi = {
     (await requestJson(registryPath(projectId, 'models'), { schema: itemsOf(modelSchema), init: { signal } })).items,
   createModel: (projectId: string, body: { name: string; family: string; description?: string }) =>
     requestJson(registryPath(projectId, 'models'), { schema: modelSchema, init: jsonRequestInit('POST', body) }),
+  /** Projectのモデルバージョンを、モデルをまたいで登録の新しい順に`limit`件まで。 */
+  recentModelVersions: async (projectId: string, limit: number, signal?: AbortSignal) =>
+    (
+      await requestJson(`${registryPath(projectId, 'model-versions')}?${new URLSearchParams({ limit: String(limit) })}`, {
+        schema: itemsOf(recentModelVersionSchema),
+        init: { signal },
+      })
+    ).items,
   // Projectのモデルとコードバージョンが使うモデル系列。大文字・小文字だけが違うものは隣に並べる。
   modelFamilies: async (projectId: string, signal?: AbortSignal) =>
     (

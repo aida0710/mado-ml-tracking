@@ -17,6 +17,7 @@ const jaSidebar = [
     { text: "クイックスタート", link: "/guide/quickstart" },
   ] },
   { text: "実験の記録と分析", items: [
+    { text: "Projectの概要", link: "/tracking/overview" },
     { text: "Runの記録と一覧", link: "/tracking/runs" },
     { text: "Python SDK", link: "/tracking/sdk" },
     { text: "メトリクスと分布の図", link: "/tracking/charts" },
@@ -75,6 +76,7 @@ const enSidebar = [
     { text: "Quickstart", link: "/en/guide/quickstart" },
   ] },
   { text: "Track and analyze experiments", items: [
+    { text: "Project overview", link: "/en/tracking/overview" },
     { text: "Record and list Runs", link: "/en/tracking/runs" },
     { text: "Python SDK", link: "/en/tracking/sdk" },
     { text: "Metric and distribution charts", link: "/en/tracking/charts" },
