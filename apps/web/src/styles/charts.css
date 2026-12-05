@@ -138,8 +138,14 @@
   display: flex;
   flex-wrap: wrap;
   gap: 2px 6px;
-  max-height: 72px;
+  align-items: center;
+  /* 開いた凡例が図を画面の外へ押し出さないように、6行ぶんで止めて中でスクロールする。 */
+  max-height: 150px;
   overflow-y: auto;
+  font-size: var(--font-size-sm);
+}
+.chart-legend-fold {
+  padding: 2px 6px;
   font-size: var(--font-size-sm);
 }
 .chart-legend-item {

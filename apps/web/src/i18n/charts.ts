@@ -21,6 +21,7 @@ export const chartsText = localized({
   chartShowRaw: '平滑化前の線を表示',
   chartLegend: '凡例',
   chartShowAllSeries: 'すべて表示',
+  chartLegendFold: '凡例をたたむ',
   chartResetZoom: 'ズームを戻す',
   chartZoomHint: 'ドラッグした範囲を拡大します',
   chartKeyboardHint: '←→ で値を表示、+ と - で拡大と縮小、Esc で値を隠す',
@@ -34,6 +35,7 @@ export const chartsTextTemplates = localized({
   chartLogExcluded: (count: number) =>
     `対数軸に置けない0以下の値 ${count} 点を描いていません。`,
   chartTooltipMore: (count: number) => `ほか ${count} 件`,
+  chartLegendShowFolded: (count: number) => `ほか ${count} 件を表示`,
   chartAriaLabel: (seriesCount: number) => `メトリクスの図（${seriesCount} 系列）`,
   chartLineSummary: (line: { label: string; latest: string; latestAt: string; min: string; max: string }) =>
     `${line.label}: 最新 ${line.latest}（${line.latestAt}）、最小 ${line.min}、最大 ${line.max}。`,

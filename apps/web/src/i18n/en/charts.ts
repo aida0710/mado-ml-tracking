@@ -19,6 +19,7 @@ export const chartsText = {
   chartShowRaw: 'Show unsmoothed lines',
   chartLegend: 'Legend',
   chartShowAllSeries: 'Show all',
+  chartLegendFold: 'Fold legend',
   chartResetZoom: 'Reset zoom',
   chartZoomHint: 'Drag to zoom into a range',
   chartKeyboardHint: '← → to show values, + and - to zoom in and out, Esc to hide values',
@@ -32,6 +33,7 @@ export const chartsTextTemplates = {
   chartLogExcluded: (count: number) =>
     `${formatEnglishCount(count, 'non-positive point')} ${count === 1 ? 'is' : 'are'} omitted from the logarithmic axis.`,
   chartTooltipMore: (count: number) => `${count} more`,
+  chartLegendShowFolded: (count: number) => `Show ${count} more`,
   chartAriaLabel: (seriesCount: number) => `Metric chart (${seriesCount} series)`,
   chartLineSummary: (line: { label: string; latest: string; latestAt: string; min: string; max: string }) =>
     `${line.label}: latest ${line.latest} (${line.latestAt}), min ${line.min}, max ${line.max}.`,
