@@ -83,10 +83,10 @@ describe.skipIf(!testDatabaseUrl)('DatasetVersionに記録した数（独立Post
     });
   }
 
-  function sendLineage(output: { runId: string; facet: Record<string, unknown> }) {
+  function sendLineage(output: { runId: string; facet: Record<string, unknown>; token?: string }) {
     return request(harness.app, `${fixture.basePath}/openlineage/api/v1/lineage`, {
       method: 'POST',
-      cookie: fixture.editor.cookie,
+      ...(output.token ? { token: output.token } : { cookie: fixture.editor.cookie }),
       body: {
         eventType: 'COMPLETE',
         eventTime: '2026-11-06T15:00:00.000Z',
@@ -108,10 +108,11 @@ describe.skipIf(!testDatabaseUrl)('DatasetVersionに記録した数（独立Post
     });
   }
 
-  async function lineageVersion(result: OpenLineageIngestResult): Promise<DatasetVersion> {
+  /** OpenLineageが作ったバージョンを、viewerがAPIで読んだ形。 */
+  async function readVersion(versionId: string): Promise<DatasetVersion> {
     const row = await harness.database.query<{ dataset_id: string }>(
       'SELECT dataset_id FROM dataset_versions WHERE id=$1',
-      [result.outputDatasetVersionIds[0]],
+      [versionId],
     );
     const versions = await entity<{ items: DatasetVersion[] }>(
       await request(harness.app, `${fixture.basePath}/datasets/${row.rows[0]!.dataset_id}/versions`, {
@@ -119,8 +120,10 @@ describe.skipIf(!testDatabaseUrl)('DatasetVersionに記録した数（独立Post
       }),
       200,
     );
-    return versions.items.find((version) => version.id === result.outputDatasetVersionIds[0])!;
+    return versions.items.find((version) => version.id === versionId)!;
   }
+
+  const lineageVersion = (result: OpenLineageIngestResult) => readVersion(result.outputDatasetVersionIds[0]!);
 
   async function statisticsAuditDetails(versionId: string) {
     const events = await harness.database.query<{ outcome: string; details: Record<string, unknown> }>(
@@ -325,6 +328,26 @@ describe.skipIf(!testDatabaseUrl)('DatasetVersionに記録した数（独立Post
       expect(await statisticsAuditDetails(created.id)).toHaveLength(1);
     });
 
+    it('送り直しで数を直すにも、registry:writeが要る', async () => {
+      const runId = randomUUID();
+      const created = await lineageVersion(
+        await entity<OpenLineageIngestResult>(await sendLineage({ runId, facet: { fileCount: 100 } })),
+      );
+      const runsOnlyToken = (
+        await entity<{ token: string }>(
+          await request(harness.app, '/api/tokens', {
+            method: 'POST',
+            cookie: fixture.editor.cookie,
+            body: { name: 'runs-only', projectId: fixture.project.id, scopes: ['read', 'runs:write'] },
+          }),
+        )
+      ).token;
+      const refused = await sendLineage({ runId, facet: { fileCount: 150 }, token: runsOnlyToken });
+      expect(refused.status).toBe(403);
+      expect(await errorCode(refused)).toBe('scope_required');
+      expect(await readVersion(created.id)).toMatchObject({ fileCount: 100 });
+    });
+
     it('一覧つきのバージョンは、一覧と違う数を断り、送り直しの数では何も変えない', async () => {
       const facet = { digest: listDigest(LISTED_FILES), files: LISTED_FILES };
       const mismatch = await sendLineage({ runId: randomUUID(), facet: { ...facet, totalSize: 31 } });
@@ -372,6 +395,20 @@ describe.skipIf(!testDatabaseUrl)('DatasetVersionに記録した数（独立Post
         harness.database.query('UPDATE dataset_versions SET total_size=0 WHERE id=$1', [version.id]),
       ).rejects.toThrow('Registry versions are immutable');
       await harness.database.query('UPDATE dataset_versions SET duration_seconds=1 WHERE id=$1', [version.id]);
+    });
+
+    it('一覧つきの参照のバージョンのファイル数と合計バイト数も、DBで変えられない', async () => {
+      const version = await lineageVersion(
+        await entity<OpenLineageIngestResult>(
+          await sendLineage({
+            runId: randomUUID(),
+            facet: { digest: listDigest(LISTED_FILES), files: LISTED_FILES },
+          }),
+        ),
+      );
+      await expect(
+        harness.database.query('UPDATE dataset_versions SET total_size=31 WHERE id=$1', [version.id]),
+      ).rejects.toThrow('Registry versions are immutable');
     });
 
     it('長さは0以上の有限の数だけ', async () => {
