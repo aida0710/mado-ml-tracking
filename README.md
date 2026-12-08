@@ -4,6 +4,8 @@
 
 利用者向けのドキュメント（インストール、使い方、管理）は[https://aida0710.github.io/mado-ml-tracking/](https://aida0710.github.io/mado-ml-tracking/)にあります。ソースは`pages/`です。
 
+LLMのエージェントにRunやモデルの記録を任せるときの手引き（Claude Codeのskill）は[`skills/mado-mt/`](skills/mado-mt/SKILL.md)にあります。`~/.claude/skills/mado-mt`へリンクすると、ほかのリポジトリの作業でも読み込まれます。
+
 [GitHub Releases](https://github.com/aida0710/mado-ml-tracking/releases)では、ビルド済みコンテナから起動するComposeと設定例を配布します。配布物を展開し、同梱のREADMEに従って設定・DB更新・初期管理者の作成を行ってください。コンテナはGHCRで配布し、配布用Composeは内容をdigestで固定します。公開の手順は[リリース手順](docs/releasing.md)にあります。
 
 React/Viteの画面、TypeScript/HonoのAPI、PostgreSQL、Python SDKとSSH workerで構成します。学習・fine-tuning・推論・評価・データ加工を扱います。ArtifactsはファイルシステムまたはS3互換ストレージをProjectごとに選びます。
