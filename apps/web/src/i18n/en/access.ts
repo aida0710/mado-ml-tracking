@@ -114,6 +114,7 @@ export const auditActionLabels = {
   'promotion.evaluation.reevaluate': 'Re-evaluate promotion',
   'dataset.version.parents.append': 'Add dataset version parents',
   'dataset.version.storage_connection.set': 'Change dataset version storage connection',
+  'dataset.version.statistics.set': 'Change dataset version file count, size, and duration',
   'model.version.storage_connection.set': 'Change model version storage connection',
   'data_catalog.storage_connection.reassign': 'Change storage connections together',
   'model.training_source.associate': 'Link model training source',

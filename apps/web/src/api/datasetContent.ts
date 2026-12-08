@@ -6,7 +6,8 @@ import {
 } from '@mmt/contracts/schemas';
 import { encodeId, projectPath } from './http';
 
-const versionPath = (location: DatasetVersionLocation) =>
+/** APIの`/projects/:p/datasets/:id/versions/:v`。 */
+export const datasetVersionPath = (location: DatasetVersionLocation) =>
   `${projectPath(location.projectId)}/datasets/${encodeId(location.datasetId)}/versions/${encodeId(location.versionId)}`;
 
 export interface DatasetVersionLocation {
@@ -24,7 +25,7 @@ export const datasetContentApi = {
   ) => {
     const query = new URLSearchParams({ prefix: page.prefix, delimiter: '/', limit: String(page.limit) });
     if (page.cursor) query.set('cursor', page.cursor);
-    return requestJson(`${versionPath(location)}/files?${query}`, {
+    return requestJson(`${datasetVersionPath(location)}/files?${query}`, {
       schema: datasetVersionFilePageSchema,
       init: { signal },
     });
@@ -37,13 +38,13 @@ export const datasetContentApi = {
   ) => {
     const query = new URLSearchParams({ limit: String(page.limit) });
     if (page.cursor) query.set('cursor', page.cursor);
-    return requestJson(`${versionPath(location)}/reference-files?${query}`, {
+    return requestJson(`${datasetVersionPath(location)}/reference-files?${query}`, {
       schema: datasetReferenceFilePageSchema,
       init: { signal },
     });
   },
   fileTree: (location: DatasetVersionLocation, prefix: string, signal?: AbortSignal) =>
-    requestJson(`${versionPath(location)}/files/tree?${new URLSearchParams({ prefix })}`, {
+    requestJson(`${datasetVersionPath(location)}/files/tree?${new URLSearchParams({ prefix })}`, {
       schema: artifactTreeSchema,
       init: { signal },
     }),

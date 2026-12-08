@@ -14,8 +14,9 @@ import { DatasetVersionUsage } from './DatasetVersionUsage';
 import { DatasetVersionDistributions } from './distributions/DatasetVersionDistributions';
 import { displayDatasetVersionName, type RunNames } from '../lib/datasetVersionLabel';
 import { formatBytes, shortRunId } from '../lib/format';
+import { formatMediaDuration } from '../lib/mediaDuration';
 import { useLocale } from '../i18n/useLocale';
-import { text } from '../i18n/catalog';
+import { text, textTemplates } from '../i18n/catalog';
 
 /**
  * 選んだデータセットのバージョンの詳細。見出しにバージョン名と削除を置き、表で縮めたURIとdigestを
@@ -30,6 +31,7 @@ export function DatasetVersionDetail({
   canEdit,
   onDelete,
   onEditStorageConnection,
+  onEditStatistics,
   onParentsSaved,
 }: {
   version: DatasetVersion;
@@ -41,6 +43,7 @@ export function DatasetVersionDetail({
   canEdit: boolean;
   onDelete: () => void;
   onEditStorageConnection: () => void;
+  onEditStatistics: () => void;
   onParentsSaved: () => void;
 }) {
   useLocale();
@@ -54,9 +57,14 @@ export function DatasetVersionDetail({
           </h3>
         </div>
         {canEdit && (
-          <button className="button small danger" onClick={onDelete}>
-            {text.datasetVersionDelete}
-          </button>
+          <div className="section-heading-actions">
+            <button className="button small" onClick={onEditStatistics}>
+              {text.datasetStatisticsEdit}
+            </button>
+            <button className="button small danger" onClick={onDelete}>
+              {text.datasetVersionDelete}
+            </button>
+          </div>
         )}
       </div>
       <DetailsList
@@ -85,7 +93,7 @@ export function DatasetVersionDetail({
               />
             ) : null,
           ],
-          ...(version.contentKind === 'artifacts' ? artifactContentEntries(version) : []),
+          ...statisticsEntries(version),
           [
             text.sourceRun,
             version.sourceRunId ? <SourceRunLink projectId={version.projectId} runId={version.sourceRunId} /> : null,
@@ -110,6 +118,8 @@ export function DatasetVersionDetail({
       {version.contentKind === 'artifacts' ? (
         <DatasetFiles key={`files-${version.id}`} version={version} />
       ) : version.fileCount !== null ? (
+        // 数の分かる参照のバージョンには、一覧を持つものと、数だけを記録したものがある。
+        // 数の分からないものは一覧を持たない（一覧を持つバージョンの数は一覧から決まる）。
         <DatasetReferenceFiles key={`files-${version.id}`} version={version} />
       ) : (
         <p className="muted">{text.datasetFilesReferenceOnly}</p>
@@ -134,9 +144,14 @@ function SourceRunLink({ projectId, runId }: { projectId: string; runId: string 
   return <Link to={`/projects/${projectId}/runs/${runId}`}>{run.value?.name ?? shortRunId(runId)}</Link>;
 }
 
-function artifactContentEntries(version: DatasetVersion): Array<[string, ReactNode]> {
+/** 記録した数。分からない数は「—」にし、0と読み違えないようにする。 */
+function statisticsEntries(version: DatasetVersion): Array<[string, ReactNode]> {
   return [
-    [text.datasetFileCount, version.fileCount],
-    [text.datasetTotalSize, formatBytes(version.totalSize ?? 0)],
+    [text.datasetFileCount, version.fileCount === null ? null : textTemplates.datasetFileCountValue(version.fileCount)],
+    [text.datasetTotalSize, version.totalSize === null ? null : formatBytes(version.totalSize)],
+    [
+      text.datasetDuration,
+      version.durationSeconds === null ? null : formatMediaDuration(version.durationSeconds),
+    ],
   ];
 }

@@ -1,3 +1,4 @@
+import { intlLocaleOf } from '@mado/design-system/locale';
 import * as english from './en/datasets';
 import { localized } from './localized';
 // データセットのバージョンの中身。バージョンのダイアログでのフォルダのアップロードと、
@@ -35,6 +36,15 @@ export const datasetsText = localized({
   datasetFiles: 'ファイル',
   datasetFileCount: 'ファイル数',
   datasetTotalSize: '合計サイズ',
+  datasetDuration: '長さの合計',
+  datasetStatisticsEdit: 'ファイル数・サイズ・長さを編集',
+  datasetTotalSizeBytes: '合計サイズ（バイト）',
+  datasetDurationHours: '長さの合計（時間）',
+  datasetStatisticsReferenceHint:
+    '空欄にすると「分からない」に戻ります。ファイルの一覧を持つバージョンのファイル数と合計サイズは一覧から決まるので、変えられません。',
+  datasetStatisticsArtifactsHint:
+    'ファイル数と合計サイズはファイルの一覧から決まるので、長さの合計だけを直せます。空欄にすると「分からない」に戻ります。',
+  datasetStatisticsNumberError: '0以上の数を入力してください',
   datasetFilesReferenceOnly: 'このバージョンはURIで登録した参照で、ファイル一覧を持ちません。',
   datasetFileSelect: 'ファイルを選ぶとプレビューを表示します。',
   datasetReferenceFilesHint: 'ほかの場所に置いたファイルの一覧です。プレビューはありません。',
@@ -114,8 +124,8 @@ export const datasetsTextTemplates = localized({
     (stored > 0
       ? `閉じても、保存済みの${stored}件はこのダイアログの「途中のフォルダのアップロード」に残り、あとで続きを送れます。`
       : ''),
-  datasetContentArtifacts: (count: number, size: string) => `Artifact ${count}件 · ${size}`,
-  datasetContentReferenceFiles: (count: number, size: string) => `参照（URI） · ${count}件 · ${size}`,
+  datasetArtifactCount: (count: number) => `Artifact ${count.toLocaleString(intlLocaleOf('ja'))}件`,
+  datasetFileCountValue: (count: number) => `${count.toLocaleString(intlLocaleOf('ja'))}件`,
   datasetArchiveMessage: (name: string) =>
     `「${name}」をアーカイブします。新しいRun・Task・自動実行ルール・フックの入力には選べなくなります。今あるバージョンとRunはそのまま残り、あとで解除できます。`,
   datasetUnarchiveMessage: (name: string) =>

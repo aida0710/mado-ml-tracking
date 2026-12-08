@@ -113,6 +113,7 @@ export function FormFields({
                   autoComplete={field.type === 'password' ? 'new-password' : undefined}
                   min={field.min}
                   max={field.max}
+                  step={field.step}
                   maxLength={field.maxLength}
                   placeholder={field.placeholder}
                   aria-describedby={hintId}

@@ -46,6 +46,8 @@ export interface FormField {
   visible?: (values: FormValues) => boolean;
   min?: number;
   max?: number;
+  /** 数の欄の刻み。既定は整数だけ（1）。小数を入れる欄は'any'。 */
+  step?: number | 'any';
   maxLength?: number;
   readOnly?: boolean;
   /** 入力に合わせて、テキストの欄の下に候補を出す。 */
