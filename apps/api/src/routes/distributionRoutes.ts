@@ -7,6 +7,7 @@ import {
   runDistributionCreateSchema,
 } from '../domain/distributions/distributionValidation.js';
 import {
+  datasetVersionLocation,
   jsonBody,
   parse,
   principal,
@@ -17,14 +18,6 @@ import {
 import { requestMetadata } from '../http/requestMetadata.js';
 import type { DistributionReadService } from '../services/distributionReadService.js';
 import type { DistributionRecordService } from '../services/distributionRecordService.js';
-
-function datasetVersionLocation(context: ApiContext) {
-  return {
-    projectId: uuidParam(context, 'p'),
-    datasetId: uuidParam(context, 'id'),
-    versionId: uuidParam(context, 'v'),
-  };
-}
 
 function runReference(context: ApiContext) {
   return { projectId: uuidParam(context, 'p'), runId: uuidParam(context, 'r') };
