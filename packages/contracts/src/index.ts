@@ -649,9 +649,15 @@ export interface DatasetVersion {
   parentDatasetVersionIds: string[];
   externalRef: ExternalDatasetRef | null;
   contentKind: DatasetContentKind;
-  /** 'artifacts'のバージョンのファイル数と合計バイト数。'reference'のバージョンではnull。 */
+  /**
+   * ファイル数と合計バイト数。ファイルの一覧を持つバージョン（'artifacts'と、一覧つきの'reference'）は
+   * 一覧から計算した値で、変わらない。一覧を持たない'reference'のバージョンは記録した値で、分から
+   * なければnull。あとから直せる（PATCH .../versions/:v/statistics）。
+   */
   fileCount: number | null;
   totalSize: number | null;
+  /** バージョンの中のメディア（音声など）の長さの合計（秒）。分からなければnull。あとから直せる。 */
+  durationSeconds: number | null;
   createdAt: string;
 }
 export interface Artifact {
@@ -1079,11 +1085,17 @@ export type {
 export {
   MAX_FILE_NAME_LOOKUP_MATCHES,
   MAX_FILE_NAME_LOOKUP_NAMES,
+  MAX_LOCATION_LOOKUP_MATCHES,
 } from './projectDatasetShares.js';
 export type {
   DatasetFileNameLookup,
   DatasetFileNameMatch,
   DatasetFileNameMatches,
+  DatasetVersionLocationLookup,
+  DatasetVersionLocationMatch,
+  DatasetVersionLocationMatches,
   ProjectDatasetShare,
   ProjectDatasetShares,
 } from './projectDatasetShares.js';
+export { MAX_RECORDED_FILE_COUNT } from './datasetVersionStatistics.js';
+export type { DatasetVersionStatisticsUpdate } from './datasetVersionStatistics.js';

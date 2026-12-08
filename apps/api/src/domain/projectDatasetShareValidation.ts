@@ -10,3 +10,8 @@ export const datasetFileNameLookupSchema = z.strictObject({
     .min(1)
     .max(MAX_FILE_NAME_LOOKUP_NAMES),
 });
+
+/** 置き場所での検索。uriはファイルかフォルダの置き場所で、参照のバージョンのuriと同じ上限。 */
+export const datasetVersionLocationLookupSchema = z.strictObject({
+  uri: z.string().min(1).max(4000),
+});

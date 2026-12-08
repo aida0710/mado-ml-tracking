@@ -2,6 +2,10 @@ import type { DatasetReferenceFileInput, JsonObject, RunStatus } from '@mmt/cont
 import { MAX_DATASET_VERSION_FILES, OPENLINEAGE_MAX_DATASETS_PER_EVENT } from '@mmt/contracts';
 import { z } from 'zod';
 import { datasetFilePathSchema } from './datasetContentValidation.js';
+import {
+  datasetVersionStatisticsFields,
+  type DatasetVersionStatisticsInput,
+} from './datasetVersionStatisticsValidation.js';
 import { jsonObjectSchema, nameSchema, uuidSchema } from './validation.js';
 
 /**
@@ -27,12 +31,15 @@ const referenceFileSchema = z.strictObject({
   sha256: z.string().regex(/^[0-9a-f]{64}$/),
   uri: z.string().min(1).max(4000).optional(),
 });
+// fileCount・totalSize・durationSecondsは、nativeのバージョンの作成と同じ決まりで記録する。送り直しでは、
+// 一覧を持たないバージョンの数を直す（作業中に増えていくバージョンを、定期的に送って追いかける）。
 const mmtDatasetVersionFacetSchema = z.looseObject({
   uri: z.string().min(1).max(4000),
   digest: z.string().min(1).max(1000),
   metadata: z.record(z.string().max(200), z.json()).default({}),
   files: z.array(referenceFileSchema).max(MAX_DATASET_VERSION_FILES).optional(),
   dataCatalogStorageConnectionId: z.string().min(1).max(512).optional(),
+  ...datasetVersionStatisticsFields,
 });
 const mmtRunFacetSchema = z.looseObject({ parameters: jsonObjectSchema.default({}) });
 const schemaFacetSchema = z.looseObject({
@@ -157,6 +164,7 @@ export interface OpenLineageOutputVersion {
   digest: string;
   files: DatasetReferenceFileInput[] | undefined;
   dataCatalogStorageConnectionId: string | undefined;
+  statistics: DatasetVersionStatisticsInput;
   schema: JsonObject;
   metadata: JsonObject;
   description: string;
@@ -176,6 +184,11 @@ export function outputVersionOf(
     digest: content.digest,
     files: content.files,
     dataCatalogStorageConnectionId: content.dataCatalogStorageConnectionId,
+    statistics: {
+      fileCount: content.fileCount,
+      totalSize: content.totalSize,
+      durationSeconds: content.durationSeconds,
+    },
     schema: fields ? ({ fields } as JsonObject) : {},
     metadata: {
       ...(content.metadata as JsonObject),

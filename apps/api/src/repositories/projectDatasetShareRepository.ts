@@ -1,7 +1,18 @@
-import type { DatasetFileNameMatch, LineageNode, ProjectDatasetShare } from '@mmt/contracts';
+import type {
+  DatasetFileNameMatch,
+  DatasetVersionLocationMatch,
+  LineageNode,
+  ProjectDatasetShare,
+} from '@mmt/contracts';
 import { first, rows, type Connection } from '../db/database.js';
 
 // Projectのデータセットの共有と、共有をまたぐ来歴で読み書きするもの。
+
+/** `$1`のProjectが探せるバージョンのProject。そのProjectと、そこへ共有しているProject。 */
+function searchableProjectCondition(projectIdColumn: string): string {
+  return `(${projectIdColumn}=$1 OR ${projectIdColumn} IN (
+    SELECT project_id FROM project_dataset_shares WHERE shared_with_project_id=$1))`;
+}
 
 const shareColumns = `s.project_id,p.name AS project_name,s.shared_with_project_id,
   t.name AS shared_with_project_name,s.created_by,s.created_at`;
@@ -88,12 +99,35 @@ export async function findDatasetFilesByName(
     FROM dataset_version_reference_files f
     JOIN dataset_versions v ON v.id=f.dataset_version_id
     JOIN datasets d ON d.id=v.dataset_id
-    WHERE f.file_name=ANY($2::text[])
-      AND (f.project_id=$1 OR f.project_id IN (
-        SELECT project_id FROM project_dataset_shares WHERE shared_with_project_id=$1))
+    WHERE f.file_name=ANY($2::text[]) AND ${searchableProjectCondition('f.project_id')}
     ORDER BY f.file_name,v.project_id,d.namespace,d.name,v.version,f.path
     LIMIT $3`,
     [lookup.projectId, lookup.fileNames, lookup.limit + 1],
+  );
+}
+
+/**
+ * 置き場所（uri）を含む参照のバージョン。uriが同じものと、`/`で終わるuriの下に置き場所が
+ * あるもの。文字列のまま比べ、スキームなどをそろえない（LIKEにしないのは、uriの`%`と`_`を
+ * 文字として比べるため）。そのProjectと、そのProjectへ共有しているProjectから探す。
+ * limitより1件多く返し、呼び出し側が切る。
+ */
+export async function findDatasetVersionsByLocation(
+  connection: Connection,
+  lookup: { projectId: string; uri: string; limit: number },
+): Promise<DatasetVersionLocationMatch[]> {
+  return rows<DatasetVersionLocationMatch>(
+    connection,
+    `SELECT v.project_id,p.name AS project_name,v.dataset_id,d.namespace AS dataset_namespace,
+      d.name AS dataset_name,v.id AS dataset_version_id,v.version,v.uri,v.created_at
+    FROM dataset_versions v
+    JOIN datasets d ON d.id=v.dataset_id
+    JOIN projects p ON p.id=v.project_id
+    WHERE v.content_kind='reference' AND ${searchableProjectCondition('v.project_id')}
+      AND (v.uri=$2 OR (right(v.uri,1)='/' AND starts_with($2,v.uri)))
+    ORDER BY length(v.uri) DESC,v.created_at DESC,v.id
+    LIMIT $3`,
+    [lookup.projectId, lookup.uri, lookup.limit + 1],
   );
 }
 

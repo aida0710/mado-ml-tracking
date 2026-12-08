@@ -24,6 +24,7 @@ import {
 import { isTerminalStatus } from '../domain/runTransitions.js';
 import type { RequestMetadata } from '../http/requestMetadata.js';
 import { writeAuditEvent } from '../repositories/auditRepository.js';
+import { lockDatasetVersionStatistics } from '../repositories/datasetVersionStatisticsRepository.js';
 import { findRun } from '../repositories/registryRepository.js';
 import {
   findChangedParamKeys,
@@ -39,6 +40,10 @@ import { auditActor, NO_REQUEST_METADATA, recordDenial } from './auditService.js
 import type { DataCatalogConnectionService } from './dataCatalogConnectionService.js';
 import { registerDatasetVersion } from './datasetVersionRegistration.js';
 import { assertInputDatasetVersionsUsable } from './datasetVersionReferences.js';
+import {
+  applyDatasetVersionStatistics,
+  datasetVersionStatisticsAuditDraft,
+} from './datasetVersionStatisticsService.js';
 import type { RunCompletionService } from './runCompletionService.js';
 import type { RunService } from './runService.js';
 
@@ -58,7 +63,8 @@ const OPENLINEAGE_VERSION_LOCK_NAMESPACE = 4184;
  * - 入力は、登録済みのバージョンを`version`のfacetで指す。Runの入力になり、Lineageの辺になる。
  * - 出力は、COMPLETEのときだけバージョンを作る（変えられないので、終わったデータだけ載せる）。
  *   uri・digest・ファイルの一覧は`mmt_datasetVersion`のfacetで受け取り、バージョンの生成元は
- *   このRunになる。
+ *   このRunになる。同じRunが同じバージョンを送り直したときは、一覧を持たないバージョンの
+ *   記録した数（ファイル数・合計バイト数・長さ）だけを直す。
  * - COMPLETE・FAIL・ABORTでRunを終える。RUNNINGとOTHERは状態を変えない。
  */
 export class OpenLineageService {
@@ -129,6 +135,7 @@ export class OpenLineageService {
           event,
           outputs,
           endedBefore,
+          sender: { principal, request },
         });
         const ended = await this.applyTerminalStatus(connection, { run, event });
         return {
@@ -214,6 +221,8 @@ export class OpenLineageService {
       event: OpenLineageRunEvent;
       outputs: OpenLineageDataset[];
       endedBefore: boolean;
+      /** 送り直しで数を直したときの監査に残す、送り手。 */
+      sender: { principal: Principal; request: RequestMetadata };
     },
   ): Promise<string[]> {
     const { projectId, runId, event } = request;
@@ -255,6 +264,12 @@ export class OpenLineageService {
             message: `${dataset.namespace}/${dataset.name} ${version.version} already exists with a different uri, digest or source run`,
             details: { datasetVersionId: existing.id },
           });
+        // 数を直すのはバージョンの中身を変えないので、終わったRunの送り直しでもよい。
+        await refreshUnlistedStatistics(connection, {
+          location: { projectId, datasetId, versionId: existing.id },
+          version,
+          sender: request.sender,
+        });
         ids.push(existing.id);
         continue;
       }
@@ -272,6 +287,7 @@ export class OpenLineageService {
         sourceRunId: runId,
         parentDatasetVersionIds: [],
         actor: { type: 'callerAuthorized' },
+        statistics: version.statistics,
       });
       ids.push(registered.id);
     }
@@ -311,6 +327,32 @@ export class OpenLineageService {
     });
     return ended;
   }
+}
+
+/**
+ * 送り直された出力のfacetの数で、一覧を持たない参照のバージョンの記録した数を直す。facetが省いた
+ * 項目は変えない。一覧を持つバージョンの数は一覧から決まるので、今までどおり何もしない。
+ */
+async function refreshUnlistedStatistics(
+  connection: Connection,
+  refresh: {
+    location: { projectId: string; datasetId: string; versionId: string };
+    version: OpenLineageOutputVersion;
+    sender: { principal: Principal; request: RequestMetadata };
+  },
+): Promise<void> {
+  const { statistics } = refresh.version;
+  if (Object.values(statistics).every((value) => value === undefined)) return;
+  const target = await lockDatasetVersionStatistics(connection, refresh.location);
+  if (!target || target.hasFileList) return;
+  await applyDatasetVersionStatistics(connection, {
+    target,
+    requested: statistics,
+    audit: datasetVersionStatisticsAuditDraft(refresh.sender.principal, {
+      version: target,
+      request: refresh.sender.request,
+    }),
+  });
 }
 
 /** 同じIDのRunが別の利用者・別のProject・Jobのものなら、送り直しではなく衝突。 */

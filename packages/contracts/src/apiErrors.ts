@@ -150,6 +150,7 @@ export const API_ERROR_CODES = [
   'dataset_archived',
   'dataset_artifact_not_found',
   'dataset_content_empty',
+  'dataset_counts_mismatch',
   'dataset_digest_invalid',
   'dataset_digest_mismatch',
   'dataset_parent_cycle',
@@ -158,6 +159,7 @@ export const API_ERROR_CODES = [
   'dataset_too_many_files',
   'dataset_file_path_duplicate',
   'dataset_version_in_use',
+  'dataset_version_counts_fixed',
   // モデル、出力、来歴、学習データ
   'model_family_mismatch',
   'model_training_source_conflict',

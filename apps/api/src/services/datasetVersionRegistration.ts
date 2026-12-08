@@ -3,6 +3,7 @@ import type { Dataset, DatasetReferenceFileInput, DatasetVersion, JsonObject } f
 import { MAX_DATASET_VERSION_FILES } from '@mmt/contracts';
 import { first, type Connection } from '../db/database.js';
 import { datasetManifestDigest } from '../domain/datasetManifestDigest.js';
+import type { DatasetVersionStatisticsInput } from '../domain/datasetVersionStatisticsValidation.js';
 import { DomainError, notFound } from '../domain/errors.js';
 import { findRun } from '../repositories/registryRepository.js';
 import { requireProject } from './accessService.js';
@@ -33,6 +34,11 @@ interface DatasetVersionRegistrationBase {
   sourceRunId?: string | null;
   parentDatasetVersionIds: string[];
   actor: DatasetVersionRegistrationActor;
+  /**
+   * 送り手が記録した数。一覧を持たない参照のバージョンはそのまま保存し、一覧を持つバージョンの
+   * fileCountとtotalSizeは一覧から計算した値と一致する必要がある。
+   */
+  statistics?: DatasetVersionStatisticsInput;
 }
 
 /**
@@ -122,8 +128,8 @@ export async function registerDatasetVersion(
   const version = registration.version ?? (await nextDatasetVersion(connection, dataset.id));
   const inserted = (await first<Omit<DatasetVersion, 'name' | 'namespace'>>(
     connection,
-    `INSERT INTO dataset_versions(id,dataset_id,project_id,version,uri,digest,schema,metadata,source_run_id,parent_dataset_version_ids,content_kind,file_count,total_size,data_catalog_storage_connection_id)
-    VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14) RETURNING *`,
+    `INSERT INTO dataset_versions(id,dataset_id,project_id,version,uri,digest,schema,metadata,source_run_id,parent_dataset_version_ids,content_kind,file_count,total_size,duration_seconds,data_catalog_storage_connection_id)
+    VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15) RETURNING *`,
     [
       stored.id,
       dataset.id,
@@ -138,6 +144,7 @@ export async function registerDatasetVersion(
       stored.contentKind,
       stored.fileCount,
       stored.totalSize,
+      registration.statistics?.durationSeconds ?? null,
       registration.dataCatalogStorageConnectionId ?? null,
     ],
   ))!;
@@ -173,16 +180,25 @@ interface StoredDatasetContent {
 function describeStoredContent(registration: DatasetVersionRegistration): StoredDatasetContent {
   // 変更できない行はINSERTの時点で自分のuriを持つ必要があるので、idをここで決める。
   const id = randomUUID();
+  const { statistics } = registration;
   if (!registration.content) {
     const { files } = registration;
-    if (files) assertReferenceFileList(files, registration.digest);
+    if (!files)
+      return {
+        id,
+        uri: registration.uri,
+        digest: registration.digest,
+        contentKind: 'reference',
+        fileCount: statistics?.fileCount ?? null,
+        totalSize: statistics?.totalSize ?? null,
+      };
+    assertReferenceFileList(files, registration.digest);
     return {
       id,
       uri: registration.uri,
       digest: registration.digest,
       contentKind: 'reference',
-      fileCount: files ? files.length : null,
-      totalSize: files ? files.reduce((total, file) => total + file.size, 0) : null,
+      ...countsOfFileList(files, statistics),
     };
   }
   const { files } = registration.content;
@@ -199,9 +215,33 @@ function describeStoredContent(registration: DatasetVersionRegistration): Stored
     uri: `${DATASET_VERSION_URI_SCHEME}${id}`,
     digest,
     contentKind: 'artifacts',
+    ...countsOfFileList(files, statistics),
+  };
+}
+
+/**
+ * 一覧を持つバージョンのファイル数と合計バイト数。一覧から計算し、送り手も数を送ったなら、
+ * それが計算した値と同じかを確かめる（送り手の数え方の誤りを、記録する前に見つける）。
+ */
+function countsOfFileList(
+  files: readonly { size: number }[],
+  statistics: DatasetVersionStatisticsInput | undefined,
+): { fileCount: number; totalSize: number } {
+  const computed = {
     fileCount: files.length,
     totalSize: files.reduce((total, file) => total + file.size, 0),
   };
+  for (const key of ['fileCount', 'totalSize'] as const) {
+    const recorded = statistics?.[key];
+    if (recorded !== undefined && recorded !== computed[key])
+      throw new DomainError({
+        status: 422,
+        code: 'dataset_counts_mismatch',
+        message: `${key} does not match the value computed from the file list (expected ${computed[key]}, got ${recorded})`,
+        details: { field: key, expected: computed[key] },
+      });
+  }
+  return computed;
 }
 
 // 配列を引数に渡す1つの文で、MAX_DATASET_VERSION_FILES行まで挿入する。

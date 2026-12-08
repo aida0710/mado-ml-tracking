@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { containsControlCharacter, MAX_DATASET_VERSION_FILES } from '@mmt/contracts';
+import { datasetVersionStatisticsFields } from './datasetVersionStatisticsValidation.js';
 import {
   isRelativeFilePath,
   jsonObjectSchema,
@@ -63,6 +64,8 @@ export type DatasetVersionContentInput = z.infer<typeof datasetVersionContentSch
  * POST /projects/:p/datasets/:d/versions。contentが無ければ参照型のバージョンを登録する
  * （version・uri・digestが必須）。contentがあればサーバーがuriを決めてdigestを計算する。
  * それでもdigestを送るなら計算結果と一致する必要があり、versionを省くと次の整数になる。
+ * fileCount・totalSizeは、参照のバージョンではそのまま記録し、contentのバージョンでは一覧から
+ * 計算した値と一致する必要がある。durationSecondsはどちらでも記録する。
  */
 export const datasetVersionRequestSchema = z
   .strictObject({
@@ -78,6 +81,7 @@ export const datasetVersionRequestSchema = z
     // v0.5.4までのPython SDKは、外部参照が無くても`externalRef: null`を送る。nullだけ受け付ける。
     externalRef: z.null().optional(),
     content: datasetVersionContentSchema.optional(),
+    ...datasetVersionStatisticsFields,
   })
   .superRefine((request, context) => {
     const required = request.content ? [] : (['version', 'uri', 'digest'] as const);

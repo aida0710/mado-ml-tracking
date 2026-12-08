@@ -2,7 +2,11 @@ import { z } from 'zod';
 import { datasetVersionParentCreateSchema } from '../../domain/datasetVersionParentValidation.js';
 import { lineageRelationCreateSchema } from '../../domain/lineageRelationValidation.js';
 import { openLineageRunEventSchema } from '../../domain/openLineageEvent.js';
-import { datasetFileNameLookupSchema } from '../../domain/projectDatasetShareValidation.js';
+import {
+  datasetFileNameLookupSchema,
+  datasetVersionLocationLookupSchema,
+} from '../../domain/projectDatasetShareValidation.js';
+import { datasetVersionStatisticsUpdateSchema } from '../../domain/datasetVersionStatisticsValidation.js';
 import { recentModelVersionQuerySchema } from '../../domain/registryLookupValidation.js';
 import { trainingDataStageCreateSchema } from '../../domain/trainingDataStageValidation.js';
 import { modelTrainingSourceCreateSchema } from '../../domain/modelTrainingSourceValidation.js';
@@ -1143,6 +1147,7 @@ export const NATIVE_ROUTES: readonly NativeRoute[] = [
         'dataset_content_empty',
         'dataset_too_many_files',
         'dataset_source_run_mismatch',
+        'dataset_counts_mismatch',
         ...STORAGE_CONNECTION_ERROR_CODES,
       ),
     ],
@@ -2946,6 +2951,7 @@ export const NATIVE_ROUTES: readonly NativeRoute[] = [
         'openlineage_output_version_required',
         'dataset_digest_invalid',
         'dataset_digest_mismatch',
+        'dataset_counts_mismatch',
         'dataset_file_path_duplicate',
         'dataset_too_many_files',
         'data_catalog_storage_connection_unknown',
@@ -2989,6 +2995,15 @@ export const NATIVE_ROUTES: readonly NativeRoute[] = [
     access: PROJECT_VIEWER,
     body: datasetFileNameLookupSchema,
     responses: { 200: contract.datasetFileNameMatchesSchema },
+  },
+  {
+    method: 'post',
+    path: '/api/projects/:p/dataset-versions/by-location',
+    tag: 'registry',
+    summary: '置き場所（uri）を含む参照のバージョンを探す（共有元のProjectも。近いものから）',
+    access: PROJECT_VIEWER,
+    body: datasetVersionLocationLookupSchema,
+    responses: { 200: contract.datasetVersionLocationMatchesSchema },
   },
 
   // checkpoints
@@ -3198,6 +3213,16 @@ export const NATIVE_ROUTES: readonly NativeRoute[] = [
     body: versionStorageConnectionUpdateSchema,
     responses: { 200: contract.datasetVersionSchema },
     errors: routeError(422, ...STORAGE_CONNECTION_ERROR_CODES),
+  },
+  {
+    method: 'patch',
+    path: '/api/projects/:p/datasets/:id/versions/:v/statistics',
+    tag: 'registry',
+    summary: '登録済みのDatasetVersionに記録したファイル数・合計バイト数・長さを直す（nullで消す）',
+    access: REGISTRY_WRITE,
+    body: datasetVersionStatisticsUpdateSchema,
+    responses: { 200: contract.datasetVersionSchema },
+    errors: routeError(409, 'dataset_version_counts_fixed'),
   },
   {
     method: 'put',
