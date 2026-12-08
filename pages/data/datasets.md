@@ -129,7 +129,7 @@ SDKは、ファイルごとにSHA-256とサイズで同じ中身の保存済みA
 
 ファイルの一覧を持つバージョン（Artifactを本体とするバージョンと、一覧つきの参照のバージョン）のファイル数と合計サイズは一覧から決まるので、変えられません。長さの合計はどのバージョンでも直せます。直した記録は監査ログに「データセットバージョンのファイル数・サイズ・長さの変更」として残ります。
 
-置き場所から、それを含む参照のバージョンを探すには`POST /api/projects/<Project ID>/dataset-versions/by-location`（`{"uri": "s3://example-bucket/copies/part-0001.wav"}`）を使います。`/`で終わる置き場所のバージョンは、その下のファイルやフォルダにも当たります。このProjectへデータセットを共有しているProjectのバージョンも探します。
+置き場所から、それを含む参照のバージョンを探すには`POST /api/projects/<Project ID>/dataset-versions/by-location`（`{"uri": "s3://example-bucket/copies/part-0001.wav"}`）を使います。`/`で終わる置き場所のバージョンは、その下のファイルやフォルダにも当たります。このProjectへデータセットを共有しているProjectのバージョンも探します。ファイルの一覧を持つバージョンは探さないので、ファイルの名前で探します（`POST /api/projects/<Project ID>/dataset-versions/files-by-name`）。
 
 ## Runの出力からバージョンを作る
 

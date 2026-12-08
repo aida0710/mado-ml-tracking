@@ -125,6 +125,7 @@ export async function findDatasetVersionsByLocation(
     JOIN projects p ON p.id=v.project_id
     WHERE v.content_kind='reference' AND ${searchableProjectCondition('v.project_id')}
       AND (v.uri=$2 OR (right(v.uri,1)='/' AND starts_with($2,v.uri)))
+      AND NOT EXISTS (SELECT 1 FROM dataset_version_reference_files f WHERE f.dataset_version_id=v.id)
     ORDER BY length(v.uri) DESC,v.created_at DESC,v.id
     LIMIT $3`,
     [lookup.projectId, lookup.uri, lookup.limit + 1],

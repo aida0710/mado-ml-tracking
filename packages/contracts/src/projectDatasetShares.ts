@@ -58,7 +58,8 @@ export interface DatasetVersionLocationLookup {
 
 /**
  * POST /projects/:p/dataset-versions/by-location の1件。置き場所を含む参照のバージョン（uriが同じか、
- * `/`で終わるuriの下にある）。あとから足す親（POST .../versions/:v/parents）に使う。
+ * `/`で終わるuriの下にある）のうち、ファイルの一覧を持たないもの。あとから足す親
+ * （POST .../versions/:v/parents）に使う。一覧を持つバージョンは files-by-name で探す。
  */
 export interface DatasetVersionLocationMatch {
   projectId: string;

@@ -1,4 +1,12 @@
-import type { Artifact, Dataset, DatasetVersion, DatasetVersionLocationMatches, Project } from '@mmt/contracts';
+import { createHash, randomUUID } from 'node:crypto';
+import type {
+  Artifact,
+  Dataset,
+  DatasetVersion,
+  DatasetVersionLocationMatches,
+  OpenLineageIngestResult,
+  Project,
+} from '@mmt/contracts';
 import { MAX_LOCATION_LOOKUP_MATCHES } from '@mmt/contracts';
 import { datasetVersionLocationMatchesSchema } from '@mmt/contracts/schemas';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
@@ -152,6 +160,45 @@ describe.skipIf(!testDatabaseUrl)('置き場所からの参照のバージョン
       }),
     );
     expect(await matchedVersionIds(version.uri)).toEqual([]);
+  });
+
+  it('ファイルの一覧を持つ参照のバージョンは探さない（日ごとの一覧が同じフォルダに並ぶので、ファイルの名前で探す）', async () => {
+    const files = [{ path: 'daily/a.tar', size: 10, sha256: 'a'.repeat(64) }];
+    const canonical = files.map((file) => ({ path: file.path, sha256: file.sha256, size: file.size }));
+    const listed = await entity<OpenLineageIngestResult>(
+      await request(harness.app, `${fixture.basePath}/openlineage/api/v1/lineage`, {
+        method: 'POST',
+        cookie: fixture.editor.cookie,
+        body: {
+          eventType: 'COMPLETE',
+          eventTime: '2026-11-06T15:00:00.000Z',
+          producer: 'https://example.com/acquisition',
+          schemaURL: 'https://openlineage.io/spec/2-0-2/OpenLineage.json#/$defs/RunEvent',
+          run: { runId: randomUUID(), facets: {} },
+          job: { namespace: 'acquisition', name: 'acquisition.daily' },
+          outputs: [
+            {
+              namespace: 'acquisition',
+              name: 'daily',
+              facets: {
+                version: { datasetVersion: '2026-11-06' },
+                mmt_datasetVersion: {
+                  uri: 's3://example-bucket/daily/',
+                  digest: `sha256:${createHash('sha256').update(JSON.stringify(canonical)).digest('hex')}`,
+                  files,
+                },
+              },
+            },
+          ],
+        },
+      }),
+    );
+    expect(listed.outputDatasetVersionIds).toHaveLength(1);
+    const location = await referenceVersion(await createDataset(fixture.project.id), {
+      version: 'location',
+      uri: 's3://example-bucket/daily/',
+    });
+    expect(await matchedVersionIds('s3://example-bucket/daily/a.tar')).toEqual([location.id]);
   });
 
   it(`${MAX_LOCATION_LOOKUP_MATCHES}件を超えたら切って、truncatedにする`, async () => {

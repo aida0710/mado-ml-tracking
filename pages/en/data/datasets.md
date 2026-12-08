@@ -129,7 +129,7 @@ A reference version often has no file list, so its file count and size are unkno
 
 The file count and total size of a version with a file list (an Artifact-backed version, or a reference version with a file list) are computed from the list and cannot be changed. The total duration can be changed on any version. Each change is recorded in the audit log as **Change dataset version file count, size, and duration**.
 
-To find the reference versions that contain a location, use `POST /api/projects/<Project ID>/dataset-versions/by-location` with `{"uri": "s3://example-bucket/copies/part-0001.wav"}`. A version whose location ends with `/` also matches the files and folders under it. Versions in Projects that share their datasets with this Project are searched too.
+To find the reference versions that contain a location, use `POST /api/projects/<Project ID>/dataset-versions/by-location` with `{"uri": "s3://example-bucket/copies/part-0001.wav"}`. A version whose location ends with `/` also matches the files and folders under it. Versions in Projects that share their datasets with this Project are searched too. Versions with a file list are not searched; find them by file name (`POST /api/projects/<Project ID>/dataset-versions/files-by-name`).
 
 ## Create a version from Run outputs
 

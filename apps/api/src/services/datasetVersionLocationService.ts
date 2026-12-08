@@ -7,7 +7,8 @@ import { requireProject } from './accessService.js';
 /**
  * ファイルかフォルダの置き場所から、それを含む参照のバージョンを探す。処理の入力・出力を置き場所で
  * 登録しておき、その中のデータから作ったバージョンに、あとから親を足すのに使う。共有元のProjectの
- * バージョンも探す。
+ * バージョンも探す。ファイルの一覧を持つバージョンは探さない。同じフォルダに日ごとの一覧が並ぶと、
+ * 置き場所だけではどれの中身か決まらないので、ファイルの名前で探す（files-by-name）。
  */
 export class DatasetVersionLocationService {
   constructor(private readonly database: Database) {}
