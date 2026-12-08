@@ -40,6 +40,7 @@ overview
 navigation-history
 permission-guards
 data-catalog-plugin
+dataset-statistics
 projects-admin
 recording-connection
 settings-guidance

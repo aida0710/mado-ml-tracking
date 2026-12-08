@@ -6,7 +6,10 @@ import { ErrorNotice } from './Feedback';
 import { useLocale } from '../i18n/useLocale';
 import { text } from '../i18n/catalog';
 
-/** 'reference'のバージョンが持つ、ほかの場所に置いたファイルの一覧。中身は読まないので、置き場所を出す。 */
+/**
+ * 'reference'のバージョンが持つ、ほかの場所に置いたファイルの一覧。中身は読まないので、置き場所を出す。
+ * 数だけを記録したバージョンは一覧を持たないので、読んで空なら、一覧が無いことだけを伝える。
+ */
 export function DatasetReferenceFiles({ version }: { version: DatasetVersion }) {
   useLocale();
   const files = useDatasetReferenceFiles({
@@ -14,6 +17,8 @@ export function DatasetReferenceFiles({ version }: { version: DatasetVersion }) 
     datasetId: version.datasetId,
     versionId: version.id,
   });
+  if (!files.loading && !files.error && files.items.length === 0)
+    return <p className="muted">{text.datasetFilesReferenceOnly}</p>;
   return (
     <>
       <p className="muted">{text.datasetReferenceFilesHint}</p>

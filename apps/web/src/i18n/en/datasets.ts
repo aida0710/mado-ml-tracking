@@ -32,6 +32,15 @@ export const datasetsText = {
   datasetFiles: 'Files',
   datasetFileCount: 'File count',
   datasetTotalSize: 'Total size',
+  datasetDuration: 'Total duration',
+  datasetStatisticsEdit: 'Edit file count, size, and duration',
+  datasetTotalSizeBytes: 'Total size (bytes)',
+  datasetDurationHours: 'Total duration (hours)',
+  datasetStatisticsReferenceHint:
+    'Leave a field blank to mark the value as unknown. The file count and total size of a version with a file list are computed from the list and cannot be changed.',
+  datasetStatisticsArtifactsHint:
+    'The file count and total size are computed from the file list, so only the total duration can be changed. Leave it blank to mark it as unknown.',
+  datasetStatisticsNumberError: 'Enter a number of 0 or more',
   datasetFilesReferenceOnly: 'This version is registered as a URI reference and has no file manifest.',
   datasetFileSelect: 'Select a file to preview it.',
   datasetReferenceFilesHint: 'Files stored elsewhere. There is no preview.',
@@ -124,9 +133,8 @@ export const datasetsTextTemplates = {
       ` ${stored === 1 ? 'stays' : 'stay'} under “Incomplete folder uploads” in this dialog, so you can continue the upload later.`
     );
   },
-  datasetContentArtifacts: (count: number, size: string) => `${formatEnglishCount(count, 'artifact')} · ${size}`,
-  datasetContentReferenceFiles: (count: number, size: string) =>
-    `Reference (URI) · ${formatEnglishCount(count, 'file')} · ${size}`,
+  datasetArtifactCount: (count: number) => formatEnglishCount(count, 'artifact'),
+  datasetFileCountValue: (count: number) => formatEnglishCount(count, 'file'),
   datasetArchiveMessage: (name: string) =>
     `Archive “${name}”? It can no longer be selected as an input for new runs, tasks, automation rules, or hooks. Existing versions and runs remain, and you can unarchive it later.`,
   datasetUnarchiveMessage: (name: string) =>

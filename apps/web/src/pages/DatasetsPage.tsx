@@ -20,6 +20,7 @@ import { DatasetVersionTable } from '../components/DatasetVersionTable';
 import { displayDatasetVersionName } from '../lib/datasetVersionLabel';
 import { getFieldValue } from '../lib/formValues';
 import { StorageConnectionDialog } from '../dialogs/StorageConnectionDialog';
+import { DatasetVersionStatisticsDialog } from '../dialogs/DatasetVersionStatisticsDialog';
 import { useDataCatalogReference } from '../hooks/useDataCatalogReference';
 import { useLocale } from '../i18n/useLocale';
 import { text, textTemplates } from '../i18n/catalog';
@@ -30,6 +31,7 @@ export function DatasetsPage() {
   const [dialog, setDialog] = useState<'dataset' | DatasetVersionSource | null>(null);
   const [versionToDelete, setVersionToDelete] = useState<DatasetVersion | null>(null);
   const [storageConnectionEdit, setStorageConnectionEdit] = useState<DatasetVersion | null>(null);
+  const [statisticsEdit, setStatisticsEdit] = useState<DatasetVersion | null>(null);
   const [includeArchived, setIncludeArchived] = useState(false);
   // 直前のアーカイブ・アーカイブ解除の結果。そのデータセットを開いている間だけ見せる。
   const [archiveChange, setArchiveChange] = useState<Dataset | null>(null);
@@ -146,6 +148,7 @@ export function DatasetsPage() {
                           canEdit={canEdit}
                           onDelete={() => setVersionToDelete(registry.selectedVersion ?? null)}
                           onEditStorageConnection={() => setStorageConnectionEdit(registry.selectedVersion ?? null)}
+                          onEditStatistics={() => setStatisticsEdit(registry.selectedVersion ?? null)}
                           onParentsSaved={registry.reload}
                         />
                       )}
@@ -198,6 +201,16 @@ export function DatasetsPage() {
           onClose={() => setStorageConnectionEdit(null)}
           onSaved={() => {
             setStorageConnectionEdit(null);
+            registry.reload();
+          }}
+        />
+      )}
+      {statisticsEdit && (
+        <DatasetVersionStatisticsDialog
+          version={statisticsEdit}
+          onClose={() => setStatisticsEdit(null)}
+          onSaved={() => {
+            setStatisticsEdit(null);
             registry.reload();
           }}
         />

@@ -5,9 +5,9 @@ import { DatasetVersionName } from './DatasetVersionName';
 import type { RunNames } from '../lib/datasetVersionLabel';
 import { useDatasetVersionRowInView } from '../hooks/useDatasetVersionRowInView';
 import { shortenDatasetDigest, shortenDatasetUri } from '../lib/datasetVersionShortText';
-import { formatBytes } from '../lib/format';
+import { datasetVersionContentSummary } from '../lib/datasetVersionContentSummary';
 import { useLocale } from '../i18n/useLocale';
-import { text, textTemplates } from '../i18n/catalog';
+import { text } from '../i18n/catalog';
 
 /**
  * データセットのバージョンの表。URIとdigestは見分けられる長さに縮め、全体はtitle属性と、選んだ
@@ -49,7 +49,7 @@ export function DatasetVersionTable({
             key: 'content',
             header: text.datasetContentKind,
             priority: 'primary',
-            render: (version) => contentSummary(version),
+            render: (version) => datasetVersionContentSummary(version),
           },
           {
             key: 'uri',
@@ -75,12 +75,4 @@ export function DatasetVersionTable({
       />
     </div>
   );
-}
-
-function contentSummary(version: DatasetVersion): string {
-  if (version.contentKind === 'artifacts')
-    return textTemplates.datasetContentArtifacts(version.fileCount ?? 0, formatBytes(version.totalSize ?? 0));
-  if (version.fileCount !== null)
-    return textTemplates.datasetContentReferenceFiles(version.fileCount, formatBytes(version.totalSize ?? 0));
-  return text.datasetContentReference;
 }

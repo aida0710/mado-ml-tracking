@@ -181,6 +181,7 @@ export function createBrowserApi() {
     contentKind: 'reference',
     fileCount: null,
     totalSize: null,
+    durationSeconds: null,
     createdAt: now,
   };
   // POST /jobsが作るのと同じ待機中のJob。要求が送らない項目を埋める。
@@ -791,6 +792,16 @@ mado_storage_capacity_collection_failures{connection_id="ui-c1",bucket="unmeasur
         version.dataCatalogStorageConnectionId = body.dataCatalogStorageConnectionId;
         return reply(version);
       }
+      // 参照のバージョンのファイルの一覧（GET …/versions/:v/reference-files）。モックの参照のバージョンは一覧を持たない。
+      if (resource === 'datasets' && subresource === 'versions' && parts[4] === 'reference-files' && method === 'GET')
+        return reply({ items: [] });
+      // 登録済みのデータセットのバージョンに記録した数の書き換え（PATCH …/versions/:v/statistics）。
+      // 省いた項目は変えず、nullは消す。一覧を持つバージョンの数の409はモックでは再現しない。
+      if (resource === 'datasets' && subresource === 'versions' && parts[4] === 'statistics' && method === 'PATCH') {
+        const version = item(versionCollection, parts[3]);
+        Object.assign(version, body);
+        return reply(version);
+      }
       if (subresource === 'versions' && method === 'GET')
         return list(versionCollection.filter((version) => version[parentKey] === key));
       if (subresource === 'versions' && method === 'POST') {
@@ -825,6 +836,7 @@ mado_storage_capacity_collection_failures{connection_id="ui-c1",bucket="unmeasur
             contentKind: content ? 'artifacts' : 'reference',
             fileCount: content?.files?.length ?? null,
             totalSize: null,
+            durationSeconds: null,
           },
         }[resource];
         const version = {
@@ -844,7 +856,7 @@ mado_storage_capacity_collection_failures{connection_id="ui-c1",bucket="unmeasur
       }
       // モデルのaliasの履歴。モックはイベントを記録しない。
       if (subresource === 'alias-events' && method === 'GET')
-        return reply({ items: [], nextCursor: null });
+        return reply({ items: [] });
     }
     if (resource === 'jobs') {
       // GETはJobListItemを返す: JobにRunとTaskの名前を足したもの（api-contract.mdを参照）。

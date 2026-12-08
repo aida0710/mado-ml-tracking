@@ -505,6 +505,11 @@ export class RegistryService {
         metadata: input.metadata,
         parentDatasetVersionIds: input.parentDatasetVersionIds,
         actor: { type: 'callerAuthorized' as const },
+        statistics: {
+          fileCount: input.fileCount,
+          totalSize: input.totalSize,
+          durationSeconds: input.durationSeconds,
+        },
       };
       if (!input.content) {
         // contentが無いとき、リクエストのスキーマはuriとdigestを必須にしている。

@@ -24,7 +24,7 @@ The contents of a version are either files saved in mado ML Tracking as Artifact
 | Kind | Contents | Created by |
 | --- | --- | --- |
 | Artifact-backed version | A list of saved Artifacts. The version list shows N artifacts · size | Folder upload, Python SDK, Run outputs |
-| Reference version | A URI (`s3://`, `https://`, `file://`, and so on) and a digest. The version list shows **Reference (URI)** | **Create from a URI** under **Create version**, `register_dataset(uri=…, digest=…)` of the Python SDK |
+| Reference version | A URI (`s3://`, `https://`, `file://`, and so on) and a digest. The version list shows **Reference (URI)**, followed by the file count, size, and duration when they are recorded | **Create from a URI** under **Create version**, `register_dataset(uri=…, digest=…)` of the Python SDK |
 
 An Artifact-backed version has a digest (`sha256:<hex>`) computed from the path, SHA-256, and size of each file. Uploading the same contents again gives the same digest. Its URI is `mmt-dataset://<version ID>`.
 
@@ -56,7 +56,7 @@ Files are sent the same way as in [Large file uploads](/en/data/uploads). Progre
 
 If some files fail, the version is not created. Click **Resend remaining files** or **Create version without remaining files**. If only creating the version fails, click **Retry version creation**; files are not uploaded again.
 
-Selecting a version shows its details under the table. The heading is the version name, with **Delete this version** beside it. The table shortens the URI and digest to a length that tells versions apart; the details show them in full with **Copy**. The details also show **File count**, **Total size**, and the file list. Select a file to preview it, just like an Artifact.
+Selecting a version shows its details under the table. The heading is the version name, with **Edit file count, size, and duration** and **Delete this version** beside it. The table shortens the URI and digest to a length that tells versions apart; the details show them in full with **Copy**. The details also show **File count**, **Total size**, **Total duration**, and the file list (unknown values are shown as —). Select a file to preview it, just like an Artifact.
 
 Versions created from Run outputs may be named `run-<Run ID>`, as in the SDK example. The UI shows them by the Run's name, such as Run “Training 1” (the stored name does not change; hover over the name to see it). When the Run cannot be found, the ID is shortened to its first 8 characters.
 
@@ -118,6 +118,18 @@ To create a version that points to an external location without saving files, se
 | **Parent versions** | The version this one was derived from | |
 | **Source run** | The Run that produced this version | |
 | **Schema (JSON)**, **Metadata (JSON)** | Any JSON | `{"columns": ["audio", "text"]}` |
+
+### Record the file count, size, and duration
+
+A reference version often has no file list, so its file count and size are unknown. When a reference version points to a location that grows while work is in progress (for example `s3://example-bucket/copies/`), you can record its file count, total size, and the total duration of its audio or video. The recorded values appear in the version list and the details.
+
+- On the screen: select the version and click **Edit file count, size, and duration** (editor or above). Enter the total size in bytes and the total duration in hours. Leave a field blank to mark it as unknown. Only the fields you change are sent.
+- Through the API: add `fileCount`, `totalSize`, and `durationSeconds` (seconds) when creating the version with `POST /api/projects/<Project ID>/datasets/<Dataset ID>/versions`, or change them later with `PATCH /api/projects/<Project ID>/datasets/<Dataset ID>/versions/<Version ID>/statistics`. Sending `null` clears a value.
+- Through OpenLineage: add the same fields to the `mmt_datasetVersion` facet. Sending the same version again with the same `runId` updates the recorded values of a reference version without a file list.
+
+The file count and total size of a version with a file list (an Artifact-backed version, or a reference version with a file list) are computed from the list and cannot be changed. The total duration can be changed on any version. Each change is recorded in the audit log as **Change dataset version file count, size, and duration**.
+
+To find the reference versions that contain a location, use `POST /api/projects/<Project ID>/dataset-versions/by-location` with `{"uri": "s3://example-bucket/copies/part-0001.wav"}`. A version whose location ends with `/` also matches the files and folders under it. Versions in Projects that share their datasets with this Project are searched too. Versions with a file list are not searched; find them by file name (`POST /api/projects/<Project ID>/dataset-versions/files-by-name`).
 
 ## Create a version from Run outputs
 

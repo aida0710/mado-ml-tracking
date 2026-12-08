@@ -127,6 +127,7 @@ import { RunResumeService } from './services/runResumeService.js';
 import { RunSyncService } from './services/runSyncService.js';
 import { OpenLineageService } from './services/openLineageService.js';
 import { DatasetFileNameService } from './services/datasetFileNameService.js';
+import { DatasetVersionLocationService } from './services/datasetVersionLocationService.js';
 import { ProjectDatasetShareService } from './services/projectDatasetShareService.js';
 import { CheckpointService } from './services/checkpointService.js';
 import { MediaTableService } from './services/mediaTableService.js';
@@ -183,6 +184,8 @@ import { versionStorageConnectionRoutes } from './routes/versionStorageConnectio
 import { storageConnectionReassignmentRoutes } from './routes/storageConnectionReassignmentRoutes.js';
 import { StorageConnectionReassignmentService } from './services/storageConnectionReassignmentService.js';
 import { VersionStorageConnectionService } from './services/versionStorageConnectionService.js';
+import { datasetVersionStatisticsRoutes } from './routes/datasetVersionStatisticsRoutes.js';
+import { DatasetVersionStatisticsService } from './services/datasetVersionStatisticsService.js';
 import { evaluationRoutes } from './routes/evaluationRoutes.js';
 import { modelEvaluationRoutes } from './routes/modelEvaluationRoutes.js';
 import { promotionRoutes } from './routes/promotionRoutes.js';
@@ -523,6 +526,10 @@ export function createApplication(options: ApplicationOptions) {
       new VersionStorageConnectionService(database, dataCatalogConnection),
     ),
   );
+  app.route(
+    '/api/projects',
+    datasetVersionStatisticsRoutes(new DatasetVersionStatisticsService(database)),
+  );
   app.route('/api/projects', datasetVersionParentRoutes(new DatasetVersionParentService(database)));
   app.route('/api/projects', lineageRelationRoutes(new LineageRelationService(database)));
   app.route('/api/projects', trainingDataStageRoutes(new TrainingDataStageService(database)));
@@ -579,10 +586,11 @@ export function createApplication(options: ApplicationOptions) {
   app.route('/api/projects', openLineageRoutes(openLineage));
   app.route(
     '/api/projects',
-    projectDatasetShareRoutes(
-      new ProjectDatasetShareService(database),
-      new DatasetFileNameService(database),
-    ),
+    projectDatasetShareRoutes({
+      shares: new ProjectDatasetShareService(database),
+      fileNames: new DatasetFileNameService(database),
+      locations: new DatasetVersionLocationService(database),
+    }),
   );
   app.route('/api/projects', checkpointRoutes(checkpoints));
   app.route('/api/projects', runMediaRoutes(runMedia));

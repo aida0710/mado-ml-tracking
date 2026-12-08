@@ -117,6 +117,7 @@ export const auditActionLabels: Record<string, string> = localized({
   'promotion.evaluation.reevaluate': '昇格判定のやり直し',
   'dataset.version.parents.append': 'データセットバージョンの親の追記',
   'dataset.version.storage_connection.set': 'データセットバージョンのストレージ接続の変更',
+  'dataset.version.statistics.set': 'データセットバージョンのファイル数・サイズ・長さの変更',
   'model.version.storage_connection.set': 'モデルバージョンのストレージ接続の変更',
   'data_catalog.storage_connection.reassign': 'ストレージ接続のまとめての変更',
   'model.training_source.associate': 'モデルの学習元の紐付け',

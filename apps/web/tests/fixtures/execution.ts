@@ -174,6 +174,7 @@ export const executionCatalog: ExecutionCatalog = {
       contentKind: 'reference',
       fileCount: null,
       totalSize: null,
+      durationSeconds: null,
       createdAt,
     },
   ],

@@ -28,22 +28,14 @@ import {
 } from '../domain/registryLifecycleValidation.js';
 import { requestMetadata } from '../http/requestMetadata.js';
 import {
+  datasetVersionLocation,
   jsonBody,
   optionalJsonBody,
   parse,
   principal,
   uuidParam,
-  type ApiContext,
   type ApiEnvironment,
 } from '../http/request.js';
-
-function datasetVersionLocation(context: ApiContext) {
-  return {
-    projectId: uuidParam(context, 'p'),
-    datasetId: uuidParam(context, 'id'),
-    versionId: uuidParam(context, 'v'),
-  };
-}
 
 export function registryRoutes(
   registry: RegistryService,

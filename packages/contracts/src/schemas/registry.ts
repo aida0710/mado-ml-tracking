@@ -124,6 +124,7 @@ export const datasetVersionSchema = namedContractSchema(
     contentKind: z.enum(['reference', 'artifacts']),
     fileCount: z.number().int().nullable(),
     totalSize: z.number().int().nullable(),
+    durationSeconds: z.number().nullable(),
     createdAt: timestampSchema,
   }),
 );

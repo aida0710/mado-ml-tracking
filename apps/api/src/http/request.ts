@@ -73,3 +73,12 @@ export async function optionalJsonBody<T>(context: ApiContext, schema: z.ZodType
 export function uuidParam(context: ApiContext, name: string): string {
   return parse(uuidSchema, context.req.param(name));
 }
+
+/** `/:p/datasets/:id/versions/:v`の経路が指す、データセットのバージョン。 */
+export function datasetVersionLocation(context: ApiContext) {
+  return {
+    projectId: uuidParam(context, 'p'),
+    datasetId: uuidParam(context, 'id'),
+    versionId: uuidParam(context, 'v'),
+  };
+}

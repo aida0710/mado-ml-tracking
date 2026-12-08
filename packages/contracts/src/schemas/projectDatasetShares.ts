@@ -2,6 +2,8 @@ import { z } from 'zod';
 import type {
   DatasetFileNameMatch,
   DatasetFileNameMatches,
+  DatasetVersionLocationMatch,
+  DatasetVersionLocationMatches,
   ProjectDatasetShare,
   ProjectDatasetShares,
 } from '../projectDatasetShares.js';
@@ -45,6 +47,24 @@ export const datasetFileNameMatchesSchema = namedContractSchema(
   'DatasetFileNameMatches',
   z.strictObject({ items: z.array(datasetFileNameMatchSchema), truncated: z.boolean() }),
 );
+export const datasetVersionLocationMatchSchema = namedContractSchema(
+  'DatasetVersionLocationMatch',
+  z.strictObject({
+    projectId: idSchema,
+    projectName: z.string(),
+    datasetId: idSchema,
+    datasetNamespace: z.string(),
+    datasetName: z.string(),
+    datasetVersionId: idSchema,
+    version: z.string(),
+    uri: z.string(),
+    createdAt: timestampSchema,
+  }),
+);
+export const datasetVersionLocationMatchesSchema = namedContractSchema(
+  'DatasetVersionLocationMatches',
+  z.strictObject({ items: z.array(datasetVersionLocationMatchSchema), truncated: z.boolean() }),
+);
 
 type _ProjectDatasetShare = Expect<
   MutuallyAssignable<z.infer<typeof projectDatasetShareSchema>, ProjectDatasetShare>
@@ -57,4 +77,10 @@ type _DatasetFileNameMatch = Expect<
 >;
 type _DatasetFileNameMatches = Expect<
   MutuallyAssignable<z.infer<typeof datasetFileNameMatchesSchema>, DatasetFileNameMatches>
+>;
+type _DatasetVersionLocationMatch = Expect<
+  MutuallyAssignable<z.infer<typeof datasetVersionLocationMatchSchema>, DatasetVersionLocationMatch>
+>;
+type _DatasetVersionLocationMatches = Expect<
+  MutuallyAssignable<z.infer<typeof datasetVersionLocationMatchesSchema>, DatasetVersionLocationMatches>
 >;
