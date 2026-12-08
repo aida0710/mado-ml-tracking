@@ -81,7 +81,7 @@ with mado_tracking.start_run(name="lr-0.05", parameters={"learning_rate": 0.05, 
 ```
 
 - `start_run`は`MMT_PROJECT_ID`と`MMT_EXPERIMENT_ID`を使います。引数の`project_id=`・`experiment_id=`で指定することもできます
-- 実験はIDの代わりに`experiment_name="whisper-small-finetune"`のように名前でも指定できます。その名前の実験が無ければ作ります（MLflowの`set_experiment`と同じ）。作るには`runs:write`が要り、削除した実験と同じ名前は使えません。`experiment_id`と一緒には渡せず、オフライン記録（`mode="offline"`）ではIDが要ります
+- 実験はIDの代わりに`experiment_name="whisper-small-finetune"`のように名前でも指定できます。その名前の実験が無ければ作ります（MLflowの`set_experiment`と同じ）。作るには`runs:write`が要ります。実験を削除する操作はありません。v0.9.0までのMLflow互換のAPIで削除した実験が残っているProjectでは、その名前は使えません（409 `already_exists`）。`experiment_id`と一緒には渡せず、オフライン記録（`mode="offline"`）ではIDが要ります
 - `kind=`で実行種別（`training`・`finetuning`・`inference`・`evaluation`・`processing`）を指定します。省略すると`training`です
 - `with`を抜けるとRunは完了になります。途中で例外が起きた場合は、エラーをLogsに残して失敗になります
 - metricsの値はNaNや無限大を受け付けません。新しいRunで`step`を省略すると0で記録します
