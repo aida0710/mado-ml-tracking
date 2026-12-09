@@ -2,6 +2,8 @@ import { fetchResponse, isNotFoundError, jsonRequestInit, requestJson } from '@m
 import type {
   Artifact,
   ArtifactListVersions,
+  Experiment,
+  ExperimentUpdate,
   RunComparisonRequest,
   RunLogList,
   RunSearchRequest,
@@ -123,10 +125,18 @@ export const trackingApi = {
         init: { signal },
       })
     ).items,
-  createExperiment: (projectId: string, body: { name: string; description?: string }) =>
+  createExperiment: (
+    projectId: string,
+    body: { name: string; description?: string; tags?: Experiment['tags'] },
+  ) =>
     requestJson(`${projectPath(projectId)}/experiments`, {
       schema: experimentSchema,
       init: jsonRequestInit('POST', body),
+    }),
+  updateExperiment: (projectId: string, experimentId: string, body: ExperimentUpdate) =>
+    requestJson(`${projectPath(projectId)}/experiments/${experimentId}`, {
+      schema: experimentSchema,
+      init: jsonRequestInit('PATCH', body),
     }),
   searchRuns: (projectId: string, body: RunSearchRequest, signal?: AbortSignal) =>
     requestJson(`${projectPath(projectId)}/runs/search`, {

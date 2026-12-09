@@ -75,6 +75,9 @@ export const runsText = {
   experimentNameHint: 'Use a name that groups runs with the same purpose (e.g. whisper-small-finetune).',
   experimentNameTaken: 'An experiment with this name already exists.',
   openExistingExperiment: 'Open that experiment',
+  editExperiment: 'Change experiment',
+  experimentTagsHint:
+    'Key-value pairs that identify the experiment (e.g. {"modal": "text"}). Type modal:text in the list search to filter by it.',
   runIdLabel: 'Run ID',
   runValuesNotRecorded: 'Nothing recorded.',
   manualRunNotice:

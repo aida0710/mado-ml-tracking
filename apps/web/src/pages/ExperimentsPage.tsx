@@ -1,6 +1,6 @@
 import { useRef, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
-import { Plus, RefreshCw, Terminal } from 'lucide-react';
+import { Pencil, Plus, RefreshCw, Terminal } from 'lucide-react';
 import { narrowerThan } from '@mado/design-system/layout';
 import { useMediaQuery } from '@mado/design-system/react';
 import type { Experiment, RunSearchRequest, RunStatus } from '@mmt/contracts';
@@ -13,11 +13,11 @@ import { useAuth } from '../hooks/useAuth';
 import { useRunListSavedView } from '../hooks/useRunListSavedView';
 import { ChartPanelLayoutSourceContext } from '../hooks/useChartPanelLayout';
 import { PageHeader } from '../components/PageHeader';
-import { CopyableValue } from '../components/CopyableValue';
 import { RecordingConnectionGuide } from '../components/RecordingConnectionGuide';
 import { ErrorNotice, Resource } from '../components/Feedback';
 import { FormDialog } from '../components/FormDialog';
 import { ExperimentSidebar } from '../components/runs/ExperimentSidebar';
+import { ExperimentSummary } from '../components/runs/ExperimentSummary';
 import { RunToolbar } from '../components/runs/RunToolbar';
 import { RunListViewActions } from '../components/runs/RunListViewActions';
 import { RunTable } from '../components/runs/RunTable';
@@ -29,6 +29,7 @@ import { getRunColumnNames } from '../components/runs/runColumnNames';
 import { RunListCharts } from '../components/charts/RunListCharts';
 import { RunDialog } from '../dialogs/RunDialog';
 import { ExperimentDialog } from '../dialogs/ExperimentDialog';
+import { ExperimentEditDialog } from '../dialogs/ExperimentEditDialog';
 import { getFieldValue } from '../lib/formValues';
 import { downloadBlob } from '../lib/fileDownload';
 import { listRunFilterFieldPaths, runSortOrderBy, toRunSearchConditions } from '../lib/runFilter';
@@ -79,7 +80,9 @@ export function ExperimentsPage() {
     .split(CURSOR_SEPARATOR)
     .filter(Boolean);
   const [selectedIds, setSelectedIds] = useState<string[]>([]);
-  const [dialog, setDialog] = useState<'experiment' | 'run' | 'tag' | null>(null);
+  const [dialog, setDialog] = useState<'experiment' | 'experimentEdit' | 'run' | 'tag' | null>(
+    null,
+  );
   // ガイドのボタンが押されるまではnull。それまで、ガイドはRunがあるかどうかに従う。
   const [recordingGuideChoice, setRecordingGuideChoice] = useState<boolean | null>(null);
   // 作ったばかりの実験。一覧の読み直しが届く前に選ばれるので、それまでRunの数（0件）をここから読む。
@@ -194,7 +197,7 @@ export function ExperimentsPage() {
           eyebrow={project.name}
           description={
             experiment ? (
-              <CopyableValue label={text.experimentId} value={experiment.id} compact />
+              <ExperimentSummary experiment={experiment} />
             ) : (
               project.description
             )
@@ -215,6 +218,12 @@ export function ExperimentsPage() {
                 <button className="button primary" onClick={() => setDialog('experiment')}>
                   <Plus size={15} />
                   {text.newFirstExperiment}
+                </button>
+              )}
+              {canEdit && experiment && (
+                <button className="button" onClick={() => setDialog('experimentEdit')}>
+                  <Pencil size={15} />
+                  {text.editExperiment}
                 </button>
               )}
               {canEdit && experiments.value && !hasNoExperiments && (
@@ -353,6 +362,16 @@ export function ExperimentsPage() {
           onOpenExisting={(existing) => {
             setDialog(null);
             updateParams({ experiment: existing.id });
+          }}
+        />
+      )}
+      {dialog === 'experimentEdit' && experiment && (
+        <ExperimentEditDialog
+          experiment={experiment}
+          onClose={() => setDialog(null)}
+          onSaved={() => {
+            setDialog(null);
+            reload();
           }}
         />
       )}

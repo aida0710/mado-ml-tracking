@@ -188,7 +188,7 @@ export const text = {
   noProjectsAskAdmin: "Ask a project administrator to add you as a member.",
   projectNotAccessible: "This project does not exist or you do not have access to it.",
   newExperiment: "Create experiment",
-  filterExperiments: "Search experiments",
+  filterExperiments: "Search experiments by name or tag",
   newRun: "Create run",
   status: "Status",
   allStatus: "All statuses",

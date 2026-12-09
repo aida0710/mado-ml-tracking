@@ -1,4 +1,5 @@
 import type { Experiment } from '@mmt/contracts';
+import { experimentTagLabels } from './experimentTags';
 
 /**
  * 一覧にある、この名前のExperiment。APIが名前を保存するときと同じく、前後の空白を除き、大文字と
@@ -12,6 +13,20 @@ export function findExperimentNamed<T extends Pick<Experiment, 'name'>>(
   const wanted = name.trim();
   if (!wanted) return undefined;
   return experiments.find((experiment) => experiment.name === wanted);
+}
+
+/**
+ * 検索の語が、Experimentの名前かタグ（`キー:値`）に含まれるか。大文字と小文字は区別しない。
+ * `modal:text`のように打つと、そのタグの付いたExperimentだけが残る。
+ */
+export function experimentMatchesSearch(
+  experiment: Pick<Experiment, 'name' | 'tags'>,
+  search: string,
+): boolean {
+  const wanted = search.trim().toLowerCase();
+  return [experiment.name, ...experimentTagLabels(experiment.tags)].some((label) =>
+    label.toLowerCase().includes(wanted),
+  );
 }
 
 /**
