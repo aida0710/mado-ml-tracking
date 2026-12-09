@@ -28,6 +28,15 @@ Every Run has a kind: training, fine-tuning, inference, evaluation, or data proc
 
 Viewing needs the viewer role or higher; recording and editing Runs needs editor or higher. See [Permissions](/en/admin/permissions).
 
+### Experiment tags {#experiment-tags}
+
+An Experiment can carry tags (key-value pairs) that identify it, such as `modal: text` for the kind of data or `task: asr` for the task.
+
+- Add or change: select the Experiment, open **Change experiment** at the top right, and enter `{"modal": "text"}` in **Tags (JSON)**. A key you delete from the field is removed. The create dialog has the same field.
+- Filter: type `modal:text` in the search field of the experiment list on the left to keep only the Experiments with that tag. Part of a name also matches.
+- While recording: `mado_tracking.start_run(experiment_name=..., experiment_tags={"modal": "text"})` merges the tags into that Experiment every time it creates a Run. A key you pass again takes the new value, and keys you do not pass stay. An offline Run cannot use it.
+- SDK and API: `Client().create_experiment(project_id, name=..., tags={"modal": "text"})` sets tags, and `Client().update_experiment(project_id, experiment_id, tags={"modal": "text", "stage": None})` changes them. `update_experiment` adds or replaces only the keys you pass and removes keys whose value is `None`; keys you do not pass stay as they are.
+
 ## Params, metrics, and tags
 
 | Item | What to record | Rules |
