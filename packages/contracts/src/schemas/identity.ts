@@ -48,6 +48,7 @@ export const experimentSchema = namedContractSchema(
     projectId: idSchema,
     name: z.string(),
     description: z.string(),
+    tags: z.record(z.string(), z.string()),
     runCount: z.number().int(),
     createdAt: timestampSchema,
   }),

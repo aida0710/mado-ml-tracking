@@ -463,6 +463,8 @@ export interface Experiment {
   projectId: string;
   name: string;
   description: string;
+  /** Experimentを見分ける・探すための、キーと値の組（`modal: text`など）。 */
+  tags: Record<string, string>;
   runCount: number;
   createdAt: string;
 }
@@ -627,6 +629,8 @@ export interface ExperimentUpdate {
   // Projectの中で一意。
   name?: string;
   description?: string;
+  /** 渡したキーを足すか置き換え、値がnullのキーは消す。渡さなかったキーは変えない。 */
+  tags?: Record<string, string | null>;
 }
 export interface DatasetUpdate {
   archived?: boolean;

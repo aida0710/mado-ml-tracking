@@ -14,6 +14,7 @@ import { assertKeepsProjectAdmin } from '../domain/projectAdminInvariant.js';
 import { assertGrantableUsers, initialMemberGrants } from '../domain/projectMemberGrants.js';
 import type { ProjectCreateInput, ProjectPatchInput } from '../domain/projectValidation.js';
 import type { ExperimentPatch } from '../domain/registryLifecycleValidation.js';
+import { splitTagChanges } from '../domain/tagChanges.js';
 import type { RequestMetadata } from '../http/requestMetadata.js';
 import { writeAuditEvent } from '../repositories/auditRepository.js';
 import {
@@ -41,8 +42,8 @@ import {
   type AuditEventDraft,
 } from './auditService.js';
 
-// 契約のExperimentの列。lifecycle_stage・tags・updated_atは返さない。
-const experimentColumns = ['id', 'project_id', 'name', 'description', 'created_at'];
+// 契約のExperimentの列。lifecycle_stage・updated_atは返さない。
+const experimentColumns = ['id', 'project_id', 'name', 'description', 'tags', 'created_at'];
 const experimentSelect = `SELECT ${experimentColumns.map((column) => `e.${column}`).join(',')}, (SELECT count(*) FROM runs r WHERE r.experiment_id=e.id AND r.lifecycle_stage='active') AS run_count FROM experiments e`;
 
 export class ProjectService {
@@ -372,9 +373,16 @@ export class ProjectService {
           );
           if (duplicate) duplicateExperimentName();
         }
+        const tagChanges = splitTagChanges(input.tags ?? {});
         await connection.query(
-          'UPDATE experiments SET name=COALESCE($2,name),description=COALESCE($3,description),updated_at=now() WHERE id=$1',
-          [experimentId, input.name ?? null, input.description ?? null],
+          'UPDATE experiments SET name=COALESCE($2,name),description=COALESCE($3,description),tags=(tags||$4::jsonb)-$5::text[],updated_at=now() WHERE id=$1',
+          [
+            experimentId,
+            input.name ?? null,
+            input.description ?? null,
+            JSON.stringify(tagChanges.set),
+            tagChanges.removedKeys,
+          ],
         );
         await writeAuditEvent(connection, {
           ...draft,
@@ -394,7 +402,7 @@ export class ProjectService {
   async createExperiment(
     principal: Principal,
     projectId: string,
-    input: { name: string; description: string },
+    input: { name: string; description: string; tags: Record<string, string> },
   ): Promise<Experiment> {
     return transaction(this.database, async (connection) => {
       await requireProject(connection, principal, {
@@ -412,8 +420,8 @@ export class ProjectService {
       if (duplicate) duplicateExperimentName();
       return (await first<Experiment>(
         connection,
-        `INSERT INTO experiments(project_id,name,description) VALUES($1,$2,$3) RETURNING ${experimentColumns.join(',')},0 AS run_count`,
-        [projectId, input.name, input.description],
+        `INSERT INTO experiments(project_id,name,description,tags) VALUES($1,$2,$3,$4::jsonb) RETURNING ${experimentColumns.join(',')},0 AS run_count`,
+        [projectId, input.name, input.description, JSON.stringify(input.tags)],
       ))!;
     });
   }

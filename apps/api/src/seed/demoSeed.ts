@@ -89,6 +89,7 @@ export async function seedDemo(
     const experiment = await services.projects.createExperiment(principal, project.id, {
       name: 'CPU examples',
       description: '標準ライブラリで動く線形回帰と生成音声の例',
+      tags: {},
     });
     const codeVersions = new Map<string, CodeVersion>();
     const examples = [

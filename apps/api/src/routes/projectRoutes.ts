@@ -3,7 +3,7 @@ import type { ProjectGroupBindingService } from '../services/projectGroupBinding
 import type { ProjectService } from '../services/projectService.js';
 import type { TokenService } from '../services/tokenService.js';
 import { projectCreateSchema, projectPatchSchema } from '../domain/projectValidation.js';
-import { groupNameSchema, namedEntitySchema, roleAssignmentSchema } from '../domain/validation.js';
+import { experimentCreateSchema, groupNameSchema, roleAssignmentSchema } from '../domain/validation.js';
 import { experimentPatchSchema } from '../domain/registryLifecycleValidation.js';
 import { jsonBody, parse, principal, uuidParam, type ApiEnvironment } from '../http/request.js';
 import { requestMetadata } from '../http/requestMetadata.js';
@@ -111,7 +111,7 @@ export function projectRoutes(
       await projects.createExperiment(
         principal(context),
         uuidParam(context, 'p'),
-        await jsonBody(context, namedEntitySchema),
+        await jsonBody(context, experimentCreateSchema),
       ),
       201,
     ),

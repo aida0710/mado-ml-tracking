@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { nameSchema } from './validation.js';
+import { nameSchema, tagChangesSchema } from './validation.js';
 
 // これらのエンティティを作ったときのnamedEntitySchemaと同じ上限。
 const descriptionSchema = z.string().max(20000);
@@ -16,7 +16,11 @@ export const modelPatchSchema = z
 export type ModelPatch = z.infer<typeof modelPatchSchema>;
 
 export const experimentPatchSchema = z
-  .strictObject({ name: nameSchema.optional(), description: descriptionSchema.optional() })
+  .strictObject({
+    name: nameSchema.optional(),
+    description: descriptionSchema.optional(),
+    tags: tagChangesSchema.optional(),
+  })
   .refine(requireSomeField, EMPTY_PATCH_MESSAGE);
 export type ExperimentPatch = z.infer<typeof experimentPatchSchema>;
 

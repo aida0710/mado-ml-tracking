@@ -259,6 +259,66 @@ describe.skipIf(!testDatabaseUrl)('Registryのライフサイクル（独立Post
     });
   });
 
+  it('Experimentをタグ付きで作ると、一覧と取得でタグが返る', async () => {
+    const fixture = await executionFixture(harness);
+    const created = await entity<Experiment>(
+      await request(harness.app, `${fixture.basePath}/experiments`, {
+        method: 'POST',
+        cookie: fixture.editor.cookie,
+        body: { name: 'Tagged Experiment', tags: { modal: 'text', task: 'asr' } },
+      }),
+    );
+    expect(created.tags).toEqual({ modal: 'text', task: 'asr' });
+    // タグを渡さずに作ったExperimentのタグは空。
+    expect(fixture.experiment.tags).toEqual({});
+
+    const listed = await entity<{ items: Experiment[] }>(
+      await request(harness.app, `${fixture.basePath}/experiments`, {
+        cookie: fixture.viewer.cookie,
+      }),
+      200,
+    );
+    expect(listed.items.find((item) => item.id === created.id)?.tags).toEqual({
+      modal: 'text',
+      task: 'asr',
+    });
+  });
+
+  it('Experimentのタグの変更は、渡したキーを足すか置き換え、nullのキーを消し、渡さなかったキーを残す', async () => {
+    const fixture = await executionFixture(harness);
+    const experimentPath = `${fixture.basePath}/experiments/${fixture.experiment.id}`;
+    await entity(
+      await patch(experimentPath, {
+        cookie: fixture.editor.cookie,
+        body: { tags: { modal: 'audio', owner: 'someone', stage: 'draft' } },
+      }),
+      200,
+    );
+    // ほかの人が付けたowner は、送らなければ変わらない。
+    const changed = await entity<Experiment>(
+      await patch(experimentPath, {
+        cookie: fixture.editor.cookie,
+        body: { tags: { modal: 'text', stage: null, task: 'asr' } },
+      }),
+      200,
+    );
+    expect(changed.tags).toEqual({ modal: 'text', owner: 'someone', task: 'asr' });
+    // 名前だけを変えても、タグは変わらない。
+    const renamed = await entity<Experiment>(
+      await patch(experimentPath, { cookie: fixture.editor.cookie, body: { name: 'Renamed' } }),
+      200,
+    );
+    expect(renamed.tags).toEqual({ modal: 'text', owner: 'someone', task: 'asr' });
+    const events = await auditEvents('experiment.update');
+    expect(events.at(-2)!.details).toEqual({ fields: ['tags'] });
+
+    const invalid = await patch(experimentPath, {
+      cookie: fixture.editor.cookie,
+      body: { tags: { modal: 1 } },
+    });
+    expect(invalid.status).toBe(422);
+  });
+
   it('削除済み（lifecycleStageがdeleted）のExperimentは取得が404、変更が409', async () => {
     const fixture = await executionFixture(harness);
     // 消したMLflow互換APIで削除したExperiment。

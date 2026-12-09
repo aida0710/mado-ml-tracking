@@ -26,7 +26,11 @@ export { codeSourceSchema } from './codeSourceValidation.js';
 export const uuidSchema = z.uuid();
 export const nameSchema = z.string().trim().min(1).max(200);
 export const jsonObjectSchema = z.record(z.string().max(200), z.json());
-export const tagsSchema = z.record(z.string().min(1).max(200), z.string().max(4000));
+const tagKeySchema = z.string().min(1).max(200);
+const tagValueSchema = z.string().max(4000);
+export const tagsSchema = z.record(tagKeySchema, tagValueSchema);
+/** タグの変更。渡したキーを足すか置き換え、値がnullのキーは消す。 */
+export const tagChangesSchema = z.record(tagKeySchema, tagValueSchema.nullable());
 export const runKindSchema = z.enum([
   'inference',
   'evaluation',
@@ -90,6 +94,7 @@ export const namedEntitySchema = z.strictObject({
   name: nameSchema,
   description: z.string().max(20000).default(''),
 });
+export const experimentCreateSchema = namedEntitySchema.extend({ tags: tagsSchema.default({}) });
 export const modelCreateSchema = namedEntitySchema.extend({ family: nameSchema });
 export const datasetCreateSchema = namedEntitySchema.extend({
   namespace: nameSchema.default('local'),
