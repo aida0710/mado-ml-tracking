@@ -83,6 +83,9 @@ export const runsText = localized({
   experimentNameHint: '同じ目的のRunをまとめる名前にします（例: whisper-small-finetune）。',
   experimentNameTaken: '同じ名前の実験が既にあります。',
   openExistingExperiment: 'その実験を開く',
+  editExperiment: '実験を変更',
+  experimentTagsHint:
+    '実験を見分けるキーと値の組です（例: {"modal": "text"}）。一覧の検索欄に modal:text と打つと絞り込めます。',
   runIdLabel: 'Run ID',
   // Runの詳細のパラメータ・タグ・環境の節で、値が1つも無いとき。
   runValuesNotRecorded: '記録されていません。',

@@ -191,7 +191,7 @@ export const text = mergeTranslations([
     noProjectsAskAdmin: 'プロジェクトの管理者に、メンバーへの追加を依頼してください。',
     projectNotAccessible: 'このプロジェクトは存在しないか、参加していないため開けません。',
     newExperiment: '実験を作成',
-    filterExperiments: '実験を検索',
+    filterExperiments: '実験を名前かタグで検索',
     newRun: 'Runを作成',
     status: '状態',
     allStatus: 'すべての状態',

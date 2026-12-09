@@ -124,6 +124,7 @@ export const executionCatalog: ExecutionCatalog = {
       id: 'experiment',
       projectId: 'project',
       name: 'Evaluation',
+      tags: {},
       description: '',
       runCount: 0,
       createdAt,

@@ -6,6 +6,8 @@ import type { QueryState } from '../../hooks/useQuery';
 import { Resource } from '../Feedback';
 import { useLocale } from '../../i18n/useLocale';
 import { text, textTemplates } from '../../i18n/catalog';
+import { experimentMatchesSearch } from '../../lib/experimentList';
+import { ExperimentTagBadges } from './ExperimentTagBadges';
 
 export function ExperimentSidebar({
   experiments,
@@ -70,9 +72,7 @@ export function ExperimentSidebar({
         </button>
         <Resource query={experiments}>
           {(items) => {
-            const shownItems = items.filter((item) =>
-              item.name.toLowerCase().includes(experimentSearch.toLowerCase()),
-            );
+            const shownItems = items.filter((item) => experimentMatchesSearch(item, experimentSearch));
             const emptyMessage = sidebarEmptyMessage({
               hasExperiments: items.length > 0,
               hasMatches: shownItems.length > 0,
@@ -88,6 +88,7 @@ export function ExperimentSidebar({
                   >
                     <span>{item.name}</span>
                     <small>{textTemplates.runCount(item.runCount)}</small>
+                    <ExperimentTagBadges tags={item.tags} />
                   </button>
                 ))}
                 {emptyMessage && <p className="experiment-sidebar-empty">{emptyMessage}</p>}

@@ -3968,6 +3968,19 @@
                     "default": "",
                     "type": "string",
                     "maxLength": 20000
+                  },
+                  "tags": {
+                    "default": {},
+                    "type": "object",
+                    "propertyNames": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 200
+                    },
+                    "additionalProperties": {
+                      "type": "string",
+                      "maxLength": 4000
+                    }
                   }
                 },
                 "required": [
@@ -4241,7 +4254,7 @@
         "tags": [
           "projects"
         ],
-        "summary": "Experimentの名前・説明を変更（名前はProject内で一意）",
+        "summary": "Experimentの名前・説明・タグを変更（名前はProject内で一意）",
         "security": [
           {
             "sessionCookie": []
@@ -4295,6 +4308,25 @@
                   "description": {
                     "type": "string",
                     "maxLength": 20000
+                  },
+                  "tags": {
+                    "type": "object",
+                    "propertyNames": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 200
+                    },
+                    "additionalProperties": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "maxLength": 4000
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    }
                   }
                 },
                 "additionalProperties": false
@@ -62696,6 +62728,15 @@
           "description": {
             "type": "string"
           },
+          "tags": {
+            "type": "object",
+            "propertyNames": {
+              "type": "string"
+            },
+            "additionalProperties": {
+              "type": "string"
+            }
+          },
           "runCount": {
             "type": "integer",
             "minimum": -9007199254740991,
@@ -62711,6 +62752,7 @@
           "projectId",
           "name",
           "description",
+          "tags",
           "runCount",
           "createdAt"
         ],

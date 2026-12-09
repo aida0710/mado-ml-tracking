@@ -1,5 +1,10 @@
 import { describe, expect, it } from 'vitest';
-import { findExperimentNamed, recordedRunCount, withCreatedExperiment } from './experimentList';
+import {
+  experimentMatchesSearch,
+  findExperimentNamed,
+  recordedRunCount,
+  withCreatedExperiment,
+} from './experimentList';
 
 const experiments = [
   { id: 'a', name: 'whisper-small', runCount: 0 },
@@ -18,6 +23,24 @@ describe('実験の一覧から読むこと', () => {
     expect(recordedRunCount(experiments, '')).toBe(3);
     expect(recordedRunCount([], '')).toBe(0);
     expect(recordedRunCount(undefined, '')).toBeUndefined();
+  });
+});
+
+describe('実験の一覧の検索', () => {
+  const tagged = { name: 'whisper-small', tags: { modal: 'audio', task: 'asr' } };
+
+  it('名前の一部で、大文字と小文字を区別せずに一致する', () => {
+    expect(experimentMatchesSearch(tagged, 'WHISPER')).toBe(true);
+    expect(experimentMatchesSearch(tagged, 'large')).toBe(false);
+  });
+
+  it('キー:値の形で、そのタグの付いた実験に一致する', () => {
+    expect(experimentMatchesSearch(tagged, 'modal:audio')).toBe(true);
+    expect(experimentMatchesSearch(tagged, 'modal:text')).toBe(false);
+  });
+
+  it('何も打たなければ、どの実験にも一致する', () => {
+    expect(experimentMatchesSearch({ name: 'x', tags: {} }, '  ')).toBe(true);
   });
 });
 

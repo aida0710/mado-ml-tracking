@@ -103,6 +103,7 @@ export function createBrowserApi() {
     projectId: project.id,
     name: 'UI検証用実験',
     description: '',
+    tags: {},
     runCount: 3,
     createdAt: now,
   };
@@ -629,7 +630,25 @@ mado_storage_capacity_collection_failures{connection_id="ui-c1",bucket="unmeasur
       });
     if (resource === 'experiments') {
       if (method === 'GET') return list(state.experiments);
-      const experiment = { id: id(), projectId: project.id, ...body, runCount: 0, createdAt: now };
+      if (method === 'PATCH') {
+        // ExperimentUpdate: 名前と説明は置き換え、タグは渡したキーを足すか置き換えて、nullのキーを消す。
+        const experiment = state.experiments.find((item) => item.id === key);
+        const { tags: tagChanges = {}, ...fields } = body;
+        Object.assign(experiment, fields);
+        experiment.tags = Object.fromEntries(
+          Object.entries({ ...experiment.tags, ...tagChanges }).filter(([, value]) => value !== null),
+        );
+        return reply(experiment);
+      }
+      const experiment = {
+        id: id(),
+        projectId: project.id,
+        description: '',
+        tags: {},
+        ...body,
+        runCount: 0,
+        createdAt: now,
+      };
       state.experiments.push(experiment);
       return reply(experiment);
     }

@@ -12,7 +12,7 @@ mtは機能が多いが、ほかの案件から使うのは「Runを作って値
 | 用語 | 意味 |
 |---|---|
 | Project | 権限と保存先の単位。tokenはProjectごとに発行する |
-| Experiment | Runをまとめる入れ物。名前で指定でき、無ければ作られる。削除のAPIは無い（名前と説明は変えられる） |
+| Experiment | Runをまとめる入れ物。名前で指定でき、無ければ作られる。削除のAPIは無い（名前・説明・タグは変えられる）。タグ（`modal: text`など）で見分けられる |
 | Run | 1回の実行の記録。kindは`training`・`finetuning`・`inference`・`evaluation`・`processing` |
 | Artifact | Runに付くファイル（重み、生成物、ログなど） |
 | Model／ModelVersion | モデルとその重みのバージョン。バージョンは不変 |
@@ -80,6 +80,7 @@ with mado_tracking.start_run(
 |---|---|---|
 | Runを作ってparams・metricsを記録する | `start_run()`、`run.log_params()`、`run.log_metrics()`、`run.set_tags()` | tracking/sdk |
 | 学習ログの文を残す | `run.log(message, level=)` | tracking/sdk |
+| Experimentにタグ（`modal: text`など）を付ける | `start_run(experiment_tags=)`（新しいRunを作るたびに足し込む）、`Client().update_experiment(project_id, experiment_id, tags=)` | tracking/runs |
 | GPU・CPU・メモリの使用量を記録する | `start_run(system_metrics=True)` | tracking/sdk |
 | ファイル・フォルダをRunに付ける | `run.log_artifact()`、`run.log_artifacts()` | data/artifacts、data/uploads |
 | 言語ごとの時間・クラスごとの件数などの内訳 | `run.log_distribution()` | tracking/sdk、tracking/charts |

@@ -1,7 +1,7 @@
 import type { Experiment } from '@mmt/contracts';
 import { trackingApi } from '../api/tracking';
 import { FormDialog } from '../components/FormDialog';
-import { getFieldValue } from '../lib/formValues';
+import { getFieldValue, parseStringMap } from '../lib/formValues';
 import { findExperimentNamed } from '../lib/experimentList';
 import { useLocale } from '../i18n/useLocale';
 import { text } from '../i18n/catalog';
@@ -32,12 +32,20 @@ export function ExperimentDialog({
       fields={[
         { name: 'name', label: text.name, required: true, hint: text.experimentNameHint },
         { name: 'description', label: text.description, type: 'textarea' },
+        {
+          name: 'tags',
+          label: `${text.tags} (JSON)`,
+          type: 'textarea',
+          defaultValue: '{}',
+          hint: text.experimentTagsHint,
+        },
       ]}
       onClose={onClose}
       onSubmit={(values) =>
         trackingApi.createExperiment(projectId, {
           name: getFieldValue(values, 'name'),
           description: getFieldValue(values, 'description'),
+          tags: parseStringMap(getFieldValue(values, 'tags')),
         })
       }
       onSaved={onCreated}

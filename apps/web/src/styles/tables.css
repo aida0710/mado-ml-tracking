@@ -81,6 +81,27 @@
   font-weight: 400;
   margin-top: 4px;
 }
+/* タグは名前とRunの数の下に並べる。上の.experiment-item spanの指定（block）を、バッジの並びに戻す。 */
+.experiment-item .experiment-tags {
+  display: flex;
+  margin-top: 6px;
+}
+.experiment-item .experiment-tags .status-badge {
+  display: inline-flex;
+  font-weight: 400;
+  /* 一覧の幅より長いタグは、バッジの中で折り返す。 */
+  white-space: normal;
+}
+/* 選んだExperimentの見出しの下。IDとタグは横に並べ、説明は次の行に置く。 */
+.experiment-summary {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 12px;
+}
+.experiment-summary-description {
+  flex-basis: 100%;
+}
 /* 一覧の上の帯（デザインシステムの.toolbar・.toolbar-search・.toolbar-item）。このアプリの帯はどれも表や
    グラフの上に置くので、その間を空ける。入りきらない操作は次の行へ折り返す。 */
 .toolbar {

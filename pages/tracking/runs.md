@@ -28,6 +28,15 @@ Runには実行種別があります。学習、ファインチューニング�
 
 閲覧はviewer以上、Runの記録や編集はeditor以上の役割が必要です。役割の付け方は[権限](/admin/permissions)を参照してください。
 
+### Experimentのタグ {#experiment-tags}
+
+Experimentには、見分けるためのタグ（キーと値の組）を付けられます。たとえば扱うデータの種類を`modal: text`、課題を`task: asr`のように付けます。
+
+- 付ける・変える: Experimentを選び、右上の［実験を変更］の［タグ (JSON)］に`{"modal": "text"}`の形で入力します。欄から消したキーは消えます。作るときのダイアログでも入力できます。
+- 絞り込む: 左側の実験の一覧の検索欄に`modal:text`と入力すると、そのタグの付いたExperimentだけが残ります。名前の一部でも検索できます。
+- 記録するとき: `mado_tracking.start_run(experiment_name=..., experiment_tags={"modal": "text"})`と書くと、新しいRunを作るたびにその実験へ足し込みます。同じキーは後から渡した値になり、渡さなかったキーは残ります。オフラインのRunでは使えません。
+- SDK・API: `Client().create_experiment(project_id, name=..., tags={"modal": "text"})`で付け、`Client().update_experiment(project_id, experiment_id, tags={"modal": "text", "stage": None})`で変えます。`update_experiment`は渡したキーだけを足すか置き換え、値が`None`のキーを消します。渡さなかったキーは変わりません。
+
 ## params・metrics・tags
 
 | 項目 | 記録する内容 | 規則 |
