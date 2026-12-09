@@ -153,11 +153,56 @@ class Client(ExperimentTasksClient):
     def project_path(self, project_id: str, resource: str = "") -> str:
         return f"projects/{path_id(project_id)}" + (f"/{resource}" if resource else "")
 
-    def create_experiment(self, project_id: str, *, name: str, description: str = "") -> dict[str, Any]:
+    def create_experiment(
+        self,
+        project_id: str,
+        *,
+        name: str,
+        description: str = "",
+        tags: Mapping[str, str] | None = None,
+    ) -> dict[str, Any]:
+        """実験を作る。``tags``は実験を見分けるキーと値の組（``{"modal": "text"}``など）。
+
+        ``tags``は渡したときだけ送る。タグを受け付けない前のバージョンのAPIは、知らない項目のある
+        作成を断るので、タグを使わない記録（``start_run(experiment_name=...)``）まで巻き込まない。
+        """
+        experiment: dict[str, Any] = {"name": name, "description": description}
+        if tags is not None:
+            experiment["tags"] = dict(tags)
+        return self.request("POST", self.project_path(project_id, "experiments"), json=experiment)
+
+    def get_experiment(self, project_id: str, experiment_id: str) -> dict[str, Any]:
         return self.request(
-            "POST",
-            self.project_path(project_id, "experiments"),
-            json={"name": name, "description": description},
+            "GET", self.project_path(project_id, f"experiments/{path_id(experiment_id)}"), retryable=True
+        )
+
+    def update_experiment(
+        self,
+        project_id: str,
+        experiment_id: str,
+        *,
+        name: str | None = None,
+        description: str | None = None,
+        tags: Mapping[str, str | None] | None = None,
+    ) -> dict[str, Any]:
+        """実験の名前・説明・タグを変える。渡さなかった項目は変えない。
+
+        ``tags``は渡したキーを足すか置き換え、値がNoneのキーを消す。渡さなかったキーは残るので、
+        ほかの人が付けたタグを消さずに自分のタグだけを直せる。
+        """
+        changes: dict[str, Any] = {}
+        if name is not None:
+            changes["name"] = name
+        if description is not None:
+            changes["description"] = description
+        if tags is not None:
+            changes["tags"] = dict(tags)
+        if not changes:
+            raise ConfigurationError("Specify name, description or tags to change")
+        return self.request(
+            "PATCH",
+            self.project_path(project_id, f"experiments/{path_id(experiment_id)}"),
+            json=changes,
         )
 
     def create_run(
@@ -240,6 +285,7 @@ class Client(ExperimentTasksClient):
         project_id: str | None = None,
         experiment_id: str | None = None,
         experiment_name: str | None = None,
+        experiment_tags: Mapping[str, str] | None = None,
         name: str | None = None,
         kind: str = "training",
         run_id: str | None = None,
@@ -253,6 +299,8 @@ class Client(ExperimentTasksClient):
 
         新しいRunは、experiment_id、またはexperiment_nameという名前の実験（無ければMLflowの
         set_experimentと同じく作る）、またはMMT_EXPERIMENT_IDに入る。
+        experiment_tagsは、新しいRunを作るたびにその実験へ足し込む（同じキーは後から渡した値に
+        なり、渡さなかったキーは残る）。APIに書くので、オフラインのRunでは使えない。
         resume: 'never'は新しいRunを作り、'must'はrun_idを開き直して、無ければ失敗する。'allow'は
         run_idを開き直すか、そのIDでRunを作る。mode（無ければMMT_MODE）: 'online'はAPIに書き、
         'offline'はローカルのspoolに書き、'auto'はAPIに届かなくなるまでAPIに書く。
@@ -261,6 +309,8 @@ class Client(ExperimentTasksClient):
         run_mode = resolve_mode(mode, os.environ)
         validate_experiment_choice(experiment_id, experiment_name)
         if run_mode == "offline":
+            if experiment_tags is not None:
+                raise ConfigurationError("An offline Run does not support experiment_tags")
             return start_run_offline(
                 project_id=project_id,
                 experiment_id=experiment_id,
@@ -286,6 +336,7 @@ class Client(ExperimentTasksClient):
                 run_mode=run_mode,
                 experiment_id=experiment_id,
                 experiment_name=experiment_name,
+                experiment_tags=experiment_tags,
                 name=name,
                 kind=kind,
                 attributes=attributes,
@@ -297,6 +348,7 @@ class Client(ExperimentTasksClient):
                 project_id,
                 experiment_id=experiment_id,
                 experiment_name=experiment_name,
+                experiment_tags=experiment_tags,
                 name=name,
                 kind=kind,
                 run_mode=run_mode,
@@ -312,6 +364,7 @@ class Client(ExperimentTasksClient):
         *,
         experiment_id: str | None,
         experiment_name: str | None,
+        experiment_tags: Mapping[str, str] | None,
         name: str | None,
         kind: str,
         run_mode: RunMode,
@@ -321,7 +374,11 @@ class Client(ExperimentTasksClient):
             raise ConfigurationError(MISSING_RUN_TARGET_MESSAGE)
         try:
             experiment_id = experiment_id_for_new_run(
-                self, project_id, experiment_id=experiment_id, experiment_name=experiment_name
+                self,
+                project_id,
+                experiment_id=experiment_id,
+                experiment_name=experiment_name,
+                experiment_tags=experiment_tags,
             )
         except ApiError as error:
             # オフラインで記録するには実験のIDが要るが、名前からIDを知っているのはAPIだけ。
@@ -364,6 +421,7 @@ class Client(ExperimentTasksClient):
         run_mode: RunMode,
         experiment_id: str | None,
         experiment_name: str | None,
+        experiment_tags: Mapping[str, str] | None,
         name: str | None,
         kind: str,
         attributes: Mapping[str, Any],
@@ -399,6 +457,7 @@ class Client(ExperimentTasksClient):
                 run_id,
                 experiment_id=experiment_id,
                 experiment_name=experiment_name,
+                experiment_tags=experiment_tags,
                 name=name,
                 kind=kind,
                 attributes=attributes,
@@ -441,6 +500,7 @@ class Client(ExperimentTasksClient):
         *,
         experiment_id: str | None,
         experiment_name: str | None,
+        experiment_tags: Mapping[str, str] | None,
         name: str | None,
         kind: str,
         attributes: Mapping[str, Any],
@@ -451,7 +511,11 @@ class Client(ExperimentTasksClient):
         if unsupported := sorted(set(attributes) - OFFLINE_RUN_ATTRIBUTES):
             raise ConfigurationError(f"resume='allow' cannot create a Run with {', '.join(unsupported)}")
         experiment_id = experiment_id_for_new_run(
-            self, project_id, experiment_id=experiment_id, experiment_name=experiment_name
+            self,
+            project_id,
+            experiment_id=experiment_id,
+            experiment_name=experiment_name,
+            experiment_tags=experiment_tags,
         )
         if not experiment_id:
             raise ConfigurationError(MISSING_RESUMED_RUN_TARGET_MESSAGE)

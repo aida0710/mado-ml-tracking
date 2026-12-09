@@ -7,6 +7,7 @@
 from __future__ import annotations
 
 import os
+from collections.abc import Mapping
 from typing import TYPE_CHECKING, Any
 
 from .errors import ApiError, ConfigurationError
@@ -28,8 +29,28 @@ def find_experiment(client: Client, project_id: str, *, name: str) -> dict[str, 
     return next((experiment for experiment in experiments if experiment.get("name") == name), None)
 
 
-def ensure_experiment(client: Client, project_id: str, *, name: str, description: str = "") -> dict[str, Any]:
-    """``name``という名前の実験を返す。無ければ作る。
+def merge_experiment_tags(
+    client: Client, project_id: str, experiment: Mapping[str, Any], tags: Mapping[str, str]
+) -> None:
+    """実験に``tags``を足し込む。まだ無いキーと値の違うキーだけを送り、同じなら何も送らない。
+
+    送るたびに監査の記録が1件増えるので、Runを作るたびに同じタグを送り直さない。
+    """
+    recorded = experiment.get("tags") or {}
+    changed = {key: value for key, value in tags.items() if recorded.get(key) != value}
+    if changed:
+        client.update_experiment(project_id, str(experiment["id"]), tags=changed)
+
+
+def ensure_experiment(
+    client: Client,
+    project_id: str,
+    *,
+    name: str,
+    description: str = "",
+    tags: Mapping[str, str] | None = None,
+) -> dict[str, Any]:
+    """``name``という名前の実験を返す。無ければ作る。``tags``は、作るときに付け、既にあれば足し込む。
 
     APIが名前を保存・比較するときと同じく、両端の空白を先に取り除く。検索とPOSTの間に別の作成者が
     先に作ることがあり、そのときは409を受けて、作られた実験を読んで解決する。削除された実験も
@@ -39,18 +60,19 @@ def ensure_experiment(client: Client, project_id: str, *, name: str, description
     if not name:
         raise ConfigurationError("experiment_name must not be empty")
     experiment = find_experiment(client, project_id, name=name)
-    if experiment is not None:
-        return experiment
-    try:
-        return client.create_experiment(project_id, name=name, description=description)
-    except ApiError as error:
-        if error.status_code != 409:
-            raise
-    experiment = find_experiment(client, project_id, name=name)
     if experiment is None:
-        raise ConfigurationError(
-            f"Experiment {name!r} exists but is deleted; restore it or use another experiment_name"
-        )
+        try:
+            return client.create_experiment(project_id, name=name, description=description, tags=tags or None)
+        except ApiError as error:
+            if error.status_code != 409:
+                raise
+        experiment = find_experiment(client, project_id, name=name)
+        if experiment is None:
+            raise ConfigurationError(
+                f"Experiment {name!r} exists but is deleted; restore it or use another experiment_name"
+            )
+    if tags:
+        merge_experiment_tags(client, project_id, experiment, tags)
     return experiment
 
 
@@ -65,13 +87,21 @@ def experiment_id_for_new_run(
     *,
     experiment_id: str | None,
     experiment_name: str | None,
+    experiment_tags: Mapping[str, str] | None = None,
 ) -> str | None:
     """新しいRunが入る実験。渡されたID、名前で指定したもの（無ければ作る）、または
     MMT_EXPERIMENT_ID。引数が環境変数より優先するので、workerのJobの中でも、コードに書いた名前を
-    使う。JobのMMT_EXPERIMENT_IDはJob自身の実験を指す。
+    使う。JobのMMT_EXPERIMENT_IDはJob自身の実験を指す。``experiment_tags``は、その実験に足し込む。
     """
     validate_experiment_choice(experiment_id, experiment_name)
     if experiment_name is not None:
-        experiment: dict[str, Any] = ensure_experiment(client, project_id, name=experiment_name)
+        experiment: dict[str, Any] = ensure_experiment(
+            client, project_id, name=experiment_name, tags=experiment_tags
+        )
         return str(experiment["id"])
-    return experiment_id or os.environ.get(EXPERIMENT_ID_VARIABLE)
+    chosen_experiment_id = experiment_id or os.environ.get(EXPERIMENT_ID_VARIABLE)
+    if chosen_experiment_id and experiment_tags:
+        merge_experiment_tags(
+            client, project_id, client.get_experiment(project_id, chosen_experiment_id), experiment_tags
+        )
+    return chosen_experiment_id
